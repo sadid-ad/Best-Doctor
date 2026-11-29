@@ -6,6 +6,7 @@ Pillow>=11.3
 python-dotenv>=1,<2
 whitenoise>=6.9,<7
 waitress>=3,<4
+gunicorn>=22,<24
 defusedxml>=0.7,<1
 beautifulsoup4>=4.12,<5
 redis>=5,<8

@@ -12,8 +12,24 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or (
 )
 if not SECRET_KEY:
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY for production.")
-ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-PUBLIC_ORIGIN = os.getenv("PUBLIC_ORIGIN", "http://localhost:8000").rstrip("/")
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if h.strip()
+]
+if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+PUBLIC_ORIGIN = os.getenv(
+    "PUBLIC_ORIGIN",
+    f"https://{os.environ['RENDER_EXTERNAL_HOSTNAME']}"
+    if os.getenv("RENDER_EXTERNAL_HOSTNAME")
+    else "http://localhost:8000",
+).rstrip("/")
+CSRF_TRUSTED_ORIGINS = [
+    origin
+    for origin in [PUBLIC_ORIGIN]
+    if origin.startswith("https://") or origin.startswith("http://")
+]
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -70,7 +86,21 @@ DATABASES = {
         "PORT": os.getenv("PGPORT", "5432"),
     }
 }
-if DEBUG and os.getenv("LOCAL_SQLITE") == "1":
+if os.getenv("DATABASE_URL"):
+    from urllib.parse import urlparse
+
+    _db = urlparse(os.environ["DATABASE_URL"])
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _db.path.lstrip("/"),
+            "USER": _db.username or "",
+            "PASSWORD": _db.password or "",
+            "HOST": _db.hostname or "",
+            "PORT": str(_db.port or 5432),
+        }
+    }
+elif DEBUG and os.getenv("LOCAL_SQLITE") == "1":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
