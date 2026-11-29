@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}BEST DOCTORS · Bangladesh's Premier Doctor Directory{% endblock %}
+{% block body %}
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="wrap">
+    <h1>Find the Right Doctor<br><span>for Your Health</span></h1>
+    <p>Bangladesh's most trusted doctor directory. Search by disease, symptom, specialty, or hospital — and find the right specialist near you.</p>
+
+    <form class="hero-search" method="get" action="/#results">
+      <input type="search" name="q" value="{{ request.GET.q }}"
+        placeholder="Search doctor, disease, symptom, or specialty…"
+        aria-label="Search for a doctor or health condition" autocomplete="off">
+      <button type="submit">Search →</button>
+    </form>
+
+    <div class="hero-chips">
+      {% for label,count in tags|slice:":10" %}
+      <a href="/?q={{ label|urlencode }}#results">{{ label }}</a>
+      {% endfor %}
+      <a href="/diseases/">🔍 Search by Symptom</a>
+    </div>
+
+    {% if urgent %}
+    <div class="alert alert-warn" style="max-width:650px;margin:1rem auto 0;border-radius:var(--r-pill);text-align:center">
+      ⚠️ For severe chest pain or difficulty breathing, go to the emergency department immediately.
+    </div>
+    {% endif %}
+
+    <div class="hero-stats">
+      <div class="hero-stat"><strong>{{ page.paginator.count }}+</strong><span>Verified Doctors</span></div>
+      <div class="hero-stat"><strong>{{ specialties|length }}+</strong><span>Specialties</span></div>
+      <div class="hero-stat"><strong>{{ hospitals|length }}+</strong><span>Hospitals</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SEARCH FILTERS ===== -->
+<div class="wrap">
+  <div class="search-panel" id="results">
+    <form method="get" action="#results">
+      <div class="searchline">
+        <input type="search" name="q" value="{{ request.GET.q }}"
+          placeholder="Search doctor, specialty, hospital, or symptom…"
+          aria-label="Refine search">
+        <button type="submit">Search</button>
+      </div>
+
+      {% if request.GET.q %}<p style="font-size:.82rem;color:var(--ink-soft);margin:.5rem 0 0"><em>Showing specialist recommendations based on your search. For diagnosis, consult a doctor.</em></p>{% endif %}
+
+      <div class="filters">
+        {% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties %}
+        {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
+        {% include "directory/select.html" with name="district" label="District" rows=districts %}
+        {% include "directory/select.html" with name="upazila" label="Thana / Upazila" rows=upazilas %}
+        {% include "directory/select.html" with name="hospital" label="Hospital" rows=hospitals %}
+        {% include "directory/select.html" with name="designation" label="Designation" values=designations %}
+        {% include "directory/select.html" with name="gender" label="Gender" values=genders %}
+        {% include "directory/select.html" with name="consultation" label="Consultation" values=types %}
+
+        <div>
+          <label>Min Fee (৳)</label>
+          <input type="number" min="0" name="min_fee" value="{{ request.GET.min_fee }}" placeholder="0">
+        </div>
+        <div>
+          <label>Max Fee (৳)</label>
+          <input type="number" min="0" name="max_fee" value="{{ request.GET.max_fee }}" placeholder="Any">
+        </div>
+        <div>
+          <label>Experience (years)</label>
+          <input type="number" min="0" name="experience" value="{{ request.GET.experience }}" placeholder="Any">
+        </div>
+        <div>
+          <label>Availability</label>
+          <select name="availability">
+            <option value="">Any time</option>
+            <option value="open" {% if request.GET.availability %}selected{% endif %}>Open now</option>
+          </select>
+        </div>
+        <div>
+          <label>Sort by</label>
+          <select name="order">
+            <option value="">Most relevant</option>
+            <option value="name" {% if request.GET.order == "name" %}selected{% endif %}>Alphabetical</option>
+            <option value="experience" {% if request.GET.order == "experience" %}selected{% endif %}>Experience</option>
+            <option value="fee" {% if request.GET.order == "fee" %}selected{% endif %}>Fee (low first)</option>
+            <option value="rating" {% if request.GET.order == "rating" %}selected{% endif %}>Rating</option>
+          </select>
+        </div>
+        <div class="check">
+          <label><input type="checkbox" name="verified" value="1" {% if request.GET.verified %}checked{% endif %}> Verified only</label>
+        </div>
+      </div>
+
+      <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+        <a href="/#results" class="btn btn-outline btn-sm">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results -->
+  <div class="line" style="margin-bottom:1rem">
+    <h2>Doctors <small style="font-size:.8em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }} found)</small></h2>
+    <div style="display:flex;gap:.5rem;align-items:center">
+      <label class="column-picker">
+        <span class="visually-hidden">Columns</span>
+        <select id="column-count" class="btn-sm" style="padding:.35rem .6rem;border-radius:var(--r-sm)">
+          <option value="2">2 columns</option>
+          <option value="3" selected>3 columns</option>
+          <option value="4">4 columns</option>
+        </select>
+      </label>
+      <button type="button" id="view-mode" class="btn btn-outline btn-sm" aria-pressed="false">List view</button>
+    </div>
+  </div>
+
+  <div class="cards" id="cards">
+    {% for d in page %}
+      {% include "directory/card.html" %}
+    {% empty %}
+    <div style="grid-column:1/-1;text-align:center;padding:2rem">
+      <p>No matching doctors found. <a href="/#results">Reset filters</a> or <a href="/diseases/">search by symptom</a>.</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% include "pagination.html" %}
+</div>
+
+<!-- ===== SYMPTOM SEARCH BANNER ===== -->
+<section style="background:linear-gradient(135deg,#0a5469 0%,var(--teal) 100%);padding:3rem 0;margin:2rem 0;text-align:center;color:white">
+  <div class="wrap">
+    <h2 style="color:#fffba6;font-size:var(--text-2xl);margin-bottom:.6rem">🔍 Search by Disease or Symptom</h2>
+    <p style="opacity:.88;max-width:580px;margin:0 auto 1.3rem">Describe your symptoms in everyday language — headache, fever, chest pain, diabetes — and we'll recommend the right specialists.</p>
+    <a href="/diseases/" class="btn btn-gold" style="font-size:1rem">Search Symptoms Now →</a>
+  </div>
+</section>
+
+<!-- ===== BROWSE BY SPECIALTY ===== -->
+<section class="wrap section">
+  <h2 style="margin-bottom:1.2rem">Browse by Specialty</h2>
+  <div class="tiles">
+    {% for s in specialties %}
+    <a href="/specialties/{{ s.slug }}/">
+      <strong>{{ s }}</strong>
+      <small>{{ s.total }} doctor{{ s.total|pluralize }}</small>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== BROWSE BY HOSPITAL ===== -->
+<section class="wrap section" style="padding-top:0">
+  <h2 style="margin-bottom:1.2rem">Browse by Hospital / Diagnostic Center</h2>
+  <div class="tiles">
+    {% for h in hospitals %}
+    <a href="/hospitals/{{ h.slug }}/">
+      <strong>{{ h }}</strong>
+      <small>{{ h.total }} doctor{{ h.total|pluralize }}</small>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== BLOG / SERVICES ===== -->
+{% if services or posts %}
+<section class="wrap section" style="padding-top:0">
+  {% if services %}
+  <h2><a href="/services/">Medical Services</a></h2>
+  <div class="tiles" style="margin-bottom:1.5rem">
+    {% for a in services %}<a href="/services/{{ a.slug }}/">{{ a }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  {% if posts %}
+  <h2><a href="/blog/">Health Blog</a></h2>
+  <div class="tiles">
+    {% for a in posts %}<a href="/blog/{{ a.slug }}/">{{ a }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% endblock %}

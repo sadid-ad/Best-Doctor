@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Consultation Session #{{ appointment.pk }} · BEST DOCTORS{% endblock %}
+{% block body %}
+<section class="dash-header">
+  <div class="wrap">
+    <h1>Online Healthcare Consultation</h1>
+    <p>Appointment #{{ appointment.pk }} · Dr. {{ appointment.chamber.doctor }} · {{ appointment.start }} · <span class="pill">{{ session.get_method_display }}</span></p>
+  </div>
+</section>
+
+<div class="wrap section narrow">
+  <div class="panel">
+    <div class="line" style="margin-bottom:1rem">
+      <div>
+        <h2 style="margin:0">Session Channels</h2>
+        <small style="color:var(--ink-soft)">Authorized access only for patient &amp; doctor.</small>
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        {% if session.meeting_url %}
+        <a href="{{ session.meeting_url }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><i class="bi bi-camera-video"></i> Join Video/Audio Room</a>
+        {% endif %}
+        {% if wa_url %}
+        <a href="{{ wa_url }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+        {% endif %}
+        <a href="/dashboard/" class="btn btn-outline btn-sm">Back to Dashboard</a>
+      </div>
+    </div>
+
+    <!-- Secure Text Chat -->
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:1rem;max-height:360px;overflow-y:auto;margin-bottom:1rem">
+      {% for msg in chat_messages %}
+      <div style="margin-bottom:.75rem;padding:.6rem .9rem;border-radius:var(--r-md);background:{% if msg.sender_id == user.pk %}var(--teal-light){% else %}var(--white){% endif %};border:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--ink-soft);margin-bottom:.2rem">
+          <strong>{{ msg.sender.get_full_name|default:msg.sender.username }}</strong>
+          <span>{{ msg.created|date:"M d, H:i" }}</span>
+        </div>
+        <div style="font-size:.92rem">{{ msg.body|linebreaksbr }}</div>
+      </div>
+      {% empty %}
+      <p style="color:var(--ink-soft);text-align:center;margin:1rem 0">No messages yet. Start your secure consultation chat below.</p>
+      {% endfor %}
+    </div>
+
+    <form method="post" style="display:flex;gap:.5rem">
+      {% csrf_token %}
+      <input type="text" name="body" placeholder="Type a secure message…" required maxlength="2000" style="flex:1">
+      <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

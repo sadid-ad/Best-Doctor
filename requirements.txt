@@ -1,0 +1,11 @@
+Django>=5.2.10,<5.3
+djangorestframework>=3.16,<4
+drf-spectacular>=0.28,<1
+psycopg[binary]>=3.2,<4
+Pillow>=11.3
+python-dotenv>=1,<2
+whitenoise>=6.9,<7
+waitress>=3,<4
+defusedxml>=0.7,<1
+beautifulsoup4>=4.12,<5
+redis>=5,<8

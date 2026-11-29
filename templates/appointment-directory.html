@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Appointments · Best Doctor{% endblock %}
+{% block body %}<section class="wrap section">
+  <h1>অ্যাপয়েন্টমেন্টের অনুরোধ</h1>
+  <p>ডাক্তার নির্বাচন করে চেম্বার ও সময় বেছে নিন। চেম্বার অনুরোধ গ্রহণ করলে ড্যাশবোর্ডে নিশ্চিতকরণ দেখতে পাবেন।</p>
+  <div class="tiles">
+    {% for doctor in doctors %}<a href="{{ doctor.get_absolute_url }}#booking">{{ doctor }}<small>{{ doctor.specialty }}</small></a>
+    {% empty %}<p>বর্তমানে অনলাইনে বুকিংয়ের সময়সূচি পাওয়া যাচ্ছে না। <a href="/doctors/">ডাক্তার ডিরেক্টরি দেখুন</a></p>{% endfor %}
+  </div>
+</section>{% endblock %}

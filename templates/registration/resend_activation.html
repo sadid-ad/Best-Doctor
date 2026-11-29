@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Resend Activation · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="wrap section narrow">
+  <div class="panel">
+    <h1>Resend Activation Email</h1>
+    <p class="sub" style="margin-bottom:1.2rem;color:var(--ink-soft)">Enter your email and we'll send a new activation link if your account is pending.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-group">
+        <label for="id_email">Email Address</label>
+        <input id="id_email" type="email" name="email" required placeholder="your@email.com">
+        {% if form.email.errors %}<ul class="errorlist">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary">Send Activation Link</button>
+    </form>
+    <div class="auth-links" style="margin-top:1rem;text-align:center">
+      <a href="/accounts/login/">Back to Sign In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

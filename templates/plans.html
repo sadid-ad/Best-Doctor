@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Doctor listing plans · Best Doctor{% endblock %}{% block body %}
+<section class="wrap section"><h1>Doctor listing plans</h1><div class="cards">
+{% for plan in plans %}<article class="panel"><h2>{{ plan.label }}</h2>
+<p>{% if plan.chamber_limit %}Up to {{ plan.chamber_limit }} chamber{{ plan.chamber_limit|pluralize }}{% else %}Unlimited chambers{% endif %}</p>
+{% if plan.monthly_bdt != None %}<p>৳{{ plan.monthly_bdt }} per month</p>{% else %}<p>Contact the review team for pricing.</p>{% endif %}
+<form action="/cart/" method="post">{% csrf_token %}<button name="plan" value="{{ plan.code }}">Choose {{ plan.label }}</button></form></article>{% endfor %}</div>
+<p>Existing doctors can request a renewal or plan change in their <a href="/dashboard/">dashboard</a>.</p></section>{% endblock %}

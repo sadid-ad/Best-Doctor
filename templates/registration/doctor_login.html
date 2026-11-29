@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Doctor Sign In · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand">
+        <div class="cross-icon">🏥</div>
+        <h1>BEST <span>DOCTORS</span></h1>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">Doctor Portal · Free Forever</p>
+      </div>
+      <h2>Manage your practice effortlessly.</h2>
+      <p>Sign in to manage your verified doctor profile, multiple chambers, visiting hours, and patient appointments.</p>
+      <ul>
+        <li>Manage multiple chambers</li>
+        <li>Update visiting hours &amp; leave</li>
+        <li>Confirm or reschedule visits</li>
+        <li>Respond to patient bookings</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <div class="auth-form-box">
+      <div class="auth-logo-sm">
+        <span class="cross">✚</span>
+        <span class="wordmark">BEST <span>DOCTORS</span></span>
+      </div>
+      <h2>Doctor Sign In</h2>
+      <p class="sub">Access your BEST DOCTORS practitioner dashboard</p>
+
+      <div class="auth-tabs" role="tablist">
+        <a class="auth-tab" href="/accounts/login/" role="tab" aria-selected="false">🩺 Patient Login</a>
+        <span class="auth-tab active" role="tab" aria-selected="true">🏥 Doctor Login</span>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+        <div class="alert alert-danger" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          Please check your credentials and try again.
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="id_username">Username or Email</label>
+          <input id="id_username" type="text" name="username" autocomplete="username" autofocus required
+            value="{{ form.username.value|default:'' }}" placeholder="Enter your username">
+        </div>
+
+        <div class="form-group">
+          <label for="id_password">Password</label>
+          <div class="pw-wrap">
+            <input id="id_password" type="password" name="password" autocomplete="current-password" required
+              placeholder="Enter your password">
+            <button type="button" class="pw-toggle" onclick="togglePw('id_password',this)" aria-label="Show/hide password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:.4rem">
+          <i class="bi bi-box-arrow-in-right"></i> Sign In to Doctor Portal
+        </button>
+      </form>
+
+      <div class="auth-links" style="margin-top:1rem">
+        <a href="/accounts/password_reset/">Forgot password?</a>
+        &nbsp;·&nbsp;
+        <a href="/accounts/resend/">Resend activation</a>
+      </div>
+
+      <div class="auth-divider">New Doctor on BEST DOCTORS?</div>
+      <a href="/doctor-registration/" class="btn btn-outline btn-block">🏥 Register as a Doctor (Free)</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', inp.type === 'text');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Doctor Registration · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <!-- Decorative left panel -->
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand">
+        <div class="cross-icon">🏥</div>
+        <h1>BEST <span>DOCTORS</span></h1>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">100% Free for Doctors &amp; Chambers</p>
+      </div>
+      <h2>Grow your practice with BEST DOCTORS.</h2>
+      <p>Register your verified medical profile, list multiple chambers, and connect with patients searching by symptom or specialty — completely free.</p>
+      <ul>
+        <li>Free verified doctor profile</li>
+        <li>Unlimited chambers &amp; schedules</li>
+        <li>Symptom-to-specialist discovery</li>
+        <li>Direct appointment requests</li>
+        <li>BMDC verification badge</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-form-side" style="align-items:stretch">
+    <div class="auth-form-box" style="max-width:600px;margin:0 auto">
+      <div class="auth-logo-sm">
+        <span class="cross">✚</span>
+        <span class="wordmark">BEST <span>DOCTORS</span></span>
+      </div>
+      <h2>Doctor Registration</h2>
+      <p class="sub">Submit your credentials for admin verification. Listing and chamber management are free.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <a class="auth-tab" href="/accounts/register/patient/" role="tab" aria-selected="false">🩺 Patient</a>
+        <span class="auth-tab active" role="tab" aria-selected="true">🏥 Doctor</span>
+      </div>
+
+      {% if not user.is_authenticated %}
+      <div class="alert alert-info" style="font-size:.85rem">
+        Already have an account? <a href="/accounts/login/doctor/?next=/doctor-registration/">Sign in as Doctor</a> first, or check "Create an account for me" below.
+      </div>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% for field in form %}
+          {% if field.name == 'name' %}<h3 style="margin:1.2rem 0 .6rem">Basic Information</h3>
+          {% elif field.name == 'phone' %}<h3 style="margin:1.2rem 0 .6rem">Contact Numbers</h3>
+          {% elif field.name == 'min_fee' %}<h3 style="margin:1.2rem 0 .6rem">Fees &amp; Photo</h3>
+          {% elif field.name == 'chamber_name' %}<h3 style="margin:1.2rem 0 .6rem">Primary Chamber</h3>
+          {% elif field.name == 'tags' %}<h3 style="margin:1.2rem 0 .6rem">Services &amp; Specializations</h3>
+          {% elif field.name == 'review_name' %}<h3 style="margin:1.2rem 0 .6rem">BMDC &amp; Private Verification</h3>
+          {% endif %}
+          {% if field.is_hidden %}
+            {{ field }}
+          {% else %}
+            <div class="form-group">
+              {{ field.label_tag }}
+              {{ field }}
+              {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+
+        {% if not user.is_authenticated %}
+        <div class="panel" style="margin-top:1.2rem;background:var(--bg)">
+          <h3 style="margin-bottom:.6rem">Doctor Account Credentials</h3>
+          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;margin-bottom:.8rem">
+            <input type="checkbox" name="create_account" {% if wants_account %}checked{% endif %}>
+            <span>Create an account for me to manage my profile &amp; chambers</span>
+          </label>
+          <fieldset id="account-fields" style="border:0;padding:0;margin:0">
+            {{ signup.as_p }}
+          </fieldset>
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:1rem">
+          <i class="bi bi-check-circle-fill"></i> Submit Doctor Profile for Verification
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

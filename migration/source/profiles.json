@@ -1,0 +1,451 @@
+{
+  "252": {
+    "fields": {
+      "degrees": "বি.এস.সি. খাদ্য ও পুষ্টি এম.এস.সি.(ডিইউ) পি.জি.টি. থেরাপিউটিক নিউট্রিশন এবং ডায়েটিটিক্স পি.জি.টি. ফিজিক্যাল ফিটনেস এবং কিডনি রোগে ডায়েট বিশেষ প্রশিক্ষণ PCOS পুষ্টি,ওজন নিয়ন্ত্রণ,নিউট্রিশনাল সাপ্লিমেন্ট,গর্ভকালীন ডায়েট, মর্ডান লেজার এন্ড এস্থেটিকস",
+      "gender": "Female",
+      "experience": 5,
+      "consultation_types": [
+        "In-Clinic Visit",
+        "Telehealth"
+      ],
+      "services": "সেবাসমূহ (ডায়েট চার্ট)\n📌ডায়াবেটিস নিয়ন্ত্রনে সুষম ডায়েট\n📌PCOS ডায়েট\n📌ইনফার্টিলিটি (বন্ধ্যত্য) রোগীর ডায়েট\n📌ওজন বাড়ানো ও কমানোর ব্যালেন্স ডায়েট\n📌কিডনী রোগীর ডায়েট\n📌গর্ভবতী ও দুগ্ধবতী মায়ের ডায়েট\n📌শিশুপুষ্টি ও মেধা বিকাশ এর ডায়েট\n📌হার্টের রোগীর ডায়েট\n📌থাইরয়েড রোগীর ডায়েট\n📌ফ্যাটি লিভার ডায়েট\n📌হাড়ের সমস্যায় ডায়েট\n📌ডেঙ্গু রোগীর পথ্য\n📌কোষ্ঠকাঠিন্য,আলসার,গ্যাস্ট্রিক ডায়েট\n📌ত্বকের যত্ন সম্পর্কিত ডায়েট\n📌রক্তশূন্যতা রোগীর ডায়েট"
+    },
+    "chambers": [
+      {
+        "name": "ইনোভা ডায়াগনস্টিক সেন্টার",
+        "address": "রজনীগন্ধা টাওয়ার,কচুক্ষেত মিরপুর ১৪, ঢাকা",
+        "fee": 600,
+        "phone": "+8801600360015",
+        "source_schedule": "🗓️ Sat, Mon, Wed: 7:00 PM – 9:00 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "19:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 0,
+            "opens": "19:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 2,
+            "opens": "19:00",
+            "closes": "21:00"
+          }
+        ]
+      }
+    ]
+  },
+  "250": {
+    "fields": {
+      "degrees": "M-Phil (Applied Nutrition & Food Technology) Islamic University (Kushtia) MSc (Food & Nutritional Science)",
+      "gender": "Female",
+      "languages": "বাংলা, ইংরেজি",
+      "designation": "সিনিয়র কনসালটেন্ট (নিউট্রিশন অ্যান্ড ডায়েটিক্স)।",
+      "experience": 11,
+      "min_fee": 1000,
+      "consultation_types": [],
+      "services": "Field of Concentration\nChild Nutrition\nDetox Diet Counseling\nDiabetic Diet Counseling\nDiet Counseling\nDiet for Athletes\nInfant & Child nutrition\nLiver Nutrition\nMalnutrition\nNeonatal nutrition\nNutrition for Pregnant Women\nNutrition Programs\nNutritional Assessment\nNutriton support service\nDiet Therapy"
+    },
+    "chambers": [
+      {
+        "name": "উত্তরা ক্রিসেন্ট হাসপাতাল ও ডায়াগনস্টিক সেন্টার",
+        "address": "House 40, Rabindra Sarani , Sector 7, Uttara, 37, Uttara, Dhaka-1230,",
+        "fee": 1000,
+        "phone": "+8801681006181",
+        "source_schedule": "🗓️ Sat, Sun, Mon, Tue, Wed, Thu: 5:00 PM – 8:00 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "17:00",
+            "closes": "20:00"
+          },
+          {
+            "weekday": 6,
+            "opens": "17:00",
+            "closes": "20:00"
+          },
+          {
+            "weekday": 0,
+            "opens": "17:00",
+            "closes": "20:00"
+          },
+          {
+            "weekday": 1,
+            "opens": "17:00",
+            "closes": "20:00"
+          },
+          {
+            "weekday": 2,
+            "opens": "17:00",
+            "closes": "20:00"
+          },
+          {
+            "weekday": 3,
+            "opens": "17:00",
+            "closes": "20:00"
+          }
+        ]
+      }
+    ]
+  },
+  "248": {
+    "fields": {
+      "degrees": "এমবিবিএস, এফসিপিএস নবজাতক ও শিশু রোগ বিশেষজ্ঞ সাবেক নিওনাটোলজি অধ্যাপক - বঙ্গবন্ধু শেখ মুজিব মেডিকেল বিশ্ববিদ্যালয় হাসপাতাল",
+      "gender": "Male",
+      "languages": "বাংলা, ইংরেজি",
+      "designation": "সাবেক নিওনাটোলজি অধ্যাপক - বঙ্গবন্ধু শেখ মুজিব মেডিকেল বিশ্ববিদ্যালয় হাসপাতাল",
+      "min_fee": 1000,
+      "consultation_types": [],
+      "services": "চিকিৎসা ও সেবা\nনবজাতকের যত্ন ও নিবিড় পরিচর্যা\nশিশুর সাধারণ রোগ (জ্বর, সর্দি, কাশি)\nশ্বাসকষ্টজনিত সমস্যা ও হাঁপানি\nডায়রিয়া ও বমি সংক্রান্ত রোগ\nসংক্রমণ ও অ্যান্টিবায়োটিক ব্যবস্থাপনা\nপুষ্টি ও খাদ্য সমস্যা (অপুষ্টি, ভিটামিনের ঘাটতি)\nটিকা প্রদান (ইমিউনাইজেশন)\nশিশুর বিকাশ সংক্রান্ত সমস্যা (বৃদ্ধি ও মানসিক বিকাশ)\nঅ্যালার্জি ও ত্বকের সমস্যা\nনবজাতকের জন্ডিস ও রক্তস্বল্পতা\nশিশুর মস্তিষ্ক ও স্নায়ু সমস্যা\nশিশুর হৃদরোগ ও জন্মগত ত্রুটি\nশিশুর মানসিক স্বাস্থ্য ও আচরণগত সমস্যা\nশিশুর কিডনি ও মূত্রনালীর রোগ"
+    },
+    "chambers": [
+      {
+        "name": "মহিলা ও শিশু জেনারেল হাসপাতাল",
+        "address": "বাড়ি-৪৮/৬, রোড-৯/এ, সাতমসজিদ রোড, ধানমন্ডি, ঢাকা",
+        "fee": null,
+        "phone": "+880248112560",
+        "source_schedule": "🗓️ Sat, Sun, Tue, Wed, Thu: 5:03 PM – 10:30 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "17:03",
+            "closes": "22:30"
+          },
+          {
+            "weekday": 6,
+            "opens": "17:03",
+            "closes": "22:30"
+          },
+          {
+            "weekday": 1,
+            "opens": "17:03",
+            "closes": "22:30"
+          },
+          {
+            "weekday": 2,
+            "opens": "17:03",
+            "closes": "22:30"
+          },
+          {
+            "weekday": 3,
+            "opens": "17:03",
+            "closes": "22:30"
+          }
+        ]
+      }
+    ]
+  },
+  "243": {
+    "fields": {
+      "degrees": "BBS, FCPS, BCS (Health), Psychiatrist •Professor, Department of Psychiatry, National Institute of Mental Health & Hospital, Dhaka",
+      "gender": "Female",
+      "languages": "বাংলা ও ইংরেজি",
+      "designation": "অধ্যাপক",
+      "experience": 18,
+      "min_fee": 1000,
+      "consultation_types": [],
+      "services": "চিকিৎসা ও সেবা\nবিষণ্ণতা (ডিপ্রেশন) ও মেজাজ জনিত রোগের চিকিৎসা\nউদ্বেগজনিত সমস্যা (এনজাইটি ডিসঅর্ডার)\nস্কিজোফ্রেনিয়া ও অন্যান্য সাইকোটিক ডিসঅর্ডার\nবাইপোলার ডিসঅর্ডারের চিকিৎসা\nঘুমের সমস্যা (ইনসোমনিয়া)\nমাদকাসক্তি ও নেশা ছাড়ানোর চিকিৎসা\nযৌনরোগ (সেক্সুয়াল ডিজিজ) সম্পর্কিত সমস্যা\nঅবসেসিভ-কম্পালসিভ ডিসঅর্ডার (ওসিডি)\nস্ট্রেস ও প্যানিক অ্যাটাকের ম্যানেজমেন্ট\nপারিবারিক ও দাম্পত্য কলহজনিত মানসিক সমস্যা\nসাইকোথেরাপি ও কাউন্সেলিং\nশিশু ও কিশোরদের মানসিক স্বাস্থ্য সমস্যা\nসাইকোসোমাটিক ডিসঅর্ডার (শারীরিক উপসর্গের সাথে মানসিক কারণ)\nমেমোরি লস ও ডিমেনশিয়ার ম্যানেজমেন্ট\nব্যক্তিত্বজনিত সমস্যা (পার্সোনালিটি ডিসঅর্ডার)"
+    },
+    "chambers": [
+      {
+        "name": "ল্যাবএইড স্পেশালাইজড হাসপাতাল",
+        "address": "বাড়ি-৬, রোড-৪, ধানমন্ডি, ঢাকা-১২০৫।",
+        "fee": 1000,
+        "phone": "",
+        "source_schedule": "🗓️ Sat, Sun, Mon, Tue, Wed, Thu: 6:00 PM – 12:09 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "18:00",
+            "closes": "12:09"
+          },
+          {
+            "weekday": 6,
+            "opens": "18:00",
+            "closes": "12:09"
+          },
+          {
+            "weekday": 0,
+            "opens": "18:00",
+            "closes": "12:09"
+          },
+          {
+            "weekday": 1,
+            "opens": "18:00",
+            "closes": "12:09"
+          },
+          {
+            "weekday": 2,
+            "opens": "18:00",
+            "closes": "12:09"
+          },
+          {
+            "weekday": 3,
+            "opens": "18:00",
+            "closes": "12:09"
+          }
+        ]
+      }
+    ]
+  },
+  "232": {
+    "fields": {
+      "degrees": "MBBS (DU), MSc in Clinical Dermatology (India) MSc in Clinical Sexology & Psychosexual Counselling (India) Fellowship in Advance Aesthetic Medicine (UK) Certified Aesthetic Injector (UK) Advanced Training in Laser & Anti-Aging Procedures (Sri Lanka)",
+      "gender": "Female",
+      "languages": "বাংলা ও ইংরেজি",
+      "designation": "Clinical & Aesthetic Dermatologist & Laser Specialist",
+      "experience": 8,
+      "min_fee": 1000,
+      "consultation_types": [],
+      "services": "Clinical & Aesthetic Dermatologist and Laser Specialist\nDr. Amina Arafat Shima obtained MBBS under the University of Dhaka. She began her medical career as a Lecturer in the Department of Microbiology at Ad-Din Women's Medical College Hospital, where she actively contributed to undergraduate medical education and academic activities.\nShe subsequently completed one year of postgraduate clinical training in Dermatology & Venereology at Dhaka Medical College Hospital(DMC), where she gained comprehensive experience in diagnosing and managing a wide spectrum of skin, hair, nail, and sexually transmitted diseases.\nShe has pursued advanced academic training through an MSc in Clinical Dermatology from India, reflecting her commitment to integrating international standards with evidence-based patient care.\nDr. Shima served as a Consultant Physician in healthcare initiatives with Square Group and Unilever Bangladesh, providing clinical services and participating in community-based health programs.\nShe later joined Skinologic Laser & Aesthetic Centre as an Aesthetic Consultant, where she worked extensively in both Clinical Dermatology and Aesthetic Dermatology. During this period, she developed expertise in managing dermatological diseases and performing advanced aesthetic procedures, including laser therapies, injectables, regenerative medicine, anti-aging treatments, hair restoration, and facial rejuvenation.\nDr. Shima regularly participates in national and international scientific conferences, workshops, and professional training programs to remain updated with the latest developments in dermatology, laser medicine, aesthetic procedures, regenerative therapies, and sexual medicine. Her practice is centered on evidence-based medicine, patient safety, ethical care, and the achievement of natural, harmonious, and long-lasting clinical outcomes."
+    },
+    "chambers": [
+      {
+        "name": "স্কিনোলজিক লেজার অ্যান্ড এস্থেটিক সেন্টার",
+        "address": "৫৯৮/সি, শহীদ বাকী রোড, কাচ্চি ভাই বিল্ডিং – লিফট ৩, ঢাকা",
+        "fee": 1000,
+        "phone": "+8801341123575",
+        "source_schedule": "🗓️ Tue, Wed: 4:00 PM – 8:00 PM",
+        "schedules": [
+          {
+            "weekday": 1,
+            "opens": "16:00",
+            "closes": "20:00"
+          },
+          {
+            "weekday": 2,
+            "opens": "16:00",
+            "closes": "20:00"
+          }
+        ]
+      }
+    ]
+  },
+  "231": {
+    "fields": {
+      "degrees": "MBBS, MS (Plastic Surgery), MRCS (Edinburgh), FACS (USA) Fellowship in Aesthetic Surgery Training in Advanced Liposuction Procedures, Breast Surgery & Body Injectables",
+      "gender": "Male",
+      "designation": "কনসালট্যান্ট",
+      "experience": 14,
+      "consultation_types": [],
+      "services": "যে সকল রোগের চিকিৎসা করা হয়\nবার্ন চিকিৎসা – পোড়া ক্ষত মেরামত, স্কিন গ্রাফটিং, কন্ট্রাকচার রিলিজ, পুনর্গঠনমূলক সার্জারি\nপ্লাস্টিক সার্জারি – জন্মগত বিকৃতি সংশোধন, দুর্ঘটনা পরবর্তী পুনর্গঠন, আঘাতজনিত ক্ষত মেরামত\nরিকনস্ট্রাকটিভ সার্জারি – টিউমার অপসারণ পরবর্তী পুনর্গঠন, স্নায়ু ও রক্তনালী পুনর্গঠন, হাড় ও নরম টিস্যু পুনর্গঠন\nকসমেটিক সার্জারি – লিপোসাকশন, টামি টাক (Tummy Tuck), ফেসলিফট, বডি কন্ট্যুরিং\nঅ্যাস্থেটিক সার্জারি – নাকের সার্জারি (Rhinoplasty), চোখের পাতা সার্জারি (Blepharoplasty), মুখমণ্ডল সৌন্দর্য বৃদ্ধি\nব্রেস্ট সার্জারি – স্তন বৃদ্ধি (Breast Augmentation), স্তন হ্রাস (Breast Reduction), স্তন উত্তোলন (Breast Lift), স্তন পুনর্গঠন\nহাতের সার্জারি – আঘাতজনিত ক্ষত, জন্মগত বিকৃতি, হাতের কার্যকারিতা পুনরুদ্ধার\nমাইক্রোসার্জারি – স্নায়ু ও রক্তনালী পুনর্গঠন, সূক্ষ্ম হাতের সার্জারি\nত্বক সম্পর্কিত চিকিৎসা – ব্রণ, দাগ, ফ্রিকলস, স্কার রিমুভাল, লেজার ট্রিটমেন্ট\nওজন কমানোর সার্জারি – লিপোসাকশন, বডি শেপিং, ওজন নিয়ন্ত্রণ সার্জারি\nঅ্যান্টি-এজিং চিকিৎসা – ফেসলিফট, বোটক্স, ফিলার, স্কিন রিজুভেনেশন\nসৌন্দর্য বৃদ্ধি চিকিৎসা – চিবুক সার্জারি, ঠোঁট সার্জারি, গালের হাড় উন্নয়ন\nচোখ ও মুখমণ্ডল সৌন্দর্য চিকিৎসা – ডার্ক সার্কেল, আই ব্যাগ, ফেস কন্ট্যুরিং\nকেলয়েড ও স্কার চিকিৎসা – লেজার থেরাপি, সার্জারি, আধুনিক থেরাপি\nট্রমা সার্জারি – দুর্ঘটনা পরবর্তী হাড় ও নরম টিস্যু পুনর্গঠন\nম্যাক্সিলোফেসিয়াল সার্জারি – মুখমণ্ডল ও চোয়ালের পুনর্গঠন\nপোস্ট-অপারেটিভ কেয়ার – সার্জারির পর সৌন্দর্য ও কার্যকারিতা পুনরুদ্ধার\nশিশু প্লাস্টিক সার্জারি – জন্মগত বিকৃতি সংশোধন, ঠোঁট ও তালু ফাটা চিকিৎসা\nবার্ন জটিলতা চিকিৎসা – স্কিন রিপ্লেসমেন্ট, কন্ট্রাকচার রিলিজ, পুনর্গঠনমূলক সার্জারি\nহাতের সূক্ষ্ম সার্জারি – মাইক্রোসার্জারি, স্নায়ু ও রক্তনালী পুনর্গঠন\nফেসিয়াল রিজুভেনেশন – লেজার থেরাপি, কেমিক্যাল পিল, আধুনিক স্কিন ট্রিটমেন্ট\nবডি কন্ট্যুরিং – লিপোসাকশন, টামি টাক, থাই শেপিং, আর্ম লিফট\nসৌন্দর্য বিষয়ক চিকিৎসা – ঠোঁট ফিলার, চিবুক ইমপ্লান্ট, গালের হাড় উন্নয়ন\nবার্ধক্যজনিত চিকিৎসা – বলিরেখা দূরীকরণ, স্কিন টাইটেনিং, আধুনিক অ্যান্টি-এজিং থেরাপি\nবিঃদ্রঃ এছাড়াও প্লাস্টিক, এস্থেটিক, ব্রেস্ট, হ্যান্ড, বার্ন ও কসমেটিক সার্জারি বিশেষজ্ঞ বিষয়ক সকল রোগের সুনির্দিষ্ট চিকিৎসা এবং পরামর্শ প্রদান করেন।"
+    },
+    "chambers": [
+      {
+        "name": "Super Specialized Hospital, Dhanmondi",
+        "address": "(Lift-4), 79, Satmasjid Road, Dhanmondi-27, Dhaka",
+        "fee": 1000,
+        "phone": "+8801720601503",
+        "source_schedule": "🗓️ Sat, Sun, Mon, Tue, Wed, Thu: 6:00 PM – 9:00 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "18:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 6,
+            "opens": "18:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 0,
+            "opens": "18:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 1,
+            "opens": "18:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 2,
+            "opens": "18:00",
+            "closes": "21:00"
+          },
+          {
+            "weekday": 3,
+            "opens": "18:00",
+            "closes": "21:00"
+          }
+        ]
+      }
+    ]
+  },
+  "229": {
+    "fields": {
+      "degrees": "MBBS, MPH, MS প্লাস্টিক ও কসমেটিক সার্জন প্রফেসর, ডিপার্টমেন্ট অব প্লাস্টিক সার্জারি - ন্যাশনাল ইনস্টিটিউট অব বার্ন অ্যান্ড প্লাস্টিক সার্জারি",
+      "gender": "Female",
+      "designation": "অধ্যাপক",
+      "min_fee": 1000,
+      "consultation_types": [],
+      "services": ""
+    },
+    "chambers": [
+      {
+        "name": "ল্যাবএইড স্পেশালাইজড হাসপাতাল, ধানমন্ডি",
+        "address": "হাউস # ০৬, রোড # ০৪, ধানমন্ডি, ঢাকা - ১২০৫",
+        "fee": 1000,
+        "phone": "01805430920",
+        "source_schedule": "🗓️ Sat, Sun, Mon, Tue, Wed, Thu: 4:00 PM – 6:00 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "16:00",
+            "closes": "18:00"
+          },
+          {
+            "weekday": 6,
+            "opens": "16:00",
+            "closes": "18:00"
+          },
+          {
+            "weekday": 0,
+            "opens": "16:00",
+            "closes": "18:00"
+          },
+          {
+            "weekday": 1,
+            "opens": "16:00",
+            "closes": "18:00"
+          },
+          {
+            "weekday": 2,
+            "opens": "16:00",
+            "closes": "18:00"
+          },
+          {
+            "weekday": 3,
+            "opens": "16:00",
+            "closes": "18:00"
+          }
+        ]
+      }
+    ]
+  },
+  "228": {
+    "fields": {
+      "degrees": "এমবিবিএস, বিসিএস (স্বাস্থ্য), এমএস (ওবিজিওয়াইএন), প্রশিক্ষণ (বন্ধ্যাত্ব ও ল্যাপারোস্কোপিক)",
+      "gender": "Female",
+      "languages": "বাংলা ও ইংরেজি",
+      "designation": "গাইনোকোলজি, বন্ধ্যাত্ব বিশেষজ্ঞ ও ল্যাপারোস্কোপিক সার্জন কনসালট্যান্ট, গাইনোকোলজি ও অবস্টেট্রিক্স - ঢাকা মেডিকেল কলেজ ও হাসপাতাল",
+      "experience": 22,
+      "min_fee": 1000,
+      "consultation_types": [
+        "In-Clinic Visit",
+        "Telehealth",
+        "Online Video"
+      ],
+      "website": "https://drakhee.com/",
+      "services": "ডা. হাসনা হোসেন আখী নিম্নলিখিত রোগ ও চিকিৎসা সেবা প্রদান করেন:\nমাসিকের অনিয়ম (Irregular Period) ও পি.এম.এস সমস্যা\nপেলভিক পেইন ও তলপেটে ব্যথা\nজরায়ুর ফাইব্রয়েড (Uterine Fibroid) এবং ওভারিয়ান সিস্ট\nএন্ডোমেট্রিওসিস (Endometriosis) ও অ্যাডেনোমায়োসিস\nবন্ধ্যাত্ব (Infertility) – পুরুষ ও মহিলা উভয়ের জন্য ডায়াগনোসিস ও চিকিৎসা\nপলিসিস্টিক ওভারি সিনড্রোম (PCOS) ও হরমোনজনিত সমস্যা\nমেনোপজ ও তার সাথে সম্পর্কিত উপসর্গ ব্যবস্থাপনা\nসার্ভিকাল ক্যান্সার স্ক্রিনিং (প্যাপ স্মিয়ার) ও প্রাথমিক নির্ণয়\nল্যাপারোস্কোপিক সার্জারি যেমন ল্যাপারোস্কোপিক হিস্টেরেক্টমি, মায়োমেক্টমি, ওভারিয়ান ড্রিলিং\nটিউবাল রিক্যানালাইজেশন (টিউব খোলার অপারেশন) ও ল্যাপারোস্কোপিক ইনফার্টিলিটি সার্জারি\nগর্ভাবস্থার পূর্ব ও পরবর্তী পরিচর্যা (Antenatal & Postnatal Care)\nস্বাভাবিক ও জটিল প্রসব ব্যবস্থাপনা\nসেক্সুয়ালি ট্রান্সমিটেড ইনফেকশন (STI) চিকিৎসা\nপুনরাবৃত্ত গর্ভপাতের কারণ নির্ণয় ও চিকিৎসা\nইনট্রাউটেরাইন ডিভাইস (IUD) স্থাপন ও অপসারণ"
+    },
+    "chambers": [
+      {
+        "name": "মার্কস মেডিকেল কলেজ হাসপাতাল",
+        "address": "মার্কস টাওয়ার, এ/৩, মিরপুর ১৪, ঢাকা-১২০৬",
+        "fee": 1000,
+        "phone": "+8801979101274",
+        "source_schedule": "🗓️ Sun, Tue, Thu: 12:00 PM – 4:00 PM",
+        "schedules": [
+          {
+            "weekday": 6,
+            "opens": "12:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 1,
+            "opens": "12:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 3,
+            "opens": "12:00",
+            "closes": "16:00"
+          }
+        ]
+      },
+      {
+        "name": "উত্তরা ফার্টিলিটি সেন্টার",
+        "address": "বাড়ি-৭১,লেভেল-৫, গাউসুল আজম অ্যাভিনিউ, সেক্টর-১৪,উত্তরা",
+        "fee": 1000,
+        "phone": "+8801979101274",
+        "source_schedule": "🗓️ Sun, Tue, Thu: 5:00 PM – 7:00 PM",
+        "schedules": [
+          {
+            "weekday": 6,
+            "opens": "17:00",
+            "closes": "19:00"
+          },
+          {
+            "weekday": 1,
+            "opens": "17:00",
+            "closes": "19:00"
+          },
+          {
+            "weekday": 3,
+            "opens": "17:00",
+            "closes": "19:00"
+          }
+        ]
+      }
+    ]
+  },
+  "213": {
+    "fields": {
+      "degrees": "এমবিবিএস, ডিএনএম (ঢাকা বিশ্ববিদ্যালয়) নিউক্লিয়ার মেডিসিন বিশেষজ্ঞ",
+      "gender": "Male",
+      "languages": "বাংলা, ইংরেজি",
+      "designation": "সাবেক বিভাগীয় প্রধান, নিউক্লিয়ার মেডিসিন - ঢাকা মেডিকেল কলেজ ও হাসপাতাল",
+      "consultation_types": [],
+      "services": "চিকিৎসা ও সেবা\nথাইরয়েড গ্রন্থির বিভিন্ন রোগ (হাইপারথাইরয়েডিজম, হাইপোথাইরয়েডিজম, থাইরয়েড নডিউল)\nথাইরয়েড ক্যান্সারের রেডিওআইডিন থেরাপি\nহাড়ের স্ক্যান (বোন স্ক্যান) – ক্যান্সার মেটাস্ট্যাসিস নির্ণয়\nরেনাল স্ক্যান – কিডনির কার্যকারিতা মূল্যায়ন\nকার্ডিয়াক নিউক্লিয়ার ইমেজিং (মায়োকার্ডিয়াল পারফিউশন স্ক্যান)\nলিভার ও স্প্লিন স্ক্যান\nপ্যারাথাইরয়েড স্ক্যান\nগ্যাস্ট্রোইনটেস্টাইনাল রক্তক্ষরণ সনাক্তকরণ\nলিম্ফোসিন্টিগ্রাফি – লিম্ফ নোড ম্যাপিং\nটিউমার ইমেজিং ও থেরাপি (পিইটি-সিটি স্ক্যানের পূর্ব প্রস্তুতি)\nরেডিওনিউক্লাইড থেরাপি – বিভিন্ন ধরনের ক্যান্সার ও সৌম্য রোগের চিকিৎসা\nহাড়ের ঘনত্ব পরিমাপ (বোন ডেনসিটোমেট্রি) – অস্টিওপোরোসিস নির্ণয়\nনিউক্লিয়ার মেডিসিনের মাধ্যমে সংক্রমণ ও প্রদাহ সনাক্তকরণ\nথাইরয়েড ফাংশন টেস্ট ও অন্যান্য রেডিওইমিউনোএসে"
+    },
+    "chambers": [
+      {
+        "name": "ডাঃ ইজাজ সেন্টার, গাজীপুর",
+        "address": "ময়মনসিংহ রোড, চান্দনা চৌরাস্তা, গাজীপুর",
+        "fee": null,
+        "phone": "+8801712970022",
+        "source_schedule": "🗓️ Sat, Sun, Mon, Tue, Wed, Thu, Fri: 8:00 AM – 4:00 PM",
+        "schedules": [
+          {
+            "weekday": 5,
+            "opens": "08:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 6,
+            "opens": "08:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 0,
+            "opens": "08:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 1,
+            "opens": "08:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 2,
+            "opens": "08:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 3,
+            "opens": "08:00",
+            "closes": "16:00"
+          },
+          {
+            "weekday": 4,
+            "opens": "08:00",
+            "closes": "16:00"
+          }
+        ]
+      }
+    ]
+  }
+}

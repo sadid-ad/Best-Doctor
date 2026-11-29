@@ -1,0 +1,128 @@
+{% load static %}<!doctype html>
+<html lang="{{ lang|default:'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ ui.brand|default:'BEST DOCTORS' }} · Bangladesh Healthcare Platform{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ ui.hero_subtitle }}{% endblock %}">
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path|urlencode }}">
+<meta property="og:site_name" content="BEST DOCTORS">
+<meta property="og:title" content="{% firstof block.super 'BEST DOCTORS' %}">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-icons.min.css' %}">
+<link rel="stylesheet" href="{% static 'site.css' %}">
+<script src="{% static 'site.js' %}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
+<a href="#main" class="skip">Skip to content</a>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="wrap top">
+    <a href="/" class="logo-wrap" aria-label="BEST DOCTORS Home">
+      <span class="logo-mark">
+        <svg class="logo-cross" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="36" height="36" rx="8" fill="#0a7d6c"/>
+          <rect x="14" y="6" width="8" height="24" rx="3" fill="white"/>
+          <rect x="6" y="14" width="24" height="8" rx="3" fill="white"/>
+        </svg>
+        <span class="logo-text">BEST <span>DOCTORS</span></span>
+      </span>
+    </a>
+
+    <button class="menu-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Toggle navigation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+    </button>
+
+    <!-- Single-language, non-duplicated Navigation -->
+    <nav id="main-menu">
+      <a href="/" {% if request.path == '/' %}class="active"{% endif %}>{{ ui.home }}</a>
+      <a href="/doctors/" {% if request.path == '/doctors/' %}class="active"{% endif %}>{{ ui.doctors }}</a>
+      <a href="/hospitals/" {% if '/hospitals/' in request.path %}class="active"{% endif %}>{{ ui.hospitals }}</a>
+      <a href="/specialties/" {% if '/specialties/' in request.path or '/diseases/' in request.path %}class="active"{% endif %}>{{ ui.specialists }}</a>
+      <a href="/services/" {% if '/services/' in request.path %}class="active"{% endif %}>{{ ui.services }}</a>
+      <a href="/blog/" {% if '/blog/' in request.path %}class="active"{% endif %}>{{ ui.blog }}</a>
+      <a href="/contact/" {% if '/contact/' in request.path %}class="active"{% endif %}>{{ ui.contact }}</a>
+
+      <!-- Language Switcher -->
+      <div class="lang-switch" role="group" aria-label="Language switcher" style="display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);overflow:hidden;margin-left:.3rem">
+        <a href="/language/en/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang != 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">EN</a>
+        <a href="/language/bn/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang == 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">বাংলা</a>
+      </div>
+
+      <!-- Unified Auth / Dashboard -->
+      <div class="nav-auth" style="margin-left:.35rem">
+        {% if user.is_authenticated %}
+          {% if patient_tier == "premium" %}
+            <span class="premium-badge">⭐ Premium</span>
+          {% endif %}
+          <a href="/dashboard/" class="nav-dashboard">
+            <i class="bi bi-person-circle"></i>
+            {{ user.first_name|default:user.username }}
+          </a>
+        {% else %}
+          <a href="/accounts/login/" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{{ ui.login_register }}</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main id="main">
+  {% for message in messages %}
+  <div class="wrap" style="padding-top:.8rem">
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% elif message.tags == 'warning' %}alert-warn{% else %}alert-info{% endif %}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">
+      {{ message }}
+    </div>
+  </div>
+  {% endfor %}
+  {% block body %}{% endblock %}
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="wrap footer-grid">
+    <section class="footer-brand">
+      <div class="footer-logo-wrap">
+        <span class="logo-mark">
+          <svg style="width:28px;height:28px" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="8" fill="#0a7d6c"/><rect x="14" y="6" width="8" height="24" rx="3" fill="white"/><rect x="6" y="14" width="24" height="8" rx="3" fill="white"/></svg>
+          <span class="logo-text" style="color:white">BEST <span>DOCTORS</span></span>
+        </span>
+      </div>
+      <p>{{ ui.footer_tagline }}</p>
+    </section>
+    <section>
+      <h2>{{ ui.quick_links }}</h2>
+      <a href="/diseases/">{{ ui.symptom_search }}</a>
+      <a href="/specialties/">{{ ui.specialists }}</a>
+      <a href="/hospitals/">{{ ui.hospitals }}</a>
+      <a href="/services/">{{ ui.services }}</a>
+      <a href="/plans/">Patient Membership</a>
+      <a href="/contact/">{{ ui.contact }}</a>
+      {% for link in menus.footer %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
+    </section>
+    <section>
+      <h2>{{ ui.newsletter }}</h2>
+      <form class="newsletter-form" action="/newsletter/" method="post">{% csrf_token %}
+        <input type="email" name="email" placeholder="{{ ui.email_placeholder }}" required aria-label="Email for newsletter">
+        <button type="submit">{{ ui.subscribe }}</button>
+      </form>
+      <div style="margin-top:1rem">
+        <a href="/accounts/register/patient/" style="color:rgba(255,255,255,.8);font-size:.85rem">{{ ui.register_patient }}</a><br>
+        <a href="/doctor-registration/" style="color:rgba(255,255,255,.8);font-size:.85rem">{{ ui.register_doctor }}</a>
+      </div>
+    </section>
+  </div>
+  {% if site_settings.preview_notice %}<p class="wrap" style="margin-top:1rem;font-size:.82rem;opacity:.6">{{ site_settings.preview_notice }}</p>{% endif %}
+  <div class="wrap footer-bottom">
+    <span>© {% now "Y" %} BEST DOCTORS</span>
+    <span><a href="/operations/" style="display:inline;font-size:.78rem;opacity:.75">{{ ui.admin_panel }}</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

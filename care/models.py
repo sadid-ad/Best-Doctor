@@ -1,0 +1,118 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from directory.models import Chamber, Doctor
+
+
+class Appointment(models.Model):
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT)
+    start = models.DateTimeField()
+    priority = models.BooleanField(default=False)
+    reminder_sent = models.BooleanField(default=False)
+    consultation = models.CharField(max_length=30)
+    visit = models.CharField(
+        max_length=25,
+        choices=[(x, x) for x in ("New patient", "Follow up", "Report show")],
+    )
+    name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=32)
+    message = models.TextField(blank=True)
+    fee = models.PositiveIntegerField(null=True)
+    status = models.CharField(
+        max_length=15,
+        choices=[
+            (x, x.title()) for x in ("pending", "confirmed", "cancelled", "completed", "rejected", "no_show")
+        ],
+        default="pending",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["chamber", "start"],
+                condition=~models.Q(status__in=["cancelled", "rejected"]),
+                name="one_active_chamber_slot",
+            )
+        ]
+
+
+class AppointmentStatusHistory(models.Model):
+    appointment = models.ForeignKey(Appointment, related_name="history", on_delete=models.PROTECT)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    status = models.CharField(max_length=15)
+    start = models.DateTimeField()
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Review(models.Model):
+    appointment = models.OneToOneField(Appointment, null=True, blank=True, on_delete=models.PROTECT)
+    created = models.DateTimeField(null=True, auto_now_add=True)
+    communication = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    professionalism = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    waiting_time = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    visit_cost = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    availability = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    doctor = models.ForeignKey(Doctor, related_name="reviews", on_delete=models.CASCADE)
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    body = models.TextField(max_length=3000)
+    approved = models.BooleanField(default=False)
+    reported = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["patient", "doctor"], condition=models.Q(appointment__isnull=True), name="one_legacy_patient_review"
+            )
+        ]
+
+
+class Favorite(models.Model):
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ["patient", "doctor"]
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    message = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class ConsultationSession(models.Model):
+    METHOD_CHOICES = [
+        ("text_chat", "Text Chat"),
+        ("whatsapp", "WhatsApp"),
+        ("audio_call", "Audio Call"),
+        ("video_call", "Video Call"),
+        ("online_meeting", "Online Meeting"),
+    ]
+    appointment = models.OneToOneField(
+        Appointment, related_name="session", on_delete=models.CASCADE
+    )
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="text_chat")
+    meeting_url = models.URLField(blank=True)
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Session #{self.pk} ({self.get_method_display()})"
+
+
+class ConsultationMessage(models.Model):
+    session = models.ForeignKey(
+        ConsultationSession, related_name="messages", on_delete=models.CASCADE
+    )
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    body = models.TextField(max_length=2000)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created"]

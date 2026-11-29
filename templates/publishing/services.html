@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.services }} · BEST DOCTORS{% endblock %}
+{% block body %}
+
+<!-- Services Hero -->
+<section class="hero" style="min-height:300px">
+  <div class="wrap">
+    <h1>{% if lang == 'bn' %}স্বাস্থ্যসেবা পরিষেবা{% else %}Healthcare Services{% endif %}</h1>
+    <p>{% if lang == 'bn' %}শারীরিক চেম্বার ভিজিট বা অনলাইন পরামর্শ — আপনার পছন্দমতো স্বাস্থ্যসেবা নিন।{% else %}Choose between in-person chamber visits or convenient online consultations with verified doctors.{% endif %}</p>
+  </div>
+</section>
+
+<div class="wrap section">
+
+  <!-- Two Service Cards -->
+  <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-bottom:3rem">
+
+    <!-- Physical Chamber Consultation -->
+    <div class="panel" style="border-top:4px solid var(--teal);padding:2rem">
+      <div style="font-size:2.5rem;margin-bottom:1rem">🏥</div>
+      <h2 style="color:var(--teal);margin-bottom:.7rem">{{ ui.physical_consultation }}</h2>
+      <p style="color:var(--ink-soft);margin-bottom:1.2rem">
+        {% if lang == 'bn' %}
+        ডাক্তারের চেম্বারে সরাসরি যান। অ্যাপয়েন্টমেন্ট বুক করুন, ফি পরিশোধ করুন এবং নির্ধারিত সময়ে ডাক্তারকে দেখান।
+        {% else %}
+        Visit the doctor's chamber in person. Book your appointment slot, pay the consultation fee, and attend at the scheduled time.
+        {% endif %}
+      </p>
+      <ul style="list-style:none;padding:0;margin-bottom:1.5rem">
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট স্লট বুকিং{% else %}Appointment slot booking{% endif %}</li>
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}চেম্বারের ঠিকানা ও সময়সূচি{% else %}Chamber address and schedule{% endif %}</li>
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}পরামর্শ ফি প্রদর্শন{% else %}Consultation fee display{% endif %}</li>
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}অনলাইন পেমেন্ট{% else %}Online payment{% endif %}</li>
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট ইতিহাস{% else %}Appointment history{% endif %}</li>
+        <li style="padding:.4rem 0">✅ {% if lang == 'bn' %}বাতিলকরণ ও রিফান্ড ব্যবস্থাপনা{% else %}Cancellation and refund management{% endif %}</li>
+      </ul>
+      <div style="background:var(--surface);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;font-size:.88rem">
+        <strong>{% if lang == 'bn' %}কার্যপ্রবাহ:{% else %}Workflow:{% endif %}</strong><br>
+        {% if lang == 'bn' %}
+        ডাক্তার বেছে নিন → প্রোফাইল দেখুন → হাসপাতাল/চেম্বার নির্বাচন → তারিখ ও সময় বেছে নিন → ফি পরিশোধ করুন → অ্যাপয়েন্টমেন্ট নিশ্চিত হয়।
+        {% else %}
+        Select a doctor → View profile → Choose hospital/chamber → Pick date & time → Pay fee → Appointment confirmed.
+        {% endif %}
+      </div>
+      <a href="/doctors/" class="btn btn-primary" style="display:block;text-align:center">
+        {% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a Doctor{% endif %}
+      </a>
+    </div>
+
+    <!-- Online Healthcare Consultation -->
+    <div class="panel" style="border-top:4px solid var(--gold);padding:2rem">
+      <div style="font-size:2.5rem;margin-bottom:1rem">💻</div>
+      <h2 style="color:var(--gold,#b08000);margin-bottom:.7rem">{{ ui.online_consultation }}</h2>
+      <p style="color:var(--ink-soft);margin-bottom:1.2rem">
+        {% if lang == 'bn' %}
+        ঘরে বসেই বিশেষজ্ঞ ডাক্তারের পরামর্শ নিন। টেক্সট চ্যাট, অডিও কল, ভিডিও কল বা অনলাইন মিটিং-এর মাধ্যমে।
+        {% else %}
+        Get specialist consultations from the comfort of your home via text chat, audio call, video call, or online meeting.
+        {% endif %}
+      </p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1.2rem">
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+          💬 {% if lang == 'bn' %}টেক্সট চ্যাট{% else %}Text Chat{% endif %}
+        </div>
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+          📱 {% if lang == 'bn' %}হোয়াটসঅ্যাপ{% else %}WhatsApp{% endif %}
+        </div>
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+          📞 {% if lang == 'bn' %}অডিও কল{% else %}Audio Call{% endif %}
+        </div>
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+          🎥 {% if lang == 'bn' %}ভিডিও কল{% else %}Video Call{% endif %}
+        </div>
+      </div>
+
+      <ul style="list-style:none;padding:0;margin-bottom:1.5rem">
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}পেমেন্টের পর তাৎক্ষণিক অ্যাক্সেস{% else %}Instant access after payment{% endif %}</li>
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}পরামর্শ ইতিহাস সংরক্ষণ{% else %}Consultation history stored securely{% endif %}</li>
+        <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}শুধুমাত্র অনুমোদিত ডাক্তার ও রোগী{% else %}Only authorized doctors and patients{% endif %}</li>
+        <li style="padding:.4rem 0">✅ {% if lang == 'bn' %}রোগীর গোপনীয়তা সুরক্ষিত{% else %}Patient privacy protected{% endif %}</li>
+      </ul>
+
+      <div style="background:var(--surface);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;font-size:.88rem">
+        <strong>{% if lang == 'bn' %}কার্যপ্রবাহ:{% else %}Workflow:{% endif %}</strong><br>
+        {% if lang == 'bn' %}
+        ডাক্তার বেছে নিন → অনলাইন পরামর্শ নির্বাচন → ফি পরিশোধ করুন → চ্যাট/কল শুরু হয়।
+        {% else %}
+        Select a doctor → Choose online consultation → Pay fee → Chat/call session begins.
+        {% endif %}
+      </div>
+      <a href="/doctors/" class="btn btn-primary" style="display:block;text-align:center;background:var(--gold,#b08000);border-color:var(--gold,#b08000)">
+        {% if lang == 'bn' %}অনলাইন পরামর্শ নিন{% else %}Book Online Consultation{% endif %}
+      </a>
+    </div>
+
+  </div>
+
+  <!-- How It Works -->
+  <div class="panel" style="margin-bottom:2rem">
+    <h2 style="margin-bottom:1.5rem">{% if lang == 'bn' %}কীভাবে কাজ করে{% else %}How It Works{% endif %}</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem">
+      {% for step in steps %}
+      <div style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.6rem">{{ step.icon }}</div>
+        <h3 style="font-size:1rem;margin-bottom:.4rem">{{ step.title }}</h3>
+        <p style="font-size:.88rem;color:var(--ink-soft)">{{ step.desc }}</p>
+      </div>
+      {% empty %}
+      <div style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.6rem">🔍</div>
+        <h3 style="font-size:1rem">{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a Doctor{% endif %}</h3>
+        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}নাম, রোগ বা বিশেষত্ব দিয়ে খুঁজুন{% else %}Search by name, disease, or specialty{% endif %}</p>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.6rem">📅</div>
+        <h3 style="font-size:1rem">{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট বুক করুন{% else %}Book Appointment{% endif %}</h3>
+        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}পছন্দের সময় ও চেম্বার নির্বাচন করুন{% else %}Choose your preferred time and chamber{% endif %}</p>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.6rem">💳</div>
+        <h3 style="font-size:1rem">{% if lang == 'bn' %}পেমেন্ট করুন{% else %}Pay Securely{% endif %}</h3>
+        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}bKash, Nagad বা কার্ডে নিরাপদ পেমেন্ট{% else %}Secure payment via bKash, Nagad, or card{% endif %}</p>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.6rem">✅</div>
+        <h3 style="font-size:1rem">{% if lang == 'bn' %}পরামর্শ নিন{% else %}Get Care{% endif %}</h3>
+        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}চেম্বারে যান অথবা অনলাইনে পরামর্শ নিন{% else %}Visit the chamber or consult online{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Article-based content if any -->
+  {% if items %}
+  <h2 style="margin-bottom:1.2rem">{% if lang == 'bn' %}আমাদের সেবাসমূহ{% else %}Our Services{% endif %}</h2>
+  <div class="tiles">
+    {% for item in items %}
+    <a href="/services/{{ item.slug }}/" style="text-align:left">
+      {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}" style="width:100%;height:150px;object-fit:cover;border-radius:var(--r);margin-bottom:.8rem">{% endif %}
+      <strong>{% if lang == 'bn' and item.name_bn %}{{ item.name_bn }}{% else %}{{ item.name }}{% endif %}</strong>
+      <small>{{ item.description|truncatewords:20 }}</small>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

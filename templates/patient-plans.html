@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Patient Membership Plans · BEST DOCTORS{% endblock %}
+{% block body %}
+
+<section class="dash-header{% if patient_tier == 'premium' %} premium{% endif %}">
+  <div class="wrap">
+    <h1>{% if patient_tier == 'premium' %}⭐ Premium Patient Membership{% else %}Patient Membership Plans{% endif %}</h1>
+    <p>
+      {% if active_membership %}
+        Active Plan: <strong>{{ active_membership.payment.plan }}</strong> · Valid until <strong>{{ active_membership.expires|date }}</strong>
+      {% else %}
+        Doctors are 100% free. Patients can upgrade to Premium for online appointment booking, full schedules, priority requests, and direct WhatsApp access.
+      {% endif %}
+    </p>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:2rem">
+    <!-- Free Tier -->
+    <article class="panel membership-free" style="margin-bottom:0;display:flex;flex-direction:column">
+      <div class="line" style="margin-bottom:.6rem">
+        <h2 style="margin:0">Free Patient</h2>
+        <span class="pill badge-free">Free Forever</span>
+      </div>
+      <p style="font-size:1.4rem;font-weight:800;color:var(--teal)">৳0 <small style="font-size:.8rem;font-weight:400">/ forever</small></p>
+      <ul style="margin:.8rem 0 1.2rem;font-size:.9rem;flex:1">
+        <li>Doctor, disease &amp; symptom search</li>
+        <li>Full doctor profiles &amp; chamber locations</li>
+        <li>Consultation fee &amp; hospital info</li>
+        <li>Verified patient ratings &amp; reviews</li>
+        <li>Save favorite doctors</li>
+      </ul>
+      {% if not user.is_authenticated %}
+      <a href="/accounts/register/patient/" class="btn btn-outline btn-block">Register Free</a>
+      {% elif patient_tier == 'free' %}
+      <span class="btn btn-outline btn-block" style="cursor:default">Current Plan</span>
+      {% endif %}
+    </article>
+
+    <!-- Paid Premium Tiers -->
+    {% for plan in plans %}
+    <article class="panel membership-premium" style="margin-bottom:0;display:flex;flex-direction:column">
+      <div class="line" style="margin-bottom:.6rem">
+        <h2 style="margin:0">⭐ {{ plan.label }}</h2>
+        <span class="pill pill-gold">Premium</span>
+      </div>
+      <p style="font-size:1.5rem;font-weight:800;color:var(--gold-dark)">৳{{ plan.price_bdt }} <small style="font-size:.8rem;font-weight:400">/ {{ plan.days }} days</small></p>
+      <ul style="margin:.8rem 0 1rem;font-size:.9rem;flex:1">
+        <li>All Free Patient features</li>
+        {% if plan.booking %}<li>Online appointment booking</li>{% endif %}
+        {% if plan.availability %}<li>Full chamber schedules &amp; next open slots</li>{% endif %}
+        {% if plan.direct_contact %}<li>Direct doctor &amp; chamber WhatsApp</li>{% endif %}
+        {% if plan.priority %}<li>Priority appointment requests</li>{% endif %}
+        {% if plan.enhanced_profile %}<li>Enhanced doctor education &amp; career details</li>{% endif %}
+        {% if plan.history %}<li>Complete appointment history &amp; tracking</li>{% endif %}
+        {% if plan.support %}<li>Dedicated Premium patient support</li>{% endif %}
+      </ul>
+      <div style="font-size:.82rem;color:var(--ink-mid);background:rgba(255,255,255,.65);padding:.7rem;border-radius:var(--r-sm);margin-bottom:.8rem">
+        {{ plan.instructions|linebreaksbr }}
+      </div>
+      {% if user.is_authenticated and user.role == "patient" %}
+      <form method="post" action="/payments/initiate/" style="display:flex;gap:.4rem;flex-wrap:wrap">
+        {% csrf_token %}
+        <input type="hidden" name="plan" value="{{ plan.pk }}">
+        <select name="provider" aria-label="Payment gateway" style="flex:1;min-width:120px;padding:.45rem">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+          <option value="SSLCommerz">SSLCommerz</option>
+          <option value="Stripe">Stripe</option>
+        </select>
+        <button type="submit" class="btn btn-gold btn-sm">Pay Online</button>
+      </form>
+      {% endif %}
+    </article>
+    {% empty %}
+    <article class="panel"><p>No paid plans are currently published. Contact support for details.</p></article>
+    {% endfor %}
+  </div>
+
+  {% if user.is_authenticated and user.role == "patient" %}
+    {% if plans %}
+    <section class="panel">
+      <h2>Submit Manual Payment Receipt</h2>
+      <p style="font-size:.9rem;color:var(--ink-soft)">Paid via Bank, bKash, or Nagad using the merchant instructions above? Submit your transaction reference below for verification.</p>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-row">
+          <div class="form-group">{{ form.plan.label_tag }}{{ form.plan }}{{ form.plan.errors }}</div>
+          <div class="form-group">{{ form.provider.label_tag }}{{ form.provider }}{{ form.provider.errors }}</div>
+        </div>
+        <div class="form-group">{{ form.reference.label_tag }}{{ form.reference }}{{ form.reference.errors }}</div>
+        <button type="submit" class="btn btn-primary">Submit Receipt for Verification</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <h2>Payment &amp; Subscription History</h2>
+      {% for p in payments %}
+      <div style="padding:.6rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:.9rem">
+        <span><strong>{{ p.plan }}</strong> · {{ p.provider }} ({{ p.reference }}) · ৳{{ p.amount }} · {{ p.created|date }}</span>
+        <span>
+          <span class="pill {% if p.status == 'settled' %}badge-verified{% elif p.status == 'pending' %}badge-pending{% else %}badge-free{% endif %}">{{ p.status|title }}</span>
+          {% if p.patientsubscription %}
+          <small style="color:var(--ink-soft)">({{ p.patientsubscription.status }}: {{ p.patientsubscription.starts|date }} – {{ p.patientsubscription.expires|date }})</small>
+          {% endif %}
+        </span>
+      </div>
+      {% empty %}
+      <p style="color:var(--ink-soft)">No payment records yet.</p>
+      {% endfor %}
+    </section>
+  {% elif not user.is_authenticated %}
+    <div class="panel" style="text-align:center">
+      <p>Sign in with your patient account to upgrade or manage your subscription.</p>
+      <a href="/accounts/login/?next=/plans/" class="btn btn-primary">Sign In</a>
+      <a href="/accounts/register/patient/" class="btn btn-outline" style="margin-left:.5rem">Register as Patient</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · BEST DOCTORS{% endblock %}
+{% block body %}
+
+<!-- Dashboard header — different for free vs premium patient -->
+{% if user.role == "patient" %}
+<section class="dash-header{% if patient_tier == 'premium' %} premium{% endif %}">
+  <div class="wrap">
+    <div class="line">
+      <div>
+        <h1>{% if patient_tier == 'premium' %}⭐ Premium Dashboard{% else %}My Dashboard{% endif %}</h1>
+        <p>{{ user.get_full_name|default:user.username }} ·
+          {% if patient_tier == 'premium' %}
+          <span class="premium-badge">⭐ Premium Member</span>
+          {% if active_membership %}until {{ active_membership.expires|date }}{% endif %}
+          {% else %}
+          <span class="pill badge-free">Free Member</span>
+          {% endif %}
+          · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">My Account</a>
+          · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">Change Password</a>
+        </p>
+      </div>
+      <form action="/accounts/logout/" method="post">{% csrf_token %}
+        <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,.4)">Log out</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="dash-header">
+  <div class="wrap">
+    <div class="line">
+      <div>
+        <h1>Dashboard</h1>
+        <p>{{ user.get_full_name|default:user.username }} · <span class="pill">{{ user.role|title }}</span>
+        · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">My Account</a>
+        · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">Change Password</a>
+        </p>
+      </div>
+      <form action="/accounts/logout/" method="post">{% csrf_token %}
+        <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,.4)">Log out</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<div class="wrap section">
+
+  <!-- ===== ADMIN/STAFF SECTION ===== -->
+  {% if stats %}
+  <div class="panel">
+    <div class="line">
+      <h2>Operations &amp; Analytics</h2>
+      <div>
+        {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}
+        <a class="btn btn-outline btn-sm" href="/operations/reports/">Reports by date</a>
+        {% endif %}
+        <a class="btn btn-primary btn-sm" href="/operations/">Manage Operations</a>
+        <a class="btn btn-outline btn-sm" href="/admin/">Django Admin</a>
+      </div>
+    </div>
+    <div class="stats-grid">
+      {% for k,v in stats.items %}
+      <div class="stat-tile"><strong>{{ v }}</strong><span>{{ k }}</span></div>
+      {% endfor %}
+    </div>
+
+    {% if applications %}
+    <h3>Pending Doctor Applications</h3>
+    {% for d in applications %}
+    <div class="panel" style="margin-bottom:.6rem">
+      <div class="line">
+        <a href="/admin/directory/doctor/{{ d.pk }}/change/">{{ d }}</a>
+        {% if perms.directory.change_doctor %}
+        <form method="post">{% csrf_token %}
+          <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/approve/">Approve</button>
+          <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/reject/">Reject</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if pending_payments %}
+    <h3>Pending Patient Payment Receipts</h3>
+    {% for p in pending_payments %}
+    <div class="panel" style="margin-bottom:.5rem">
+      <div class="line">
+        <span style="font-size:.9rem">#{{ p.pk }} · {{ p.patient.username }} · {{ p.plan }} · {{ p.provider }} · {{ p.reference }} · ৳{{ p.amount }}</span>
+        <a class="btn btn-primary btn-sm" href="/operations/patient-payments/{{ p.pk }}/">Verify &amp; Settle</a>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% for c in changes %}
+    <details class="panel" style="margin-bottom:.6rem">
+      <summary style="cursor:pointer;font-weight:700">Proposed Profile Changes · {{ c.doctor }}</summary>
+      {% if c.photo %}<p><a href="/dashboard/photo-review/{{ c.pk }}/">Review proposed portrait</a></p>{% endif %}
+      <dl class="info-list">{% for key,value in c.changes.items %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-primary btn-sm" formaction="moderate/{{ c.pk }}/accept-change/">Accept</button>
+        <button class="btn btn-outline btn-sm" formaction="moderate/{{ c.pk }}/decline-change/">Decline</button>
+      </form>
+    </details>
+    {% endfor %}
+
+    {% if claims %}
+    <h3>Ownership Claims</h3>
+    {% for c in claims %}
+    <div class="panel" style="margin-bottom:.6rem">
+      <h4>{{ c.doctor }}</h4>
+      <p>{{ c.applicant.email }} · {{ c.registration_number }}</p>
+      <p style="font-size:.88rem">{{ c.evidence }}</p>
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-primary btn-sm" formaction="claims/{{ c.pk }}/approve/">Approve</button>
+        <button class="btn btn-outline btn-sm" formaction="claims/{{ c.pk }}/reject/">Reject</button>
+      </form>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- ===== DOCTOR WORKSPACE ===== -->
+  {% if doctor %}
+  <div class="panel">
+    <div class="line">
+      <h2>🏥 Doctor Workspace · {{ doctor }}</h2>
+      <span class="pill {% if doctor.status == 'approved' %}badge-verified{% else %}badge-pending{% endif %}">{{ doctor.status|title }}</span>
+    </div>
+    <p style="font-size:.88rem;color:var(--ink-soft)">
+      {{ doctor.views }} profile views
+      · Plan: <strong>{% for sub in subscriptions %}{{ sub.plan }} (until {{ sub.expires|date }}){% empty %}Basic (Free){% endfor %}</strong>
+    </p>
+    {% if doctor.status == 'approved' %}
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
+      <a class="btn btn-primary btn-sm" href="/dashboard/profile/">Edit Profile</a>
+      <a class="btn btn-primary btn-sm" href="/dashboard/chambers/">Chambers &amp; Schedules</a>
+      <a class="btn btn-outline btn-sm" href="/dashboard/leave/">Leave Dates</a>
+      <a class="btn btn-outline btn-sm" href="{{ doctor.get_absolute_url }}">View Public Profile</a>
+    </div>
+
+    {% if consultation_sessions %}
+    <h3 style="margin-top:1.4rem">💬 Active Online Consultation Sessions</h3>
+    {% for sess in consultation_sessions %}
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--border)">
+      <div>
+        <strong>{{ sess.appointment.patient.get_full_name|default:sess.appointment.patient.username }}</strong>
+        · <span class="pill">{{ sess.get_method_display }}</span>
+        · {{ sess.appointment.start }}
+      </div>
+      <a class="btn btn-primary btn-sm" href="/appointments/{{ sess.appointment.pk }}/session/">Start Session</a>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% elif doctor.status == 'pending' %}
+    <div class="alert alert-warn" style="margin-top:.8rem">Your doctor profile is pending review by our team. We'll notify you once it's approved.</div>
+    {% elif doctor.status == 'suspended' %}
+    <div class="alert alert-danger" style="margin-top:.8rem">⚠️ Your account has been suspended. Please contact support for assistance.</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- ===== PATIENT MEMBERSHIP ===== -->
+  {% if user.role == "patient" %}
+  <div class="{% if patient_tier == 'premium' %}membership-premium{% else %}membership-free{% endif %}">
+    <div class="line">
+      <div>
+        <h2>{% if patient_tier == 'premium' %}⭐ Premium Membership{% else %}Free Membership{% endif %}</h2>
+        {% if patient_tier == 'premium' and active_membership %}
+        <p>Plan: <strong>{{ active_membership.payment.plan }}</strong> · Active until <strong>{{ active_membership.expires|date }}</strong></p>
+        {% else %}
+        <p>Upgrade to unlock appointment booking, chamber schedules, and WhatsApp contact.</p>
+        {% endif %}
+      </div>
+      <div class="upgrade-cta">
+        {% if patient_tier == 'premium' %}
+        <a href="/plans/" class="btn btn-gold btn-sm">Renew / Manage</a>
+        {% else %}
+        <a href="/plans/" class="btn btn-gold">⭐ Upgrade to Premium</a>
+        {% endif %}
+        {% if 'support' in rights %}<a href="/patient-support/" class="btn btn-outline btn-sm" style="margin-top:.4rem;display:block">Premium Support</a>{% endif %}
+      </div>
+    </div>
+
+    {% if patient_payments %}
+    <h3 style="margin-top:1rem">Recent Payments</h3>
+    {% for p in patient_payments %}
+    <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
+      {{ p.created|date }} · {{ p.plan }} · {{ p.provider }} · {{ p.reference }} · ৳{{ p.amount }} ·
+      <span class="pill {% if p.status == 'settled' %}badge-verified{% elif p.status == 'pending' %}badge-pending{% else %}badge-free{% endif %}">{{ p.status|title }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- ===== UPCOMING APPOINTMENTS ===== -->
+  <div class="panel" style="margin-top:1.2rem">
+    <h2>Upcoming Appointments</h2>
+    {% for a in upcoming %}
+    <div style="display:flex;align-items:flex-start;gap:.8rem;padding:.8rem 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1">
+        <strong>Dr. {{ a.chamber.doctor }}</strong> · {{ a.chamber }}
+        <p style="font-size:.85rem;margin:.2rem 0">{{ a.start }} · {{ a.consultation }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|title }}</span>{% if a.priority %} · <span class="pill pill-gold">Priority</span>{% endif %}</p>
+      </div>
+      {% if a.status == 'pending' or a.status == 'confirmed' %}
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">Cancel</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p style="color:var(--ink-soft)">No upcoming appointments. <a href="/doctors/">Find a doctor</a></p>
+    {% endfor %}
+  </div>
+
+  <!-- ===== APPOINTMENT HISTORY ===== -->
+  {% if 'history' in rights or doctor %}
+  <div class="panel">
+    <h2>Appointment History</h2>
+    {% for a in appointments %}
+    <details style="margin-bottom:.5rem;border-bottom:1px solid var(--border);padding-bottom:.5rem">
+      <summary style="cursor:pointer;font-size:.9rem">
+        {{ a.start }} · <strong>{{ a.chamber.doctor }}</strong> · {{ a.chamber }} ·
+        <span class="pill {% if a.status == 'completed' %}badge-verified{% elif a.status == 'cancelled' or a.status == 'rejected' %}badge-free{% else %}badge-pending{% endif %}">{{ a.status|title }}</span>
+        {% if a.fee != None %} · ৳{{ a.fee }}{% endif %}
+      </summary>
+      <div style="margin-top:.4rem;font-size:.88rem">
+        {{ a.name }} · {{ a.phone }} · {{ a.consultation }} · {{ a.visit }}
+        {% if a.message %}<p>{{ a.message }}</p>{% endif %}
+        {% if doctor.pk == a.chamber.doctor_id %}
+        <form method="post" style="margin-top:.4rem">{% csrf_token %}
+          {% if a.status == 'pending' %}
+          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">Reject</button>
+          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/confirmed/">Confirm</button>
+          {% elif a.status == 'confirmed' %}
+          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/completed/">Complete</button>
+          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/no_show/">No Show</button>
+          {% endif %}
+        </form>
+        <form action="/appointments/{{ a.pk }}/rescheduled/" method="post" style="margin-top:.4rem">{% csrf_token %}
+          <input type="datetime-local" name="start" required>
+          <button class="btn btn-outline btn-sm">Reschedule</button>
+        </form>
+        {% endif %}
+      </div>
+    </details>
+    {% empty %}
+    <p style="color:var(--ink-soft)">No appointment history yet.</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ===== FAVORITES ===== -->
+  <div class="panel">
+    <h2>❤ Saved Doctors</h2>
+    <div class="tiles" style="margin-top:.5rem">
+      {% for f in favorites %}
+      <a href="{{ f.doctor.get_absolute_url }}">
+        <strong>{{ f.doctor }}</strong>
+        <small>{{ f.doctor.specialty }}</small>
+      </a>
+      {% empty %}
+      <p style="color:var(--ink-soft)">No saved doctors yet. <a href="/doctors/">Browse doctors</a></p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== REVIEWS ===== -->
+  <div class="panel">
+    <h2>My Reviews</h2>
+    {% for r in reviews %}
+    <div style="font-size:.9rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
+      ⭐ {{ r.rating }}/5 · {{ r.doctor }} · {{ r.body|truncatechars:120 }}
+    </div>
+    {% empty %}
+    <p style="color:var(--ink-soft)">No reviews yet.</p>
+    {% endfor %}
+  </div>
+
+  <!-- ===== NOTIFICATIONS ===== -->
+  <div class="panel">
+    <h2>🔔 Notifications</h2>
+    {% for n in notifications %}
+    <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
+      <small style="color:var(--ink-soft)">{{ n.created|timesince }} ago</small><br>
+      {{ n.message }}
+    </div>
+    {% empty %}
+    <p style="color:var(--ink-soft)">No notifications.</p>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

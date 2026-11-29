@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Best Doctor{% endblock %}
+{% block body %}<section class="wrap narrow section panel">
+  <h1>{{ heading }}</h1>
+  {% if plan %}
+    <h2>{{ plan.label }}</h2>
+    {% if plan.monthly_bdt != None %}<p>৳{{ plan.monthly_bdt }} per month</p>{% else %}<p>Pricing requires confirmation from the review team.</p>{% endif %}
+    {% if checkout %}
+      <p>New listings require a doctor application. A paid listing starts after the review team verifies settlement.</p>
+      <form method="post">{% csrf_token %}<button>Continue with {{ plan.label }}</button></form>
+    {% else %}
+      <p><a class="button" href="/checkout/">Review request</a></p>
+      <form method="post">{% csrf_token %}<button name="remove" value="1">Remove selection</button></form>
+    {% endif %}
+  {% else %}<p>Your selection is empty.</p>{% endif %}
+  <a href="/shop/">Browse plans</a>
+</section>{% endblock %}

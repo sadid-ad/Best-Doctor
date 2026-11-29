@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 44" fill="none">
+  <rect x="2" y="4" width="36" height="36" rx="9" fill="#0a7d6c"/>
+  <rect x="16" y="10" width="8" height="24" rx="3" fill="#ffffff"/>
+  <rect x="8" y="18" width="24" height="8" rx="3" fill="#ffffff"/>
+  <circle cx="31" cy="11" r="3" fill="#ffd166"/>
+  <text x="48" y="29" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.5" fill="#0a7d6c">BEST <tspan fill="#c8900a">DOCTORS</tspan></text>
+</svg>

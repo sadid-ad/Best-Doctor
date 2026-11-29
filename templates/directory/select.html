@@ -1,0 +1,13 @@
+{% load directory_tags %}
+{% selected_filter name as selected %}
+<label>{{ label }}
+  <select name="{{ name }}">
+    <option value="">All {{ label }}</option>
+    {% for r in rows %}
+      <option value="{{ r.pk }}"{% if selected == r.pk|stringformat:"s" %} selected{% endif %}>{{ r }}</option>
+    {% endfor %}
+    {% for v in values %}
+      <option{% if selected == v %} selected{% endif %}>{{ v }}</option>
+    {% endfor %}
+  </select>
+</label>

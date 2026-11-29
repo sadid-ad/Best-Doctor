@@ -1,0 +1,53 @@
+{
+  "provenance": "User-supplied screenshots of bestdoctor.com.bd. Names and specialties are transcribed from visible cards. Source dates are unknown. Review against the current WordPress export before production import.",
+  "assets": [
+    {
+      "path": "logo.png",
+      "source": "bestdoctor.com.bd_.png",
+      "alt": "Best Doctor"
+    },
+    {
+      "path": "registration-banner.png",
+      "source": "doctor profile screenshot",
+      "alt": "আপনার চেম্বারকে করুন আরও ডিজিটালাইজড। আজই যুক্ত হোন।"
+    }
+  ],
+  "portraits": [
+    {
+      "path": "portraits/hasna-hosen-akhi.png",
+      "name_bn": "ডা. হাসনা হোসেন আখী",
+      "specialty_bn": "গাইনী ও প্রসূতি বিশেষজ্ঞ",
+      "source": "doctor profile screenshot"
+    },
+    {
+      "path": "portraits/anika-nowrin-onti.png",
+      "name_bn": "পুষ্টিবিদ অনিকা নওরিন অন্তি",
+      "specialty_bn": "খাদ্য ও পুষ্টি বিশেষজ্ঞ",
+      "source": "homepage screenshot"
+    },
+    {
+      "path": "portraits/mohammad-shahidullah.png",
+      "name_bn": "ডা. মোহাম্মদ শাহিদুল্লাহ",
+      "specialty_bn": "নবজাতক ও শিশু বিশেষজ্ঞ",
+      "source": "homepage screenshot"
+    },
+    {
+      "path": "portraits/saifun-nahar.png",
+      "name_bn": "অধ্যাপক ডা. সাইফুন নাহার",
+      "specialty_bn": "মানসিক রোগ বিশেষজ্ঞ",
+      "source": "homepage screenshot"
+    },
+    {
+      "path": "portraits/tamana-ahmed.png",
+      "name_bn": "ডা. তামানা আহমেদ",
+      "specialty_bn": "প্লাস্টিক ও কসমেটিক সার্জন",
+      "source": "homepage screenshot"
+    },
+    {
+      "path": "portraits/foyara-tasmim-pami.png",
+      "name_bn": "ডা. ফোয়ারা তাসমিম পামী",
+      "specialty_bn": "প্লাস্টিক ও কসমেটিক সার্জন",
+      "source": "homepage screenshot"
+    }
+  ]
+}

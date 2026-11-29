@@ -1,0 +1,745 @@
+from datetime import timedelta
+from django.core import mail
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from accounts.models import User
+from care.models import Appointment, Review
+from directory.models import (
+    Chamber,
+    District,
+    Division,
+    Doctor,
+    Hospital,
+    Schedule,
+    Specialty,
+    Upazila,
+)
+from directory.forms import ApplicationForm
+from publishing.models import Article
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class PlatformTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.patient = User.objects.create_user(
+            "patient", "patient@example.invalid", "Long-patient-pass-293"
+        )
+        cls.owner = User.objects.create_user(
+            "doctor", "doctor@example.invalid", "Long-doctor-pass-293"
+        )
+        cls.staff = User.objects.create_superuser(
+            "admin", "admin@example.invalid", "Long-staff-pass-293"
+        )
+        cls.div = Division.objects.create(name="Dhaka", slug="dhaka")
+        cls.dist = District.objects.create(name="Dhaka", slug="dhaka", division=cls.div)
+        cls.loc = Upazila.objects.create(
+            name="Mirpur", slug="mirpur", district=cls.dist
+        )
+        cls.spec = Specialty.objects.create(
+            name="Medicine", name_bn="মেডিসিন", slug="medicine"
+        )
+        cls.hospital = Hospital.objects.create(
+            name="Test hospital", slug="hospital", location=cls.loc
+        )
+        cls.doctor = Doctor.objects.create(
+            name="Test doctor",
+            name_bn="পরীক্ষা",
+            slug="পরীক্ষা",
+            specialty=cls.spec,
+            location=cls.loc,
+            owner=cls.owner,
+            status="approved",
+            min_fee=100,
+            consultation_types=["In-Clinic Visit"],
+            hospital=cls.hospital,
+        )
+        cls.chamber = Chamber.objects.create(
+            name="Test chamber", doctor=cls.doctor, address="Test", fee=100
+        )
+        cls.start = (timezone.localtime() + timedelta(days=2)).replace(
+            hour=10, minute=0, second=0, microsecond=0
+        )
+        Schedule.objects.create(
+            chamber=cls.chamber,
+            weekday=cls.start.weekday(),
+            opens="09:00",
+            closes="12:00",
+        )
+        cls.pending = Doctor.objects.create(
+            name="Hidden listing", slug="hidden", specialty=cls.spec
+        )
+
+    def activate_plan(self):
+        from billing.models import PatientPlan
+        from billing.patients import submit_receipt, reconcile_patient
+        plan = PatientPlan.objects.create(label="Test membership", price_bdt=250, days=30, instructions="Test only")
+        receipt = submit_receipt(self.patient, plan, "Bank", "TEST-RECEIPT")
+        reconcile_patient(receipt.pk, self.staff, "settled", 250)
+        return receipt
+
+    def completed_visit(self):
+        return Appointment.objects.create(patient=self.patient, chamber=self.chamber, start=self.start-timedelta(days=7), status="completed", name="Patient", phone="01700000000", visit="New patient", consultation="In-Clinic Visit")
+
+    def test_public_routes(self):
+        for path in [
+            "/",
+            "/doctors/",
+            self.doctor.get_absolute_url(),
+            "/doctor-registration/",
+            "/specialties/",
+            "/specialties/medicine/",
+            "/hospitals/",
+            "/hospitals/hospital/",
+            "/blog/",
+            "/services/",
+            "/faq/",
+            "/contact/",
+            "/accounts/login/",
+            "/accounts/signup/",
+            "/sitemap.xml",
+            "/robots.txt",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(self.client.get("/doctor/hidden/").status_code, 404)
+
+    def test_search_and_filters(self):
+        for q in ["পরীক্ষা", "Medicine", "মেডিসিন", "Mirpur", "Test hospital"]:
+            r = self.client.get(
+                "/", {"q": q, "specialty": self.spec.pk, "min_fee": 80, "max_fee": 150}
+            )
+            self.assertEqual(r.context["page"].paginator.count, 1)
+        for params in [
+            {"max_fee": 10},
+            {"district": "bad"},
+            {"division": self.div.pk + 10},
+        ]:
+            self.assertEqual(
+                self.client.get("/", params).context["page"].paginator.count, 0
+            )
+
+    def test_schedules(self):
+        self.assertTrue(self.chamber.available(self.start))
+        self.assertFalse(self.chamber.available(self.start.replace(hour=12)))
+        Schedule.objects.create(
+            chamber=self.chamber,
+            weekday=self.start.weekday(),
+            opens="22:00",
+            closes="02:00",
+        )
+        self.assertTrue(
+            self.chamber.available((self.start + timedelta(days=1)).replace(hour=1))
+        )
+
+    def test_appointments_and_ownership(self):
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        self.client.force_login(self.patient)
+        data = {
+            "chamber": self.chamber.pk,
+            "consultation": "In-Clinic Visit",
+            "start": self.start.strftime("%Y-%m-%dT%H:%M"),
+            "visit": "New patient",
+            "name": "Patient",
+            "phone": "01700000000",
+        }
+        url = self.doctor.get_absolute_url() + "book/"
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.client.post(url, data)
+        self.assertEqual(Appointment.objects.count(), 1)
+        obj = Appointment.objects.get()
+        self.client.post(f"/appointments/{obj.pk}/confirmed/")
+        obj.refresh_from_db()
+        self.assertEqual(obj.status, "pending")
+        self.client.force_login(self.owner)
+        self.client.post(f"/appointments/{obj.pk}/confirmed/")
+        obj.refresh_from_db()
+        self.assertEqual(obj.status, "confirmed")
+
+    def test_application_and_approval(self):
+        data = {
+            "name": "Applicant",
+            "name_bn": "আবেদনকারী",
+            "specialty": self.spec.pk,
+            "location": self.loc.pk,
+            "division": self.div.pk,
+            "district": self.dist.pk,
+            "phone": "01700000000",
+            "consultation_types": ["Telehealth"],
+            "chamber_name": "Sample",
+            "address": "Example",
+            "opens": "09:00",
+            "closes": "12:00",
+            "days": ["2"],
+            "requested_plan": "basic",
+            "registration_id": "TEST-001",
+            "review_name": "Applicant",
+            "review_email": "applicant@example.invalid",
+            "consent": True,
+        }
+        self.assertEqual(
+            self.client.post("/doctor-registration/", data).status_code, 302
+        )
+        obj = Doctor.objects.get(registration_id="TEST-001")
+        self.assertFalse(Doctor.public().filter(pk=obj.pk).exists())
+        self.assertFalse(ApplicationForm(data).is_valid())
+        self.client.force_login(self.patient)
+        self.assertEqual(
+            self.client.post(f"/dashboard/moderate/{obj.pk}/approve/").status_code, 403
+        )
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/dashboard/"), obj.name_bn)
+        self.client.post(f"/dashboard/moderate/{obj.pk}/approve/")
+        self.assertTrue(Doctor.public().filter(pk=obj.pk).exists())
+
+    def test_reviews_and_favorites(self):
+        self.completed_visit()
+        self.client.force_login(self.patient)
+        url = self.doctor.get_absolute_url()
+        for _ in range(2):
+            self.client.post(url + "review/", {"rating": 4, "body": "Test feedback"})
+        self.assertEqual(Review.objects.count(), 1)
+        self.assertNotContains(self.client.get(url), "Test feedback")
+        self.client.post(url + "favorite/")
+        self.assertContains(self.client.get("/dashboard/"), "পরীক্ষা")
+
+    def test_api_boundaries(self):
+        for key in (
+            "doctors",
+            "specialties",
+            "hospitals",
+            "locations",
+            "chambers",
+            "reviews",
+            "blog",
+            "services",
+        ):
+            self.assertEqual(self.client.get("/api/v1/" + key + "/").status_code, 200)
+        result = self.client.get("/api/v1/doctors/").json()
+        self.assertEqual(result["count"], 1)
+        self.assertNotIn("registration_id", result["results"][0])
+        self.assertIn(self.client.get("/api/v1/accounts/").status_code, (401, 403))
+        self.client.force_login(self.patient)
+        self.assertEqual(self.client.get("/api/v1/accounts/").json()["count"], 1)
+        self.assertEqual(self.client.get("/dashboard/profile/").status_code, 404)
+
+    def test_blog_visibility_and_contact(self):
+        Article.objects.create(name="Draft", slug="draft", body="Draft", kind="blog")
+        self.assertEqual(self.client.get("/blog/draft/").status_code, 404)
+        Article.objects.update(published=True)
+        self.assertEqual(self.client.get("/blog/draft/").status_code, 200)
+        self.assertEqual(
+            self.client.post(
+                "/contact/",
+                {
+                    "name": "Test",
+                    "email": "user@example.invalid",
+                    "subject": "Hello",
+                    "message": "Hi",
+                },
+            ).status_code,
+            302,
+        )
+
+    def test_email_activation(self):
+        self.client.post(
+            "/accounts/signup/",
+            {
+                "username": "new",
+                "email": "new@example.invalid",
+                "password1": "Example-activation-492",
+                "password2": "Example-activation-492",
+            },
+        )
+        user = User.objects.get(username="new")
+        self.assertFalse(user.is_active)
+        self.client.get(mail.outbox[-1].body.split("8000")[-1])
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+
+    def test_slot_choices_remove_reserved_times(self):
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        path = f"/chambers/{self.chamber.pk}/slots/"
+        self.assertEqual(self.client.get(path, {"date": "bad"}).status_code, 400)
+        day = self.start.date().isoformat()
+        self.assertIn("10:00", self.client.get(path, {"date": day}).json()["slots"])
+        Appointment.objects.create(
+            patient=self.patient,
+            chamber=self.chamber,
+            start=self.start,
+            name="Example",
+            phone="01700000000",
+            consultation="In-Clinic Visit",
+            visit="New patient",
+        )
+        self.assertNotIn("10:00", self.client.get(path, {"date": day}).json()["slots"])
+
+    def test_profile_edits_stay_pending_and_merge_changed_fields(self):
+        from django.forms.models import model_to_dict
+        from directory.models import ProfileChange
+        from directory.views import EditForm
+
+        self.client.force_login(self.owner)
+        data = model_to_dict(self.doctor, fields=EditForm.Meta.fields)
+        data = {key: val for key, val in data.items() if val is not None}
+        data["degrees"] = "Edited degree"
+        self.client.post("/dashboard/profile/", data)
+        change = ProfileChange.objects.get()
+        self.doctor.refresh_from_db()
+        self.assertFalse(self.doctor.degrees)
+        Doctor.objects.filter(pk=self.doctor.pk).update(
+            about="Parallel editorial update"
+        )
+        self.client.force_login(self.staff)
+        self.client.post(f"/dashboard/moderate/{change.pk}/accept-change/")
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.degrees, "Edited degree")
+        self.assertEqual(self.doctor.about, "Parallel editorial update")
+
+    def test_claim_needs_staff_decision(self):
+        from directory.models import OwnershipClaim
+
+        obj = Doctor.objects.create(
+            name="Claimable", slug="claimable", specialty=self.spec, status="approved"
+        )
+        self.client.force_login(self.patient)
+        self.client.post(
+            "/doctor/claimable/claim/",
+            {"registration_number": "TEST-REG", "evidence": "Sample evidence"},
+        )
+        claim = OwnershipClaim.objects.get()
+        decision = f"/dashboard/claims/{claim.pk}/approve/"
+        self.assertEqual(self.client.post(decision).status_code, 403)
+        self.client.force_login(self.staff)
+        self.client.post(decision)
+        obj.refresh_from_db()
+        self.assertEqual(obj.owner, self.patient)
+        self.assertFalse(obj.verified)
+
+    def test_doctors_are_free_and_not_gated_by_paid_visibility(self):
+        from directory.search import search
+
+        # Doctors appear in search and manage chambers without needing a paid subscription
+        self.assertTrue(search({}).filter(pk=self.doctor.pk).exists())
+        self.client.force_login(self.owner)
+        res = self.client.get("/dashboard/chambers/")
+        self.assertEqual(res.status_code, 200)
+
+    def test_integrated_signup_keeps_application_private(self):
+        from directory.models import Doctor
+
+        data = {
+            "name": "Doctor application",
+            "name_bn": "নমুনা",
+            "specialty": self.spec.pk,
+            "location": self.loc.pk,
+            "division": self.div.pk,
+            "district": self.dist.pk,
+            "phone": "01700000000",
+            "consultation_types": ["Telehealth"],
+            "chamber_name": "Test",
+            "address": "Test address",
+            "opens": "09:00",
+            "closes": "12:00",
+            "days": ["1"],
+            "requested_plan": "basic",
+            "registration_id": "INTEGRATED",
+            "review_name": "Example",
+            "review_email": "review@example.invalid",
+            "consent": True,
+            "create_account": "on",
+            "account-username": "applicant",
+            "account-email": "applicant@example.invalid",
+            "account-password1": "Example-signup-432",
+            "account-password2": "Example-signup-432",
+        }
+        response = self.client.post("/doctor-registration/", data)
+        self.assertEqual(response.status_code, 302)
+        doctor = Doctor.objects.get(registration_id="INTEGRATED")
+        self.assertEqual(doctor.owner.username, "applicant")
+        self.assertFalse(doctor.owner.is_active)
+        self.assertEqual(doctor.status, "pending")
+
+    def test_api_review_waits_for_moderation(self):
+        self.completed_visit()
+        self.client.force_login(self.patient)
+        data = {"doctor": self.doctor.pk, "rating": 4, "body": "Example feedback"}
+        response = self.client.post("/api/v1/reviews/", data)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(self.client.post("/api/v1/reviews/", data).status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/reviews/").json()["count"], 0)
+        Review.objects.update(approved=True)
+        self.assertEqual(self.client.get("/api/v1/reviews/").json()["count"], 1)
+
+    def test_additional_specialty_is_discoverable(self):
+        other = Specialty.objects.create(name="Second specialty", slug="second")
+        self.doctor.additional_specialties.add(other)
+        response = self.client.get("/", {"specialty": other.pk})
+        self.assertEqual(response.context["page"].paginator.count, 1)
+        self.assertEqual(response.context["specialties"].get(pk=other.pk).total, 1)
+        self.assertContains(
+            self.client.get("/specialties/second/"), self.doctor.name_bn
+        )
+
+    def test_billing_review_requires_permission_and_matching_receipt(self):
+        from billing.models import Payment, Plan, PlanRequest, Subscription
+
+        plan = Plan.objects.get(code="standard")
+        plan.monthly_bdt = 500
+        plan.save()
+        req = PlanRequest.objects.create(doctor=self.doctor, plan=plan, months=2)
+        path = f"/operations/billing-requests/{req.pk}/"
+        payload = {
+            "decision": "process",
+            "reference": "TEST-ONLY",
+            "amount": "999",
+            "verified": "on",
+        }
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.post(path, payload).status_code, 403)
+        self.client.force_login(self.staff)
+        self.client.post(path, payload)
+        self.assertEqual(Subscription.objects.count(), 0)
+        payload["amount"] = "1000"
+        self.assertEqual(self.client.post(path, payload).status_code, 302)
+        self.client.post(path, payload)
+        self.assertEqual(Payment.objects.count(), 1)
+        renewal = PlanRequest.objects.create(doctor=self.doctor, plan=plan, months=2)
+        path = f"/operations/billing-requests/{renewal.pk}/"
+        self.client.post(path, payload)
+        self.assertEqual(Subscription.objects.count(), 1)
+        payload["reference"] = "SECOND-TEST-ONLY"
+        self.client.post(path, payload)
+        first, second = Subscription.objects.order_by("starts")
+        self.assertEqual(first.expires, second.starts)
+        self.assertEqual(Subscription.active().count(), 1)
+
+    def test_legacy_pages_and_directory_destinations(self):
+        self.assertRedirects(
+            self.client.get("/your-doctor/"), "/specialties/", status_code=301
+        )
+        for path in (
+            "/general-pediatrics/",
+            "/insurances-accepted/",
+            "/shop/",
+            "/cart/",
+            "/checkout/",
+        ):
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+
+    def test_newsletter_opt_in_and_unsubscribe(self):
+        from publishing.models import Subscriber
+        from urllib.parse import urlsplit
+
+        self.client.post("/newsletter/", {"email": "subscriber@example.invalid"})
+        subscriber = Subscriber.objects.get()
+        self.assertFalse(subscriber.active)
+        links = [
+            urlsplit(line.split(" ", 1)[1]).path
+            for line in mail.outbox[-1].body.splitlines()
+        ]
+        self.client.post(links[0])
+        subscriber.refresh_from_db()
+        self.assertTrue(subscriber.active)
+        self.client.post(links[1])
+        subscriber.refresh_from_db()
+        self.assertFalse(subscriber.active)
+
+    def test_closure_blocks_booking_and_slot_selection(self):
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        from directory.models import Closure
+        from care.forms import BookingForm
+
+        Closure.objects.create(chamber=self.chamber, date=self.start.date())
+        self.assertFalse(self.chamber.available(self.start))
+        response = self.client.get(
+            f"/chambers/{self.chamber.pk}/slots/",
+            {"date": self.start.date().isoformat()},
+        )
+        self.assertEqual(response.json(), {"slots": []})
+        form = BookingForm(
+            {
+                "chamber": self.chamber.pk,
+                "consultation": "In-Clinic Visit",
+                "visit": "New patient",
+                "name": "Test",
+                "phone": "01700000000",
+                "start": self.start,
+            },
+            doctor=self.doctor,
+        )
+        self.assertFalse(form.is_valid())
+
+    def test_plan_cart_registration_and_checkout(self):
+        from billing.models import PlanRequest
+
+        self.client.post("/cart/", {"plan": "standard"})
+        self.assertContains(self.client.get("/cart/"), "Standard")
+        self.assertRedirects(self.client.post("/checkout/"), "/doctor-registration/")
+        self.assertEqual(
+            self.client.get("/doctor-registration/")
+            .context["form"]
+            .initial["requested_plan"],
+            "standard",
+        )
+        self.client.force_login(self.owner)
+        self.client.post("/checkout/")
+        self.assertEqual(PlanRequest.objects.get().plan.code, "standard")
+        self.assertContains(self.client.get("/cart/"), "empty")
+
+    def test_free_patient_cannot_book_or_view_slots(self):
+        self.client.force_login(self.patient)
+        for url in (self.doctor.get_absolute_url()+"book/", "/api/v1/appointments/"):
+            self.assertEqual(self.client.post(url, {}).status_code, 403)
+        self.assertEqual(self.client.get(f"/chambers/{self.chamber.pk}/slots/", {"date": self.start.date()}).status_code, 403)
+        self.assertEqual(self.client.post(self.doctor.get_absolute_url()+"review/", {"rating":5,"body":"x"}).status_code, 403)
+        self.assertEqual(self.client.post("/api/v1/reviews/", {"doctor":self.doctor.pk,"rating":5,"body":"x"}).status_code, 400)
+
+    def test_payment_review_expiry_and_history_privacy(self):
+        from billing.models import PatientPlan, PatientSubscription
+        from billing.patients import features
+        plan = PatientPlan.objects.create(label="Test plan", price_bdt=250, days=30, instructions="Test")
+        self.client.force_login(self.patient)
+        response = self.client.post("/api/v1/payments/", {"plan":plan.pk,"reference":"ABC","provider":"Bank","status":"settled","amount":1})
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["status"], "pending")
+        self.assertEqual(response.json()["amount"], "250.00")
+        url = f"/operations/patient-payments/{response.json()['id']}/"
+        review = {"amount":"250","checked":"on","decision":"settled"}
+        self.assertEqual(self.client.post(url, review).status_code, 403)
+        self.assertFalse(features(self.patient))
+        self.client.force_login(self.staff)
+        self.client.post(url, {**review,"amount":"249"})
+        self.assertFalse(features(self.patient))
+        self.assertEqual(self.client.post(url, review).status_code, 302)
+        self.client.post(url, review)
+        self.assertEqual(PatientSubscription.objects.count(), 1)
+        self.assertIn("booking", features(self.patient))
+        self.client.force_login(self.owner)
+        for route in ("payments","patient-subscriptions","notifications"):
+            self.assertEqual(self.client.get(f"/api/v1/{route}/").json()["count"],0)
+        PatientSubscription.objects.update(expires=timezone.now())
+        self.assertFalse(features(self.patient))
+
+    def test_whatsapp_visibility_and_medical_search(self):
+        from directory.models import Symptom
+        symptom = Symptom.objects.get(slug="chest-pain")
+        symptom.specialties.add(self.spec)
+        self.assertContains(self.client.get("/diseases/", {"q":"বুকে ব্যথা"}), self.doctor.name_bn)
+        self.assertContains(self.client.get("/diseases/", {"q":"বুকে ব্যথা"}), 'role="alert"')
+        Doctor.objects.filter(pk=self.doctor.pk).update(whatsapp="01700-000000", whatsapp_access="premium")
+        api = f"/api/v1/doctors/{self.doctor.pk}/"
+        self.assertEqual(self.client.get(api).json()["whatsapp"], "")
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        self.assertContains(self.client.get(self.doctor.get_absolute_url()), "https://wa.me/8801700000000?text=")
+        self.assertEqual(self.client.get(api).json()["whatsapp"], "8801700000000")
+        Doctor.objects.filter(pk=self.doctor.pk).update(whatsapp_access="disabled")
+        self.assertEqual(self.client.get(api).json()["whatsapp"], "")
+
+    def test_cross_chamber_booking_rejection_reschedule_and_history(self):
+        self.activate_plan()
+        other = Chamber.objects.create(doctor=self.doctor, name="Second",address="Elsewhere")
+        Schedule.objects.create(chamber=other, weekday=self.start.weekday(), opens="09:00",closes="11:15")
+        self.client.force_login(self.patient)
+        data = {"chamber":self.chamber.pk,"start":self.start.isoformat(),"visit":"New patient","consultation":"In-Clinic Visit","phone":"01700000000","name":"Test"}
+        first = self.client.post("/api/v1/appointments/",data)
+        self.assertEqual(first.status_code,201,first.content)
+        data["chamber"] = other.pk
+        self.assertEqual(self.client.post("/api/v1/appointments/",data).status_code,400)
+        slots = self.client.get(f"/chambers/{other.pk}/slots/", {"date": self.start.date()}).json()["slots"]
+        self.assertNotIn("10:00",slots)
+        self.assertNotIn("11:00",slots)
+        self.client.force_login(self.owner)
+        booking = Appointment.objects.get()
+        url = f"/api/v1/appointments/{booking.pk}/transition/"
+        self.assertEqual(self.client.post(url,{"status":"rescheduled","start":(self.start+timedelta(minutes=30)).isoformat()}).status_code,200)
+        self.assertEqual(booking.history.count(),2)
+        self.assertEqual(self.client.post(url,{"status":"no_show"}).status_code,400)
+        self.client.force_login(self.patient)
+        self.assertEqual(self.client.post("/api/v1/appointments/",data).status_code,201)
+        self.client.force_login(self.owner)
+        second = Appointment.objects.get(chamber=other)
+        self.assertEqual(self.client.post(f"/api/v1/appointments/{second.pk}/transition/",{"status":"rejected"}).status_code,200)
+
+    def test_login_and_membership_pages(self):
+        self.assertTrue(self.client.login(username="patient",password="Long-patient-pass-293"))
+        for url in ["/dashboard/","/plans/","/about/","/diseases/","/api/v1/favorites/","/api/v1/patient-plans/"]:
+            self.assertEqual(self.client.get(url).status_code,200)
+        self.assertEqual(self.client.get("/patient-support/").status_code,403)
+        self.activate_plan()
+        self.assertEqual(self.client.get("/patient-support/").status_code,200)
+
+    def test_refunds_renewals_reports_and_permissions(self):
+        from billing.models import PatientSubscription, PaymentTransaction
+        from billing.patients import submit_receipt, reconcile_patient, features
+        pay = self.activate_plan()
+        extra = submit_receipt(self.patient,pay.plan,"Bank","SECOND")
+        reconcile_patient(extra.pk,self.staff,"settled",250)
+        first, second = PatientSubscription.objects.order_by("starts")
+        self.assertEqual(first.expires,second.starts)
+        self.client.force_login(self.patient)
+        self.assertEqual(self.client.get("/operations/reports/").status_code,403)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/operations/reports/"),"500")
+        reconcile_patient(pay.pk,self.staff,"refunded")
+        self.assertFalse(features(self.patient))
+        self.assertEqual(PaymentTransaction.objects.filter(payment=pay).count(),3)
+
+    def test_reminders_and_calendar_leave(self):
+        from django.core.management import call_command
+        from directory.models import DoctorLeave
+        from care.models import Notification
+        from billing.models import PatientSubscription
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        DoctorLeave.objects.create(doctor=self.doctor,date=self.start.date())
+        self.assertEqual(self.client.get(f"/chambers/{self.chamber.pk}/slots/",{"date":self.start.date()}).json()["slots"],[])
+        self.assertEqual(self.client.get("/dashboard/leave/").status_code,404)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get("/dashboard/leave/").status_code,200)
+        appointment=self.completed_visit()
+        appointment.status="confirmed"
+        appointment.start=timezone.now()+timedelta(hours=3)
+        appointment.save()
+        PatientSubscription.objects.update(expires=timezone.now())
+        before=Notification.objects.count()
+        call_command("notify_patients")
+        call_command("notify_patients")
+        self.assertEqual(Notification.objects.count()-before,2)
+
+    def test_staff_role_and_doctor_crud(self):
+        from django.core.management import call_command
+        call_command("set_staff_role",self.owner.username,"moderator")
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get("/operations/patient-payments/").status_code,403)
+        call_command("set_staff_role",self.owner.username,"admin")
+        self.assertEqual(self.client.get("/operations/patient-plans/").status_code,200)
+        self.assertEqual(self.client.get("/admin/directory/doctor/add/").status_code,200)
+        self.client.post(f"/operations/doctors/{self.doctor.pk}/",{"active":"","verified":"","featured":"","seo_description":"","seo_title":""})
+        self.assertEqual(self.client.get(self.doctor.get_absolute_url()).status_code,404)
+
+    def test_gateway_adapters_and_callback_safety(self):
+        from billing.gateways import GatewayError, StripeGateway, get_gateway
+        from billing.models import PatientPlan
+
+        for provider in ("SSLCommerz", "bKash", "Nagad", "Stripe"):
+            gw = get_gateway(provider)
+            self.assertFalse(gw.is_configured())
+            with self.assertRaises(GatewayError):
+                gw.verify_callback({})
+        with self.assertRaises(GatewayError):
+            get_gateway("Unknown")
+        self.assertFalse(StripeGateway().verify_signature(b"{}", "t=1,v1=bad"))
+
+        plan = PatientPlan.objects.create(label="GW Plan", price_bdt=300, days=30, instructions="Test")
+        self.client.force_login(self.patient)
+        res = self.client.post("/payments/initiate/", {"plan": plan.pk, "provider": "SSLCommerz"})
+        self.assertRedirects(res, "/plans/")
+        cb = self.client.post("/payments/callback/SSLCommerz/", {"reference": "FAKE"})
+        self.assertEqual(cb.status_code, 400)
+
+    def test_messaging_channels_unconfigured_safe(self):
+        from care.channels import SMSClient, WhatsAppBusinessClient, dispatch_external_notification
+
+        self.assertFalse(WhatsAppBusinessClient().is_configured())
+        self.assertFalse(SMSClient().is_configured())
+        self.assertEqual(dispatch_external_notification(self.patient, "Hello"), [])
+
+    def test_api_auth_me_register_and_chamber_slots(self):
+        self.client.force_login(self.patient)
+        me = self.client.get("/api/v1/auth/me/")
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()["role"], "patient")
+        self.assertEqual(me.json()["features"], [])
+
+        self.assertEqual(
+            self.client.get(f"/api/v1/chambers/{self.chamber.pk}/slots/", {"date": self.start.date()}).status_code,
+            403,
+        )
+        self.activate_plan()
+        me_premium = self.client.get("/api/v1/auth/me/")
+        self.assertIn("booking", me_premium.json()["features"])
+        slots = self.client.get(f"/api/v1/chambers/{self.chamber.pk}/slots/", {"date": self.start.date()})
+        self.assertEqual(slots.status_code, 200)
+        self.assertIn("10:00", slots.json()["slots"])
+
+        self.client.logout()
+        reg = self.client.post(
+            "/api/v1/auth/register/",
+            {"username": "apipatient", "email": "apipatient@example.invalid", "password": "Long-password-999"},
+        )
+        self.assertEqual(reg.status_code, 201)
+        self.assertEqual(reg.json()["status"], "activation_pending")
+
+    def test_dashboard_links_and_pending_payments(self):
+        from billing.models import PatientPlan
+        from billing.patients import submit_receipt
+
+        plan = PatientPlan.objects.create(label="Dash Plan", price_bdt=200, days=30, instructions="Test")
+        submit_receipt(self.patient, plan, "bKash", "TRX999")
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get("/dashboard/"), "/dashboard/leave/")
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/dashboard/"), "TRX999")
+
+    def test_patient_registration_and_doctor_login_pages(self):
+        from accounts.models import User
+
+        res = self.client.get("/accounts/register/patient/")
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "BEST")
+        post = self.client.post(
+            "/accounts/register/patient/",
+            {
+                "full_name": "Nadia Rahman",
+                "email": "nadia@example.invalid",
+                "phone": "01711000000",
+                "gender": "Female",
+                "password1": "StrongPass-2026!",
+                "password2": "StrongPass-2026!",
+                "terms": "on",
+            },
+        )
+        self.assertEqual(post.status_code, 302)
+        user = User.objects.get(email="nadia@example.invalid")
+        self.assertEqual(user.role, "patient")
+        self.assertEqual(user.gender, "Female")
+        self.assertFalse(user.is_active)
+
+        doc_login = self.client.get("/accounts/login/doctor/")
+        self.assertEqual(doc_login.status_code, 200)
+        self.assertContains(doc_login, "Doctor Sign In")
+
+    def test_multi_symptom_search_suggest_and_patient_tier_branding(self):
+        from directory.models import Symptom
+
+        sym = Symptom.objects.create(name="Fever", name_bn="জ্বর", synonyms="high temperature")
+        sym.specialties.add(self.spec)
+
+        res = self.client.get("/diseases/", {"q": "Fever, cold and cough"})
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, self.doctor.name_bn)
+
+        urgent_res = self.client.get("/diseases/", {"q": "severe chest pain"})
+        self.assertEqual(urgent_res.status_code, 200)
+        self.assertContains(urgent_res, "Emergency Warning")
+
+        suggest = self.client.get("/api/v1/search/suggest/", {"q": "Fev"})
+        self.assertEqual(suggest.status_code, 200)
+        self.assertTrue(any(s["label"] == "Fever" for s in suggest.json()["suggestions"]))
+
+        self.client.force_login(self.patient)
+        free_dash = self.client.get("/dashboard/")
+        self.assertEqual(free_dash.context["patient_tier"], "free")
+        self.assertContains(free_dash, "Free Member")
+
+        self.activate_plan()
+        prem_dash = self.client.get("/dashboard/")
+        self.assertEqual(prem_dash.context["patient_tier"], "premium")
+        self.assertContains(prem_dash, "Premium Member")
+
+

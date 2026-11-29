@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Sign In · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <!-- Left decorative panel -->
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand">
+        <div class="cross-icon">✚</div>
+        <h1>BEST <span>DOCTORS</span></h1>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">Bangladesh's premier healthcare directory</p>
+      </div>
+      <h2>Your health, our priority.</h2>
+      <p>Access Bangladesh's most comprehensive doctor directory. Find the right specialist, book appointments, and manage your healthcare journey.</p>
+      <ul>
+        <li>Search by disease or symptom</li>
+        <li>Verified doctor profiles</li>
+        <li>Chamber schedules &amp; fees</li>
+        <li>Online appointment requests</li>
+        <li>Patient reviews &amp; ratings</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-form-side">
+    <div class="auth-form-box">
+      <div class="auth-logo-sm">
+        <span class="cross">✚</span>
+        <span class="wordmark">BEST <span>DOCTORS</span></span>
+      </div>
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to your BEST DOCTORS account</p>
+
+      <form method="post" id="login-form" novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+        <div class="alert alert-danger" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          Please check your credentials and try again.
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="id_username">Username or Email</label>
+          <input id="id_username" type="text" name="username" autocomplete="username" autofocus required
+            value="{{ form.username.value|default:'' }}"
+            placeholder="Enter your username">
+        </div>
+
+        <div class="form-group">
+          <label for="id_password">Password</label>
+          <div class="pw-wrap">
+            <input id="id_password" type="password" name="password" autocomplete="current-password" required
+              placeholder="Enter your password">
+            <button type="button" class="pw-toggle" onclick="togglePw('id_password',this)" aria-label="Show/hide password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:.4rem">
+          <i class="bi bi-box-arrow-in-right"></i> Sign In
+        </button>
+      </form>
+
+      <div class="auth-links" style="margin-top:1rem">
+        <a href="/accounts/password_reset/">Forgot password?</a>
+        &nbsp;·&nbsp;
+        <a href="/accounts/resend/">Resend activation</a>
+      </div>
+
+      <div class="auth-divider">New to BEST DOCTORS?</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+        <a href="/accounts/register/patient/" class="btn btn-outline btn-block" style="font-size:.82rem">
+          🩺 Patient Registration
+        </a>
+        <a href="/doctor-registration/" class="btn btn-outline btn-block" style="font-size:.82rem">
+          🏥 Doctor Registration
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', inp.type === 'text');
+}
+</script>
+{% endblock %}

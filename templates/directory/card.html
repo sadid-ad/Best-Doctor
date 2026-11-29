@@ -1,0 +1,37 @@
+{% load static %}
+<article class="doctor-card">
+  <div class="doctor-card-img">
+    {% if d.photo %}
+    <img src="{{ d.photo.url }}" alt="{{ d }}" loading="lazy">
+    {% elif d.reference_photo %}
+    <img src="{% static d.reference_photo %}" alt="{{ d }}" loading="lazy">
+    {% else %}
+    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--teal-mid);font-size:3rem">🩺</div>
+    {% endif %}
+    {% if d.verified %}
+    <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span>
+    {% endif %}
+  </div>
+  <div class="doctor-card-body">
+    {% if d.paid_featured or d.featured %}
+    <div class="dr-promo">★ Featured</div>
+    {% endif %}
+    <h3><a href="{{ d.get_absolute_url }}">{{ d }}</a></h3>
+    <div class="dr-degrees">{{ d.degrees|truncatechars:120 }}</div>
+    <div class="dr-specialty"><i class="bi bi-clipboard2-pulse"></i> {{ d.specialty }}</div>
+    <div class="dr-meta">
+      {% if d.score %}<span>⭐ {{ d.score|floatformat:1 }}</span>{% endif %}
+      {% if d.experience %}<span>🕐 {{ d.experience }} yrs</span>{% endif %}
+      {% if d.hospital %}<span>🏥 {{ d.hospital|truncatechars:30 }}</span>{% endif %}
+    </div>
+    <div class="dr-fee">
+      {% if d.min_fee != None %}৳{{ d.min_fee }}{% if d.max_fee %} – ৳{{ d.max_fee }}{% endif %}{% else %}Contact for fee{% endif %}
+    </div>
+    <div class="dr-actions">
+      <a href="{{ d.get_absolute_url }}" class="btn-profile">View Profile</a>
+      {% if d.chambers.all and d.consultation_types %}
+      <a href="{{ d.get_absolute_url }}#booking" class="btn-book">Book</a>
+      {% endif %}
+    </div>
+  </div>
+</article>

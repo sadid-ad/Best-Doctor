@@ -1,0 +1,163 @@
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.contrib.sitemaps import Sitemap
+from django.contrib.sitemaps.views import sitemap
+from django.http import HttpResponse
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from accounts import views as accounts
+from care import views as care
+from directory import views as directory
+from directory.chambers import chambers, leave
+from directory.private import document
+from directory.models import Doctor, Specialty, Hospital
+from publishing import views as publishing
+from publishing.models import Article
+from . import dashboard
+from .api import router
+from .operations import operations
+from billing.views import review_request
+from care.availability import slots
+from directory.claims import claim, decide
+from billing.catalog import cart, catalog, checkout
+from django.views.generic import RedirectView
+from billing.views import manage as manage_subscription
+
+
+class Pages(Sitemap):
+    def items(self):
+        return [
+            "/",
+            "/doctors/",
+            "/about/",
+            "/plans/",
+            "/diseases/",
+            "/specialties/",
+            "/hospitals/",
+            "/doctor-registration/",
+            "/contact/",
+            "/blog/",
+            "/services/",
+            "/faq/",
+            *[d.get_absolute_url() for d in Doctor.public()],
+            *[
+                f"/specialties/{s}/"
+                for s in Specialty.objects.values_list("slug", flat=True)
+            ],
+            *[
+                f"/hospitals/{s}/"
+                for s in Hospital.objects.values_list("slug", flat=True)
+            ],
+            *[f"/{a.kind}/{a.slug}/" for a in Article.objects.filter(published=True)],
+        ]
+
+    def location(self, item):
+        return item
+
+
+from config.reports import reports
+from directory.conditions import conditions, suggest
+from django.contrib.auth.views import LoginView
+from django.views.generic import TemplateView
+from rest_framework.authtoken.views import ObtainAuthToken
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
+from billing import patients
+
+urlpatterns = [
+    path("diseases/", conditions, name="disease-search"),
+    path("language/<str:code>/", publishing.set_language, name="set-language"),
+    path("api/v1/search/suggest/", suggest, name="search-suggest"),
+    path("accounts/login/doctor/", LoginView.as_view(template_name="registration/doctor_login.html"), name="doctor-login"),
+    path("api/v1/auth/token/", ObtainAuthToken.as_view(throttle_classes=[AnonRateThrottle, UserRateThrottle])),
+    path("about/", TemplateView.as_view(template_name="about.html")),
+    path("patient-support/", patients.support),
+    path("plans/", patients.plans, name="patient-plans"),
+    path("payments/initiate/", patients.initiate_gateway, name="gateway-initiate"),
+    path("payments/callback/<str:provider>/", patients.gateway_callback, name="gateway-callback"),
+    path("operations/reports/", reports),
+    path("operations/patient-payments/<int:pk>/", patients.payment_review),
+    path("operations/billing-requests/<int:pk>/", review_request),
+    path("chambers/<int:pk>/slots/", slots),
+    path("dashboard/photo-review/<int:pk>/", dashboard.photo_review),
+    path("হাসপাতাল/", RedirectView.as_view(url="/hospitals/", permanent=True)),
+    path("home/", RedirectView.as_view(url="/", permanent=True)),
+    path("your-doctor/", RedirectView.as_view(url="/specialties/", permanent=True)),
+    path("appointments/", care.appointment_directory),
+    path("my-account/", RedirectView.as_view(pattern_name="dashboard")),
+    path("shop/", catalog),
+    path("cart/", cart, name="cart"),
+    path("checkout/", checkout),
+    path(
+        "insurances-accepted/",
+        publishing.content,
+        {"kind": "pages", "slug": "insurances-accepted"},
+    ),
+    path(
+        "general-pediatrics/",
+        publishing.content,
+        {"kind": "pages", "slug": "general-pediatrics"},
+    ),
+    path("doctor/<str:slug>/claim/", claim),
+    path("dashboard/claims/<int:pk>/<slug:decision>/", decide),
+    path("operations/", operations),
+    path("operations/<slug:resource>/", operations, name="ops-list"),
+    path("operations/<slug:resource>/new/", operations, {"new": True}),
+    path("operations/<slug:resource>/<int:pk>/", operations),
+    path("dashboard/subscription/", manage_subscription),
+    path("", directory.home, name="home"),
+    path("doctors/", directory.home),
+    path("doctor-registration/", directory.apply, name="apply"),
+    path("doctor/<str:slug>/", directory.detail, name="doctor"),
+    path("doctor/<str:slug>/book/", care.book),
+    path("doctor/<str:slug>/review/", care.review),
+    path("doctor/<str:slug>/favorite/", care.favorite),
+    path("reviews/<int:pk>/report/", care.report),
+    path("appointments/<int:pk>/<str:state>/", care.transition),
+    path("appointments/<int:pk>/session/", care.consultation_session, name="consultation-session"),
+    path("locations/options/", directory.locations),
+    path("contact/", publishing.contact, name="contact"),
+    path("newsletter/", publishing.newsletter),
+    path(
+        "newsletter/<str:token>/",
+        publishing.subscription_action,
+        name="newsletter-action",
+    ),
+    path("accounts/signup/", accounts.signup),
+    path("accounts/register/patient/", accounts.patient_signup, name="patient-signup"),
+    path("accounts/profile/", accounts.profile),
+    path("accounts/activate/<int:pk>/<str:token>/", accounts.activate, name="activate"),
+    path("accounts/resend/", accounts.resend_activation, name="resend-activation"),
+    path("accounts/", include("django.contrib.auth.urls")),
+    path("admin/", admin.site.urls),
+    path("dashboard/", dashboard.dashboard, name="dashboard"),
+    path("dashboard/profile/", directory.edit),
+    path("dashboard/leave/", leave),
+    path("dashboard/chambers/", chambers, name="chambers"),
+    path("dashboard/chambers/<int:pk>/", chambers),
+    path("dashboard/moderate/<int:pk>/<str:action>/", dashboard.moderate),
+    path("dashboard/document/<int:pk>/", document, name="document"),
+    path("api/v1/", include(router.urls)),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema")),
+    path(
+        "robots.txt",
+        lambda r: HttpResponse(
+            "User-agent: *\nDisallow: /admin/\nDisallow: /dashboard/\nSitemap: "
+            + settings.PUBLIC_ORIGIN
+            + "/sitemap.xml\n",
+            content_type="text/plain",
+        ),
+    ),
+    path("sitemap.xml", sitemap, {"sitemaps": {"pages": Pages}}),
+]
+for kind in ("specialties", "hospitals", "blog", "services", "faq", "pages"):
+    view = (
+        directory.browse if kind in ("specialties", "hospitals") else publishing.content
+    )
+    urlpatterns += [
+        path(kind + "/", view, {"kind": kind}),
+        path(kind + "/<str:slug>/", view, {"kind": kind}),
+    ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

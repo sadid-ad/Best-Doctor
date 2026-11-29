@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load directory_tags %}
+{% block title %}{% firstof item kind|title %} · BEST DOCTORS{% endblock %}
+{% block body %}
+{% structured_data item %}
+
+{% if item %}
+<section class="profile-hero">
+  <div class="wrap">
+    <p style="font-size:.82rem;opacity:.75;margin-bottom:.5rem">
+      <a href="/" style="color:rgba(255,255,255,.8)">{{ ui.home }}</a> /
+      <a href="/{{ kind }}/" style="color:rgba(255,255,255,.8)">{{ kind|title }}</a> /
+      <span>{{ item }}</span>
+    </p>
+    <div class="identity">
+      {% if item.logo %}<img src="{{ item.logo.url }}" alt="{{ item }}" style="background:white">{% endif %}
+      <div class="identity-info">
+        <h1 class="profile-title">{{ item }}</h1>
+        {% if item.kind %}<span class="pill pill-aqua">{{ item.kind }}</span>{% endif %}
+        {% if item.verified %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
+        {% if item.location %}<p style="margin-top:.4rem"><i class="bi bi-geo-alt"></i> {{ item.location }}, {{ item.location.district }}, {{ item.location.district.division }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section">
+  {% if item.cover %}<img class="cover" src="{{ item.cover.url }}" alt="{{ item }}" style="margin-bottom:1.5rem">{% endif %}
+  {% if item.image %}<img class="cover" src="{{ item.image.url }}" alt="{{ item }}" style="margin-bottom:1.5rem">{% endif %}
+
+  <div class="profile-grid">
+    <div>
+      {% if item.description %}
+      <div class="panel">
+        <h2>About {{ item }}</h2>
+        {{ item.description|linebreaks }}
+      </div>
+      {% endif %}
+
+      {% if item.facilities %}
+      <div class="panel">
+        <h2>Facilities &amp; Services</h2>
+        {{ item.facilities|linebreaks }}
+      </div>
+      {% endif %}
+
+      {% if item.departments.all %}
+      <div class="panel">
+        <h2>Available Departments</h2>
+        <div class="specialty-links">
+          {% for specialty in item.departments.all %}
+          <a href="/specialties/{{ specialty.slug }}/" class="specialty-link">{{ specialty }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if kind == 'hospitals' %}
+    <aside>
+      <div class="panel">
+        <h2>Hospital Information</h2>
+        <dl class="info-list">
+          {% if item.kind %}<dt>Type</dt><dd>{{ item.kind }}</dd>{% endif %}
+          {% if item.address %}<dt>Address</dt><dd>{{ item.address }}</dd>{% endif %}
+          {% if item.phone %}<dt>Phone</dt><dd><a href="tel:{{ item.phone }}">{{ item.phone }}</a></dd>{% endif %}
+          {% if item.email %}<dt>Email</dt><dd><a href="mailto:{{ item.email }}">{{ item.email }}</a></dd>{% endif %}
+          {% if item.website %}<dt>Website</dt><dd><a href="{{ item.website }}" target="_blank" rel="noopener">{{ item.website }}</a></dd>{% endif %}
+        </dl>
+        {% if item.map_url %}
+        <a href="{{ item.map_url }}" class="btn btn-primary btn-block" style="margin-top:1rem" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> View on Map</a>
+        {% endif %}
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+
+  <h2 style="margin:1.5rem 0 1rem">Associated Doctors <small style="font-weight:400;color:var(--ink-soft)">({{ doctors|length }})</small></h2>
+  <div class="cards">
+    {% for d in doctors %}
+      {% include "directory/card.html" %}
+    {% empty %}
+      <p style="color:var(--ink-soft)">No published doctors listed here yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+{% else %}
+<section class="disease-hero">
+  <div class="wrap">
+    <h1>{% if kind == 'hospitals' %}{{ ui.hospitals }} · Bangladesh{% else %}{{ ui.specialists }}{% endif %}</h1>
+    <p style="opacity:.88;max-width:600px;margin:.5rem auto 0">
+      {% if kind == 'hospitals' %}
+      Browse verified government, private, medical college, and specialized hospitals across Bangladesh.
+      {% else %}
+      Option A: Search by Disease/Symptom or Option B: Browse by Medical Specialization &amp; Department.
+      {% endif %}
+    </p>
+    {% if kind == 'specialties' %}
+    <div style="margin-top:1rem;display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+      <a href="/diseases/" class="btn btn-gold btn-sm">🔍 Option A: {{ ui.symptom_search }}</a>
+      <span class="btn btn-outline btn-sm" style="color:white!important;border-color:rgba(255,255,255,.5)">📋 Option B: {{ ui.specialization_search }}</span>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="wrap section">
+  <form class="search-panel" method="get">
+    <div class="searchline">
+      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search {{ kind }} by name…">
+      <button type="submit">{{ ui.search }}</button>
+    </div>
+    {% if kind == 'hospitals' %}
+    <div class="filters" style="margin-top:1rem">
+      {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
+      {% include "directory/select.html" with name="district" label="District" rows=districts %}
+      {% include "directory/select.html" with name="location" label="Upazila / Thana" rows=locations %}
+      {% include "directory/select.html" with name="specialty" label="Specialization" rows=specialties %}
+      <div>
+        <label>Hospital Category</label>
+        <select name="kind">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if request.GET.kind == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:.8rem;display:flex;gap:.5rem">
+      <button type="submit" class="btn btn-primary btn-sm">{{ ui.apply_filters }}</button>
+      <a href="/hospitals/" class="btn btn-outline btn-sm">{{ ui.reset }}</a>
+    </div>
+    {% endif %}
+  </form>
+
+  <div class="tiles">
+    {% for obj in items %}
+    <a href="/{{ kind }}/{{ obj.slug }}/" style="text-align:left">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.4rem">
+        <strong>{{ obj }}</strong>
+        {% if obj.verified %}<span class="pill badge-verified" style="font-size:.68rem">{{ ui.verified }}</span>{% endif %}
+      </div>
+      {% if obj.kind %}<small>{{ obj.kind }}</small>{% endif %}
+      {% if obj.location %}<small><i class="bi bi-geo-alt"></i> {{ obj.location }}, {{ obj.location.district }}</small>{% endif %}
+    </a>
+    {% empty %}
+    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">No matching entries found.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

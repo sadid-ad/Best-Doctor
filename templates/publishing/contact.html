@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.contact_heading }} · BEST DOCTORS{% endblock %}
+{% block body %}
+<section class="dash-header">
+  <div class="wrap">
+    <h1>{{ ui.contact_heading }}</h1>
+    <p>{{ ui.contact_subtitle }}</p>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="profile-grid">
+    <div class="panel">
+      <h2>{{ ui.send_message }}</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+          {% if field.is_hidden %}{{ field }}{% else %}
+          <div class="form-group">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">{{ ui.send_message }}</button>
+      </form>
+    </div>
+
+    {% if contact_info %}
+    <aside>
+      <div class="panel">
+        <h2>Official Contact Information</h2>
+        <dl class="info-list">
+          {% if contact_info.contact_person %}<dt>Contact Person</dt><dd>{{ contact_info.contact_person }}</dd>{% endif %}
+          {% if contact_info.contact_phone %}<dt>Phone</dt><dd><a href="tel:{{ contact_info.contact_phone }}">{{ contact_info.contact_phone }}</a></dd>{% endif %}
+          {% if contact_info.contact_email %}<dt>Email</dt><dd><a href="mailto:{{ contact_info.contact_email }}">{{ contact_info.contact_email }}</a></dd>{% endif %}
+          {% if contact_info.contact_address %}<dt>Office Address</dt><dd>{{ contact_info.contact_address|linebreaksbr }}</dd>{% endif %}
+        </dl>
+        {% if contact_info.contact_map_url %}
+        <a href="{{ contact_info.contact_map_url }}" class="btn btn-outline btn-block" style="margin-top:1rem" target="_blank" rel="noopener">
+          <i class="bi bi-geo-alt"></i> Open Google Maps
+        </a>
+        {% endif %}
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Patient Registration · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <!-- Decorative panel -->
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand">
+        <div class="cross-icon">✚</div>
+        <h1>BEST <span>DOCTORS</span></h1>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">Join thousands of patients finding the right care</p>
+      </div>
+      <h2>Your health, simplified.</h2>
+      <p>Create your free patient account and start searching for the right specialist today.</p>
+      <ul>
+        <li>Free access to all doctor profiles</li>
+        <li>Disease and symptom search</li>
+        <li>Chamber schedules &amp; fees</li>
+        <li>Doctor ratings &amp; reviews</li>
+        <li>Upgrade to Premium for appointments</li>
+      </ul>
+      <div style="margin-top:1.8rem;padding:1rem;background:rgba(255,255,255,.1);border-radius:12px;text-align:left">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem">
+          <span style="font-size:1.2rem">⭐</span>
+          <strong style="color:#ffd166">Premium Benefits</strong>
+        </div>
+        <ul style="font-size:.82rem;opacity:.85">
+          <li>Online appointment booking</li>
+          <li>Priority appointment requests</li>
+          <li>Next available slot information</li>
+          <li>WhatsApp direct contact</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form panel -->
+  <div class="auth-form-side">
+    <div class="auth-form-box">
+      <div class="auth-logo-sm">
+        <span class="cross">✚</span>
+        <span class="wordmark">BEST <span>DOCTORS</span></span>
+      </div>
+      <h2>Create Patient Account</h2>
+      <p class="sub">Register as a patient — it's free and takes 60 seconds.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <span class="auth-tab active" role="tab" aria-selected="true">🩺 Patient</span>
+        <a class="auth-tab" href="/doctor-registration/" role="tab" aria-selected="false">🏥 Doctor</a>
+      </div>
+
+      {% if form %}
+      <form method="post" novalidate id="patient-signup-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="id_full_name">Full Name *</label>
+          <input id="id_full_name" type="text" name="full_name" autocomplete="name" autofocus required
+            placeholder="Your full name"
+            value="{{ form.full_name.value|default:'' }}">
+          {% if form.full_name.errors %}<ul class="errorlist">{% for e in form.full_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_email">Email Address *</label>
+          <input id="id_email" type="email" name="email" autocomplete="email" required
+            placeholder="your@email.com"
+            value="{{ form.email.value|default:'' }}">
+          {% if form.email.errors %}<ul class="errorlist">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="id_phone">Phone Number</label>
+            <input id="id_phone" type="tel" name="phone" autocomplete="tel"
+              placeholder="+880 1XXXXXXXXX"
+              value="{{ form.phone.value|default:'' }}">
+            {% if form.phone.errors %}<ul class="errorlist">{% for e in form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_gender">Gender</label>
+            {{ form.gender }}
+            {% if form.gender.errors %}<ul class="errorlist">{% for e in form.gender.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="id_date_of_birth">Date of Birth <span style="font-weight:400;font-size:.82rem;opacity:.6">(optional)</span></label>
+          <input id="id_date_of_birth" type="date" name="date_of_birth"
+            value="{{ form.date_of_birth.value|default:'' }}">
+          {% if form.date_of_birth.errors %}<ul class="errorlist">{% for e in form.date_of_birth.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="id_password1">Password *</label>
+            <div class="pw-wrap">
+              <input id="id_password1" type="password" name="password1" autocomplete="new-password" required
+                placeholder="Min 8 characters">
+              <button type="button" class="pw-toggle" onclick="togglePw('id_password1',this)" aria-label="Show/hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            {% if form.password1.errors %}<ul class="errorlist">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_password2">Confirm Password *</label>
+            <div class="pw-wrap">
+              <input id="id_password2" type="password" name="password2" autocomplete="new-password" required
+                placeholder="Repeat password">
+              <button type="button" class="pw-toggle" onclick="togglePw('id_password2',this)" aria-label="Show/hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            {% if form.password2.errors %}<ul class="errorlist">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group" style="display:flex;align-items:flex-start;gap:.5rem">
+          <input id="id_terms" type="checkbox" name="terms" required style="margin-top:.25rem">
+          <label for="id_terms" style="font-weight:400;font-size:.85rem;cursor:pointer">
+            I agree to the <a href="/about/" target="_blank">Terms and Conditions</a> and consent to data processing for healthcare services.
+          </label>
+          {% if form.terms.errors %}<ul class="errorlist">{% for e in form.terms.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="signup-btn">
+          <i class="bi bi-person-plus-fill"></i> Create Free Patient Account
+        </button>
+      </form>
+      {% elif legacy_form %}
+      {# Fallback generic form #}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ legacy_form.as_p }}
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+      {% endif %}
+
+      <div class="auth-links">
+        Already have an account? <a href="/accounts/login/">Sign in</a>
+        &nbsp;·&nbsp; <a href="/accounts/resend/">Resend activation</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', inp.type === 'text');
+}
+// Add loading state on submit
+const form = document.getElementById('patient-signup-form');
+const btn = document.getElementById('signup-btn');
+if (form && btn) form.addEventListener('submit', () => btn.classList.add('btn-loading'));
+</script>
+{% endblock %}
