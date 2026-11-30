@@ -39,14 +39,18 @@
         {% if form.errors %}
         <div class="alert alert-danger" role="alert">
           <i class="bi bi-exclamation-triangle-fill"></i>
-          Please check your credentials and try again.
+          {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+          {% else %}
+            Please check your credentials and try again.
+          {% endif %}
         </div>
         {% endif %}
 
         <div class="form-group">
           <label for="id_username">Username or Email</label>
           <input id="id_username" type="text" name="username" autocomplete="username" autofocus required
-            value="{{ form.username.value|default:'' }}" placeholder="Enter your username">
+            value="{{ form.username.value|default:'' }}" placeholder="Enter your username or email">
         </div>
 
         <div class="form-group">
@@ -73,7 +77,7 @@
       </div>
 
       <div class="auth-divider">New Doctor on BEST DOCTORS?</div>
-      <a href="/doctor-registration/" class="btn btn-outline btn-block">🏥 Register as a Doctor (Free)</a>
+      <a href="/accounts/register/doctor/" class="btn btn-outline btn-block">🏥 Register as a Doctor (Free)</a>
     </div>
   </div>
 </div>

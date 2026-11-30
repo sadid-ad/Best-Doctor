@@ -58,7 +58,7 @@ class Pages(Sitemap):
 
 from config.reports import reports
 from directory.conditions import conditions, suggest
-from django.contrib.auth.views import LoginView
+from django.contrib.auth import views as auth_views
 from django.views.generic import TemplateView
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
@@ -68,7 +68,8 @@ urlpatterns = [
     path("diseases/", conditions, name="disease-search"),
     path("language/<str:code>/", publishing.set_language, name="set-language"),
     path("api/v1/search/suggest/", suggest, name="search-suggest"),
-    path("accounts/login/doctor/", LoginView.as_view(template_name="registration/doctor_login.html"), name="doctor-login"),
+    path("accounts/login/admin/", accounts.AdminLoginView.as_view(), name="admin-login"),
+    path("accounts/login/doctor/", accounts.RoleLoginView.as_view(template_name="registration/doctor_login.html"), name="doctor-login"),
     path("api/v1/auth/token/", ObtainAuthToken.as_view(throttle_classes=[AnonRateThrottle, UserRateThrottle])),
     path("about/", TemplateView.as_view(template_name="about.html")),
     path("patient-support/", patients.support),
@@ -123,14 +124,22 @@ urlpatterns = [
         publishing.subscription_action,
         name="newsletter-action",
     ),
+    path("accounts/login/", accounts.RoleLoginView.as_view(), name="login"),
     path("accounts/signup/", accounts.signup),
+    path("accounts/register/", RedirectView.as_view(pattern_name="patient-signup"), name="register"),
     path("accounts/register/patient/", accounts.patient_signup, name="patient-signup"),
+    path("accounts/register/doctor/", accounts.doctor_signup, name="doctor-signup"),
+    path("accounts/password-reset/", auth_views.PasswordResetView.as_view(), name="password-reset"),
     path("accounts/profile/", accounts.profile),
+    path("accounts/phone/verify/", accounts.phone_verify, name="phone-verify"),
     path("accounts/activate/<int:pk>/<str:token>/", accounts.activate, name="activate"),
     path("accounts/resend/", accounts.resend_activation, name="resend-activation"),
     path("accounts/", include("django.contrib.auth.urls")),
     path("admin/", admin.site.urls),
     path("dashboard/", dashboard.dashboard, name="dashboard"),
+    path("dashboard/create-admin/", accounts.create_admin, name="create-admin"),
+    path("dashboard/doctors/add/", dashboard.add_doctor, name="admin-add-doctor"),
+    path("dashboard/doctors/<int:pk>/delete/", dashboard.delete_doctor, name="admin-delete-doctor"),
     path("dashboard/profile/", directory.edit),
     path("dashboard/leave/", leave),
     path("dashboard/chambers/", chambers, name="chambers"),

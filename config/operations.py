@@ -14,6 +14,7 @@ RESOURCES = {
     "payment-transactions": ("billing.PaymentTransaction", []),
     "patient-subscriptions": ("billing.PatientSubscription", []),
     "accounts": ("accounts.User", ["first_name", "last_name", "phone", "is_active"]),
+    "patient-profiles": ("accounts.PatientProfile", ["phone", "gender", "date_of_birth", "address", "blood_group", "emergency_contact"]),
     "doctors": (
         "directory.Doctor",
         ["status", "active", "verified", "featured", "department", "seo_title", "seo_description"],

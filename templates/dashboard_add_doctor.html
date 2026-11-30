@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Add New Doctor · Admin Panel · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="container" style="max-width:780px;margin:2rem auto">
+  <div class="panel">
+    <div class="line" style="margin-bottom:1.2rem">
+      <div>
+        <h2 style="margin:0">Add New Doctor</h2>
+        <p class="muted" style="margin:.25rem 0 0">Create an approved Doctor account, profile, and initial hospital chamber directly from the Admin Panel.</p>
+      </div>
+      <a class="btn btn-outline btn-sm" href="/dashboard/">Back to Admin Panel</a>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+      {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem">
+        {% for field in form %}
+        <div class="form-group" {% if field.name == "about" or field.name == "services" %}style="grid-column:1/-1"{% endif %}>
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+          {{ field }}
+          {% if field.errors %}
+          <small style="color:#dc2626">{{ field.errors|join:", " }}</small>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex;gap:.75rem;margin-top:1.25rem">
+        <button type="submit" class="btn btn-primary">Add &amp; Approve Doctor</button>
+        <a href="/dashboard/" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

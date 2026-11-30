@@ -4,16 +4,21 @@ from django.http import HttpResponse
 
 class FormRateLimit:
     limits = {
-        "/accounts/resend/": (8, 900),
-        "/api/v1/auth/token/": (15, 300),
-        "/plans/": (12, 900),
+        "/accounts/resend/": (10, 900),
+        "/api/v1/auth/token/": (20, 300),
+        "/plans/": (15, 900),
         "/patient-support/": (10, 900),
-        "/accounts/login/": (15, 300),
-        "/accounts/signup/": (8, 900),
-        "/accounts/password_reset/": (8, 900),
+        "/accounts/login/": (20, 300),
+        "/accounts/login/doctor/": (20, 300),
+        "/accounts/signup/": (10, 900),
+        "/accounts/register/patient/": (10, 900),
+        "/accounts/register/doctor/": (10, 900),
+        "/accounts/password_reset/": (10, 900),
+        "/accounts/password-reset/": (10, 900),
+        "/accounts/phone/verify/": (15, 300),
         "/newsletter/": (10, 900),
         "/contact/": (10, 900),
-        "/doctor-registration/": (8, 900),
+        "/doctor-registration/": (10, 900),
     }
 
     def __init__(self, get_response):

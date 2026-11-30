@@ -17,6 +17,7 @@
           <span class="pill badge-free">Free Member</span>
           {% endif %}
           · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">My Account</a>
+          · <a href="/accounts/phone/verify/" style="color:rgba(255,255,255,.8)">{% if user.phone_verified %}Phone Verified ✓{% else %}Verify Phone{% endif %}</a>
           · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">Change Password</a>
         </p>
       </div>
@@ -56,8 +57,12 @@
         {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}
         <a class="btn btn-outline btn-sm" href="/operations/reports/">Reports by date</a>
         {% endif %}
-        <a class="btn btn-primary btn-sm" href="/operations/">Manage Operations</a>
-        <a class="btn btn-outline btn-sm" href="/admin/">Django Admin</a>
+        {% if perms.directory.add_doctor %}
+        <a class="btn btn-primary btn-sm" href="/dashboard/doctors/add/">+ Add New Doctor</a>
+        {% endif %}
+        <a class="btn btn-outline btn-sm" href="/operations/">Manage Operations</a>
+        <a class="btn btn-outline btn-sm" href="/dashboard/create-admin/">Create New Admin</a>
+
       </div>
     </div>
     <div class="stats-grid">
@@ -66,22 +71,86 @@
       {% endfor %}
     </div>
 
-    {% if applications %}
-    <h3>Pending Doctor Applications</h3>
-    {% for d in applications %}
-    <div class="panel" style="margin-bottom:.6rem">
+    <!-- Part 1: Add New Doctor -->
+    {% if perms.directory.add_doctor %}
+    <div class="panel" style="margin-top:1.25rem;margin-bottom:1rem;border-left:4px solid #0f766e">
       <div class="line">
-        <a href="/admin/directory/doctor/{{ d.pk }}/change/">{{ d }}</a>
-        {% if perms.directory.change_doctor %}
-        <form method="post">{% csrf_token %}
-          <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/approve/">Approve</button>
-          <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/reject/">Reject</button>
-        </form>
-        {% endif %}
+        <div>
+          <h3 style="margin:0">Part 1 · Add New Doctor</h3>
+          <p class="muted" style="margin:.25rem 0 0;font-size:.9rem">Add a verified doctor directly with login credentials, specialty, hospital, and chamber.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="/dashboard/doctors/add/">+ Add New Doctor</a>
       </div>
     </div>
-    {% endfor %}
     {% endif %}
+
+    <!-- Part 2: Pending Doctor Applications (Accept / Reject) -->
+    <div class="panel" style="margin-bottom:1rem;border-left:4px solid #d97706">
+      <h3 style="margin-top:0">Part 2 · Pending Doctor Applications (Accept / Reject)</h3>
+      {% if applications %}
+      {% for d in applications %}
+      <div class="panel" style="margin-bottom:.6rem">
+        <div class="line">
+          <div>
+            <strong><a href="/admin/directory/doctor/{{ d.pk }}/change/">{{ d }}{% if d.name_bn and d.name != d.name_bn %} ({{ d.name }}){% endif %}</a></strong>
+            <div class="muted" style="font-size:.85rem">
+              {{ d.specialty }}{% if d.degrees %} · {{ d.degrees }}{% endif %}{% if d.registration_id %} · BMDC: {{ d.registration_id }}{% endif %}{% if d.review_email %} · {{ d.review_email }}{% endif %}{% if d.phone %} · {{ d.phone }}{% endif %}
+            </div>
+          </div>
+          {% if perms.directory.change_doctor %}
+          <form method="post" style="display:flex;gap:.4rem">{% csrf_token %}
+            <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/approve/">Accept / Approve</button>
+            <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/reject/">Reject</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p class="muted" style="margin:0">No pending doctor applications at the moment.</p>
+      {% endif %}
+    </div>
+
+    <!-- Part 3: Existing Doctors (Manage & Delete Old Doctors) -->
+    <div class="panel" style="margin-bottom:1rem;border-left:4px solid #2563eb">
+      <h3 style="margin-top:0">Part 3 · Existing Doctors (Manage &amp; Delete)</h3>
+      {% if managed_doctors %}
+      {% for d in managed_doctors %}
+      <div class="panel" style="margin-bottom:.6rem">
+        <div class="line">
+          <div>
+            <strong>{{ d }}{% if d.name_bn and d.name != d.name_bn %} ({{ d.name }}){% endif %}</strong>
+            <span class="badge" style="margin-left:.4rem">{{ d.get_status_display }}</span>
+            <div class="muted" style="font-size:.85rem">
+              {{ d.specialty }}{% if d.hospital %} · {{ d.hospital.name }}{% endif %}{% if d.registration_id %} · BMDC: {{ d.registration_id }}{% endif %}{% if d.owner %} · @{{ d.owner.username }}{% endif %}
+            </div>
+          </div>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+            {% if d.status == "approved" %}
+            <a class="btn btn-outline btn-sm" href="{{ d.get_absolute_url }}">View Profile</a>
+            {% endif %}
+            {% if perms.directory.change_doctor %}
+            <form method="post" style="display:inline">{% csrf_token %}
+              {% if d.status == "approved" %}
+              <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/suspend/">Suspend</button>
+              {% else %}
+              <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/reactivate/">Reactivate</button>
+              {% endif %}
+            </form>
+            {% endif %}
+            {% if perms.directory.delete_doctor %}
+            <form method="post" action="/dashboard/doctors/{{ d.pk }}/delete/" style="display:inline" onsubmit="return confirm('Delete doctor {{ d.name|escapejs }} permanently?')">{% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm" style="color:#dc2626;border-color:#dc2626">Delete</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p class="muted" style="margin:0">No existing doctors found.</p>
+      {% endif %}
+    </div>
 
     {% if pending_payments %}
     <h3>Pending Patient Payment Receipts</h3>

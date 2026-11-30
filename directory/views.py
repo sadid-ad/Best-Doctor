@@ -1,6 +1,8 @@
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from accounts.rbac import role_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Exists, F, OuterRef, Q
@@ -10,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from publishing.models import Article
 from care.forms import BookingForm
 from care.models import Appointment
-from accounts.views import Signup, send_activation
+from accounts.views import Signup, _attach_dev_activation_hint, send_activation
 from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
 from .models import (
@@ -149,7 +151,15 @@ def apply(request):
         else:
             request.session.pop("listing_plan", None)
             if wants_account:
-                send_activation(owner)
+                sent, err = send_activation(owner, request=request)
+                if sent and "console" in settings.EMAIL_BACKEND:
+                    _attach_dev_activation_hint(request, owner)
+                elif not sent:
+                    messages.warning(
+                        request,
+                        f"Account created, but activation email delivery failed ({err}).",
+                    )
+                    _attach_dev_activation_hint(request, owner)
             send_mail(
                 "Doctor profile received",
                 "Your profile is pending review.",
@@ -158,7 +168,7 @@ def apply(request):
                 fail_silently=True,
             )
             messages.success(request, "Your profile has been submitted for review.")
-            return redirect("home")
+            return redirect("doctor-login" if wants_account else "home")
     return render(
         request,
         "directory/apply.html",

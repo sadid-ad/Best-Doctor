@@ -6,11 +6,11 @@ from accounts.models import User
 
 
 class Command(BaseCommand):
-    help = "Assign an existing active account a Best Doctor operations role."
+    help = "Assign an existing active account the Best Doctor admin role."
 
     def add_arguments(self, parser):
         parser.add_argument("username")
-        parser.add_argument("role", choices=["admin", "moderator"])
+        parser.add_argument("role", choices=["admin"])
 
     @transaction.atomic
     def handle(self, username, role, **options):
@@ -20,42 +20,28 @@ class Command(BaseCommand):
             )
         except User.DoesNotExist as exc:
             raise CommandError("Choose an active non-superuser account.") from exc
-        label = "Best Doctor " + role
+        label = "Best Doctor admin"
         group, _ = Group.objects.get_or_create(name=label)
-        if role == "admin":
-            permissions = Permission.objects.filter(
-                content_type__app_label__in=[
-                    "directory",
-                    "care",
-                    "publishing",
-                    "billing",
-                ]
-            )
-            # Passwords, Django privilege assignment and superuser creation remain with a superuser.
-            permissions = permissions | Permission.objects.filter(
-                content_type__app_label="accounts", codename__in=["view_user","manage_patient_accounts"]
-            )
-        else:
-            permissions = Permission.objects.filter(
-                content_type__app_label="directory",
-                codename__in=[
-                    "view_doctor",
-                    "change_doctor",
-                    "view_ownershipclaim",
-                    "change_ownershipclaim",
-                ],
-            )
-            permissions = permissions | Permission.objects.filter(
-                content_type__app_label="care",
-                codename__in=["view_review", "change_review"],
-            )
-        group.permissions.set(permissions)
-        user.groups.remove(
-            *Group.objects.filter(
-                name__in=["Best Doctor admin", "Best Doctor moderator"]
-            )
+        permissions = Permission.objects.filter(
+            content_type__app_label__in=[
+                "directory",
+                "care",
+                "publishing",
+                "billing",
+            ]
+        ) | Permission.objects.filter(
+            content_type__app_label="accounts",
+            codename__in=[
+                "view_user",
+                "change_user",
+                "view_patientprofile",
+                "change_patientprofile",
+                "manage_patient_accounts",
+            ],
         )
+        group.permissions.set(permissions)
+        Group.objects.filter(name="Best Doctor moderator").delete()
         user.groups.add(group)
-        user.role, user.is_staff = role, True
+        user.role, user.is_staff = "admin", True
         user.save(update_fields=["role", "is_staff"])
         self.stdout.write(f"Assigned {username} to {label}.")

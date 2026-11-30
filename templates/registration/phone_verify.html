@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Phone Verification · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="wrap section narrow">
+  <div class="panel">
+    <h1>Phone Number Verification</h1>
+    <p class="sub" style="color:var(--ink-soft);margin-bottom:1rem">
+      Status:
+      {% if user.phone_verified %}
+        <span class="pill" style="background:#d1fae5;color:#065f46">Verified ({{ user.phone }})</span>
+      {% else %}
+        <span class="pill">Unverified</span>
+      {% endif %}
+    </p>
+
+    {% if not sms_configured %}
+    <div class="alert alert-warn" role="status">
+      <strong>SMS Gateway NOT CONFIGURED:</strong> Set <code>SMS_GATEWAY_URL</code> and <code>SMS_API_KEY</code> in <code>.env</code> to enable live SMS OTP delivery.
+    </div>
+    {% endif %}
+
+    <form method="post" style="margin-bottom:1.2rem">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="send">
+      <div class="form-group">
+        <label for="id_phone">Bangladesh / International Phone Number</label>
+        <input id="id_phone" type="tel" name="phone" required value="{{ phone|default:'' }}" placeholder="+8801XXXXXXXXX or 01XXXXXXXXX">
+      </div>
+      <button type="submit" class="btn btn-outline">Send OTP Code</button>
+    </form>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="verify">
+      <input type="hidden" name="phone" value="{{ phone|default:'' }}">
+      <div class="form-group">
+        <label for="id_code">6-Digit OTP Code</label>
+        <input id="id_code" type="text" name="code" maxlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit code">
+      </div>
+      <button type="submit" class="btn btn-primary">Verify Phone Number</button>
+    </form>
+
+    <div class="auth-links" style="margin-top:1rem">
+      <a href="/dashboard/">Back to Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

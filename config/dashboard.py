@@ -1,17 +1,21 @@
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
-from django.db import transaction
+from django.contrib.auth.password_validation import validate_password
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from directory.moderation import finish_review
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.forms.models import model_to_dict
 from django.http import FileResponse, Http404
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 from accounts.models import User
 from billing.models import PatientPayment, PatientSubscription, Subscription
 from care.models import Appointment, Favorite, Notification, Review
 from care.models import ConsultationSession
-from directory.models import Doctor, Hospital, OwnershipClaim, ProfileChange, Specialty
+from directory.models import Chamber, Department, Doctor, Hospital, OwnershipClaim, ProfileChange, Specialty, Upazila
 from care.views import alert
 
 
@@ -88,7 +92,14 @@ def dashboard(request):
             "Total Transactions": PatientPayment.objects.count(),
             "Total Revenue (BDT)": f"৳{revenue}",
         }
-        context["applications"] = Doctor.objects.filter(status="pending")
+        context["applications"] = Doctor.objects.filter(status="pending").select_related(
+            "specialty", "hospital", "owner"
+        )
+        context["managed_doctors"] = (
+            Doctor.objects.exclude(status="pending")
+            .select_related("specialty", "hospital", "owner")
+            .order_by("-created")
+        )
         context["changes"] = ProfileChange.objects.select_related("doctor")
         if user.has_perm("billing.change_patientpayment"):
             context["pending_payments"] = PatientPayment.objects.filter(status="pending").select_related("patient", "plan")[:20]
@@ -162,3 +173,171 @@ def photo_review(request, pk):
         filename="proposed-portrait"
         + change.photo.name[change.photo.name.rfind(".") :],
     )
+
+
+class AdminDoctorCreateForm(forms.Form):
+    full_name = forms.CharField(max_length=200, label="Doctor Full Name")
+    username = forms.CharField(max_length=150, label="Login Username")
+    email = forms.EmailField(label="Email Address")
+    phone = forms.CharField(max_length=32, label="Phone Number")
+    password = forms.CharField(
+        widget=forms.PasswordInput, label="Initial Password", min_length=8
+    )
+    specialty = forms.ModelChoiceField(
+        queryset=Specialty.objects.all(), label="Primary Specialty"
+    )
+    department = forms.ModelChoiceField(
+        queryset=Department.objects.all(), required=False, label="Department"
+    )
+    hospital = forms.ModelChoiceField(
+        queryset=Hospital.objects.all(), required=False, label="Primary Hospital"
+    )
+    location = forms.ModelChoiceField(
+        queryset=Upazila.objects.select_related("district").all(),
+        required=False,
+        label="Location (Upazila/Area)",
+    )
+    designation = forms.CharField(max_length=300, required=False, label="Designation")
+    degrees = forms.CharField(max_length=300, label="Medical Degrees")
+    experience = forms.IntegerField(min_value=0, max_value=80, label="Experience (Years)")
+    registration_id = forms.CharField(
+        max_length=100, required=False, label="BMDC Registration Number"
+    )
+    min_fee = forms.IntegerField(min_value=0, required=False, label="Consultation Fee (Min BDT)")
+    max_fee = forms.IntegerField(min_value=0, required=False, label="Consultation Fee (Max BDT)")
+    about = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False, label="About Doctor")
+    services = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False, label="Services Offered")
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("This username is already taken.")
+        return username
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("This email already has an account.")
+        return email
+
+    def clean_registration_id(self):
+        reg = (self.cleaned_data.get("registration_id") or "").strip()
+        if reg and Doctor.objects.filter(registration_id__iexact=reg).exists():
+            raise forms.ValidationError("This BMDC registration number is already registered.")
+        return reg or None
+
+    def clean_password(self):
+        pw = self.cleaned_data.get("password")
+        if pw:
+            validate_password(pw)
+        return pw
+
+    @transaction.atomic
+    def save_doctor(self):
+        data = self.cleaned_data
+        full_name = data["full_name"].strip()
+        parts = full_name.split(None, 1)
+        user = User(
+            username=data["username"],
+            email=data["email"],
+            first_name=parts[0],
+            last_name=parts[1] if len(parts) > 1 else "",
+            phone=data["phone"].strip(),
+            role="doctor",
+            is_active=True,
+            awaiting_activation=False,
+            email_verified=True,
+        )
+        user.set_password(data["password"])
+        user.save()
+
+        base_slug = slugify(full_name) or f"doctor-{user.pk}"
+        slug = base_slug
+        counter = 1
+        while Doctor.objects.filter(slug=slug).exists():
+            slug = f"{base_slug}-{counter}"
+            counter += 1
+
+        hospital = data.get("hospital")
+        location = data.get("location") or (hospital.location if hospital else None)
+        doctor = Doctor.objects.create(
+            owner=user,
+            name=full_name,
+            slug=slug,
+            specialty=data["specialty"],
+            department=data.get("department"),
+            hospital=hospital,
+            location=location,
+            designation=data.get("designation", "").strip(),
+            degrees=data["degrees"].strip(),
+            experience=data["experience"],
+            phone=data["phone"].strip(),
+            registration_id=data.get("registration_id"),
+            min_fee=data.get("min_fee"),
+            max_fee=data.get("max_fee"),
+            about=data.get("about", "").strip(),
+            services=data.get("services", "").strip(),
+            consultation_types=["In-Clinic Visit"],
+            review_name=full_name,
+            review_email=data["email"],
+            status="approved",
+            active=True,
+            verified=True,
+        )
+        if hospital:
+            hospital.departments.add(data["specialty"])
+            Chamber.objects.create(
+                doctor=doctor,
+                hospital=hospital,
+                name=f"{hospital.name} — Consultation Chamber",
+                address=hospital.address or hospital.name,
+                phone=data["phone"].strip(),
+                fee=data.get("min_fee"),
+                location=location,
+                active=True,
+            )
+        return doctor
+
+
+@login_required
+@permission_required("directory.add_doctor", raise_exception=True)
+def add_doctor(request):
+    form = AdminDoctorCreateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            doctor = form.save_doctor()
+        except IntegrityError:
+            form.add_error(None, "A doctor with matching username, email, or BMDC ID already exists.")
+        else:
+            messages.success(
+                request,
+                f"Doctor '{doctor.name}' added and approved successfully.",
+            )
+            return redirect("dashboard")
+    return render(request, "dashboard_add_doctor.html", {"form": form})
+
+
+@require_POST
+@permission_required("directory.delete_doctor", raise_exception=True)
+@transaction.atomic
+def delete_doctor(request, pk):
+    doctor = get_object_or_404(Doctor, pk=pk)
+    doc_name = doctor.name
+    owner = doctor.owner
+    try:
+        doctor.delete()
+        if owner and owner.role == "doctor" and not owner.is_staff:
+            owner.delete()
+        messages.success(request, f"Doctor '{doc_name}' has been deleted.")
+    except ProtectedError:
+        doctor.status = "inactive"
+        doctor.active = False
+        doctor.save(update_fields=["status", "active"])
+        if owner and not owner.is_staff:
+            owner.is_active = False
+            owner.save(update_fields=["is_active"])
+        messages.warning(
+            request,
+            f"Doctor '{doc_name}' has existing appointments or billing records, so the profile was deactivated instead of hard-deleted.",
+        )
+    return redirect("dashboard")

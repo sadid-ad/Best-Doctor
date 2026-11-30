@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Account Activation · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="wrap section narrow">
+  <div class="panel" style="text-align:center;padding:2rem">
+    {% if activated %}
+      <div style="font-size:2.5rem;margin-bottom:.6rem">✅</div>
+      <h1>Account Activated</h1>
+      <p style="margin:.8rem 0 1.4rem;color:var(--ink-soft)">{{ message }}</p>
+      <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
+        <a href="/accounts/login/" class="btn btn-primary">Patient Sign In</a>
+        <a href="/accounts/login/doctor/" class="btn btn-outline">Doctor Sign In</a>
+      </div>
+    {% else %}
+      <div style="font-size:2.5rem;margin-bottom:.6rem">⚠️</div>
+      <h1>Activation Link Invalid</h1>
+      <p style="margin:.8rem 0 1.4rem;color:var(--ink-soft)">{{ message }}</p>
+      <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
+        <a href="/accounts/resend/" class="btn btn-primary">Resend Activation Link</a>
+        <a href="/accounts/login/" class="btn btn-outline">Back to Sign In</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

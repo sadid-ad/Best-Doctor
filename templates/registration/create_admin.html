@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Create New Admin · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="wrap section narrow">
+  <div class="panel">
+    <div class="line" style="margin-bottom:1rem">
+      <h1>Create New Admin</h1>
+      <a class="btn btn-outline btn-sm" href="/dashboard/">Back to Dashboard</a>
+    </div>
+    <p class="sub" style="color:var(--ink-soft);margin-bottom:1.2rem">
+      Create an authorized Admin account with full platform management access.
+    </p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for field in form %}
+      <div class="form-group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Create Admin Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

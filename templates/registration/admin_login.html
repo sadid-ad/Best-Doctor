@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel Login · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand">
+        <div class="cross-icon">🛡️</div>
+        <h1>BEST <span>DOCTORS</span></h1>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">Admin Control Center</p>
+      </div>
+      <h2>Platform Administration</h2>
+      <p>Sign in with an authorized Admin account to approve doctors, manage patients, verify payments, and configure platform content.</p>
+      <ul>
+        <li>Approve or reject pending doctor profiles</li>
+        <li>Manage all patients, doctors, and hospitals</li>
+        <li>Verify subscriptions and payments</li>
+        <li>Create additional Admin accounts</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <div class="auth-form-box">
+      <div class="auth-logo-sm">
+        <span class="cross">✚</span>
+        <span class="wordmark">BEST <span>DOCTORS</span></span>
+      </div>
+      <h2>Admin Panel Sign In</h2>
+      <p class="sub">Enter your Admin username or email and password.</p>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+        <div class="alert alert-danger" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+          {% else %}
+            Please check your credentials and try again.
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="id_username">Username or Email</label>
+          <input id="id_username" type="text" name="username" autocomplete="username" autofocus required
+            value="{{ form.username.value|default:'' }}" placeholder="Enter admin username or email">
+        </div>
+
+        <div class="form-group">
+          <label for="id_password">Password</label>
+          <div class="pw-wrap">
+            <input id="id_password" type="password" name="password" autocomplete="current-password" required
+              placeholder="Enter your password">
+            <button type="button" class="pw-toggle" onclick="togglePw('id_password',this)" aria-label="Show/hide password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:.4rem">
+          <i class="bi bi-shield-lock-fill"></i> Sign In to Admin Panel
+        </button>
+      </form>
+
+      <div class="auth-links" style="margin-top:1rem">
+        <a href="/accounts/login/">Patient Login</a>
+        &nbsp;·&nbsp;
+        <a href="/accounts/login/doctor/">Doctor Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', inp.type === 'text');
+}
+</script>
+{% endblock %}

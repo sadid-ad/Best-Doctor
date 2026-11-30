@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Doctor Registration · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <!-- Decorative left panel -->
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand">
+        <div class="cross-icon">🏥</div>
+        <h1>BEST <span>DOCTORS</span></h1>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">100% Free for Doctors &amp; Chambers</p>
+      </div>
+      <h2>Grow your practice with BEST DOCTORS.</h2>
+      <p>Create your doctor account and submit your professional credentials for admin verification. Your profile remains pending until reviewed.</p>
+      <ul>
+        <li>Free verified doctor profile</li>
+        <li>Unlimited chambers &amp; schedules</li>
+        <li>Symptom-to-specialist discovery</li>
+        <li>Direct appointment requests</li>
+        <li>BMDC verification badge</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-form-side">
+    <div class="auth-form-box" style="max-width:560px">
+      <div class="auth-logo-sm">
+        <span class="cross">✚</span>
+        <span class="wordmark">BEST <span>DOCTORS</span></span>
+      </div>
+      <h2>Create Doctor Account</h2>
+      <p class="sub">Register your practitioner account — verification is reviewed by our admin team.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <a class="auth-tab" href="/accounts/register/patient/" role="tab" aria-selected="false">🩺 Patient</a>
+        <span class="auth-tab active" role="tab" aria-selected="true">🏥 Doctor</span>
+      </div>
+
+      <form method="post" novalidate id="doctor-signup-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="id_full_name">Full Name *</label>
+          <input id="id_full_name" type="text" name="full_name" autocomplete="name" autofocus required
+            placeholder="Dr. Full Name"
+            value="{{ form.full_name.value|default:'' }}">
+          {% if form.full_name.errors %}<ul class="errorlist">{% for e in form.full_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="id_username">Username *</label>
+            <input id="id_username" type="text" name="username" autocomplete="username" required
+              placeholder="Choose a unique username"
+              value="{{ form.username.value|default:'' }}">
+            {% if form.username.errors %}<ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_phone">Phone Number *</label>
+            <input id="id_phone" type="tel" name="phone" autocomplete="tel" required
+              placeholder="+880 1XXXXXXXXX"
+              value="{{ form.phone.value|default:'' }}">
+            {% if form.phone.errors %}<ul class="errorlist">{% for e in form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="id_email">Email Address *</label>
+          <input id="id_email" type="email" name="email" autocomplete="email" required
+            placeholder="doctor@example.com"
+            value="{{ form.email.value|default:'' }}">
+          {% if form.email.errors %}<ul class="errorlist">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_degrees">Medical Degree(s) *</label>
+          <input id="id_degrees" type="text" name="degrees" required
+            placeholder="e.g., MBBS, FCPS (Medicine)"
+            value="{{ form.degrees.value|default:'' }}">
+          {% if form.degrees.errors %}<ul class="errorlist">{% for e in form.degrees.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="id_specialty">Specialty *</label>
+            {{ form.specialty }}
+            {% if form.specialty.errors %}<ul class="errorlist">{% for e in form.specialty.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_experience">Experience (Years) *</label>
+            <input id="id_experience" type="number" name="experience" min="0" max="80" required
+              placeholder="e.g., 5"
+              value="{{ form.experience.value|default:'' }}">
+            {% if form.experience.errors %}<ul class="errorlist">{% for e in form.experience.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="id_registration_id">BMDC Registration Number <span style="font-weight:400;font-size:.82rem;opacity:.6">(where applicable)</span></label>
+          <input id="id_registration_id" type="text" name="registration_id"
+            placeholder="e.g., A-12345"
+            value="{{ form.registration_id.value|default:'' }}">
+          {% if form.registration_id.errors %}<ul class="errorlist">{% for e in form.registration_id.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="id_password1">Password *</label>
+            <div class="pw-wrap">
+              <input id="id_password1" type="password" name="password1" autocomplete="new-password" required
+                placeholder="Min 8 characters">
+              <button type="button" class="pw-toggle" onclick="togglePw('id_password1',this)" aria-label="Show/hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            {% if form.password1.errors %}<ul class="errorlist">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_password2">Confirm Password *</label>
+            <div class="pw-wrap">
+              <input id="id_password2" type="password" name="password2" autocomplete="new-password" required
+                placeholder="Repeat password">
+              <button type="button" class="pw-toggle" onclick="togglePw('id_password2',this)" aria-label="Show/hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            {% if form.password2.errors %}<ul class="errorlist">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="doctor-signup-btn">
+          <i class="bi bi-check-circle-fill"></i> Create Doctor Account
+        </button>
+      </form>
+
+      <div class="auth-links">
+        Already have a doctor account? <a href="/accounts/login/doctor/">Doctor Sign In</a>
+        &nbsp;·&nbsp; <a href="/doctor-registration/">Full Chamber Application</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', inp.type === 'text');
+}
+const form = document.getElementById('doctor-signup-form');
+const btn = document.getElementById('doctor-signup-btn');
+if (form && btn) form.addEventListener('submit', () => btn.classList.add('btn-loading'));
+</script>
+{% endblock %}

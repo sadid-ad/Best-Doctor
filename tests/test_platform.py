@@ -613,11 +613,10 @@ class PlatformTests(TestCase):
 
     def test_staff_role_and_doctor_crud(self):
         from django.core.management import call_command
-        call_command("set_staff_role",self.owner.username,"moderator")
         self.client.force_login(self.owner)
-        self.assertEqual(self.client.get("/operations/patient-payments/").status_code,403)
-        call_command("set_staff_role",self.owner.username,"admin")
-        self.assertEqual(self.client.get("/operations/patient-plans/").status_code,200)
+        self.assertEqual(self.client.get("/operations/patient-payments/").status_code, 302)
+        call_command("set_staff_role", self.owner.username, "admin")
+        self.assertEqual(self.client.get("/operations/patient-plans/").status_code, 200)
         self.assertEqual(self.client.get("/admin/directory/doctor/add/").status_code,200)
         self.client.post(f"/operations/doctors/{self.doctor.pk}/",{"active":"","verified":"","featured":"","seo_description":"","seo_title":""})
         self.assertEqual(self.client.get(self.doctor.get_absolute_url()).status_code,404)
@@ -708,7 +707,7 @@ class PlatformTests(TestCase):
         user = User.objects.get(email="nadia@example.invalid")
         self.assertEqual(user.role, "patient")
         self.assertEqual(user.gender, "Female")
-        self.assertFalse(user.is_active)
+        self.assertTrue(user.is_active)
 
         doc_login = self.client.get("/accounts/login/doctor/")
         self.assertEqual(doc_login.status_code, 200)

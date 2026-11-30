@@ -7,11 +7,11 @@ from .moderation import finish_review
 
 @admin.register(models.Doctor)
 class DoctorAdmin(admin.ModelAdmin):
-    list_display = ["name", "name_bn", "specialty", "status", "verified"]
-    list_filter = ["status", "verified", "active", "specialty"]
-    search_fields = ["name", "name_bn", "registration_id"]
+    list_display = ["name", "name_bn", "specialty", "status", "verified", "active"]
+    list_filter = ["status", "verified", "active", "specialty", "department"]
+    search_fields = ["name", "name_bn", "registration_id", "owner__username", "owner__email"]
     exclude = ["document"]
-    readonly_fields = ["verification_file"]
+    readonly_fields = ["verification_file", "views", "created"]
 
     def save_model(self, request, obj, form, change):
         previous = (
@@ -33,19 +33,63 @@ class DoctorAdmin(admin.ModelAdmin):
         return "—"
 
 
+@admin.register(models.Chamber)
+class ChamberAdmin(admin.ModelAdmin):
+    list_display = ("name", "doctor", "hospital", "location", "fee", "active")
+    list_filter = ("active", "location")
+    search_fields = ("name", "doctor__name", "address")
+
+
+@admin.register(models.Schedule)
+class ScheduleAdmin(admin.ModelAdmin):
+    list_display = ("chamber", "weekday", "opens", "closes")
+    list_filter = ("weekday",)
+    search_fields = ("chamber__name", "chamber__doctor__name")
+
+
+@admin.register(models.Hospital)
+class HospitalAdmin(admin.ModelAdmin):
+    list_display = ("name", "kind", "location", "verified")
+    list_filter = ("kind", "verified")
+    search_fields = ("name", "name_bn", "address")
+
+
+@admin.register(models.Specialty)
+class SpecialtyAdmin(admin.ModelAdmin):
+    list_display = ("name", "name_bn", "department")
+    list_filter = ("department",)
+    search_fields = ("name", "name_bn")
+
+
+@admin.register(models.Disease)
+class DiseaseAdmin(admin.ModelAdmin):
+    list_display = ("name", "name_bn", "urgent")
+    list_filter = ("urgent",)
+    search_fields = ("name", "name_bn", "synonyms")
+
+
+@admin.register(models.Symptom)
+class SymptomAdmin(admin.ModelAdmin):
+    list_display = ("name", "name_bn", "urgent")
+    list_filter = ("urgent",)
+    search_fields = ("name", "name_bn", "synonyms")
+
+
+@admin.register(models.OwnershipClaim)
+class OwnershipClaimAdmin(admin.ModelAdmin):
+    list_display = ("doctor", "applicant", "status", "created")
+    list_filter = ("status",)
+    search_fields = ("doctor__name", "applicant__username", "applicant__email")
+
+
 for model in (
-    models.Disease,
-    models.Symptom,
     models.Closure,
     models.DoctorLeave,
-    models.Specialty,
-    models.Hospital,
     models.Division,
     models.District,
     models.Upazila,
     models.Area,
-    models.Chamber,
-    models.Schedule,
     models.Department,
+    models.ProfileChange,
 ):
     admin.site.register(model)
