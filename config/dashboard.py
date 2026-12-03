@@ -12,6 +12,7 @@ from django.http import FileResponse, Http404
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 from accounts.models import User
+from accounts.onboarding import needs_onboarding
 from billing.models import PatientPayment, PatientSubscription, Subscription
 from care.models import Appointment, Favorite, Notification, Review
 from care.models import ConsultationSession
@@ -22,6 +23,8 @@ from care.views import alert
 @login_required
 def dashboard(request):
     user = request.user
+    if needs_onboarding(user):
+        return redirect("doctor-onboarding")
     doctor = Doctor.objects.filter(owner=user).first()
     from billing.patients import features
     from care.services import visible_appointments

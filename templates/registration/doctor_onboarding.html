@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == "bn" %}ডাক্তার নিবন্ধনের পরবর্তী ধাপ{% else %}Doctor Onboarding{% endif %} · BEST DOCTORS{% endblock %}
+{% block body %}
+<section class="wrap section narrow">
+  <div class="panel">
+    <h1>{% if lang == "bn" %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}</h1>
+    {% if activation_pending %}
+      {% if activation_sent %}
+        <p>{% if lang == "bn" %}প্ল্যান বেছে নেওয়ার আগে ইমেইলে পাঠানো লিংক দিয়ে অ্যাকাউন্ট সক্রিয় করে লগইন করুন।{% else %}Activate your account using the link in your email, then sign in to choose a plan.{% endif %}</p>
+      {% else %}
+        <p role="alert">{% if lang == "bn" %}অ্যাকাউন্ট তৈরি হয়েছে। সক্রিয়করণ ইমেইল আবার পাঠানোর অনুরোধ করুন।{% else %}Your account was created. Request a new activation email to continue.{% endif %}</p>
+      {% endif %}
+      <a class="btn btn-primary" href="{% url 'doctor-login' %}">{{ ui.login_doctor }}</a>
+      <a href="{% url 'resend-activation' %}">{% if lang == "bn" %}সক্রিয়করণ ইমেইল আবার পাঠান{% else %}Resend activation email{% endif %}</a>
+    {% elif phone_required %}
+      <p>{% if lang == "bn" %}প্ল্যান বেছে নেওয়ার আগে ফোন নম্বর যাচাই করুন।{% else %}Verify your phone number before choosing a plan.{% endif %}</p>
+      <a class="btn btn-primary" href="{% url 'phone-verify' %}">{% if lang == "bn" %}ফোন নম্বর যাচাই করুন{% else %}Verify phone number{% endif %}</a>
+    {% elif plans %}
+      <p>{% if lang == "bn" %}প্ল্যান বেছে নিয়ে পর্যালোচনার জন্য আপনার পেশাগত প্রোফাইল পূরণ করুন।{% else %}Choose a plan, then complete your professional profile for review.{% endif %}</p>
+      {% if invalid_plan %}<p role="alert">{% if lang == "bn" %}তালিকা থেকে একটি প্ল্যান বেছে নিন।{% else %}Choose an available plan.{% endif %}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        {% for plan in plans %}
+          <div class="form-group">
+            <label>
+              <input type="radio" name="plan" value="{{ plan.code }}" {% if selected == plan.code %}checked{% endif %} required>
+              {% if lang == "bn" %}{% if plan.code == "basic" %}বেসিক{% elif plan.code == "standard" %}স্ট্যান্ডার্ড{% else %}প্রো{% endif %}{% else %}{{ plan.label }}{% endif %}
+              {% if plan.monthly_bdt != None %}
+                · ৳{{ plan.monthly_bdt }} {% if lang == "bn" %}প্রতি মাসে{% else %}per month{% endif %}
+              {% else %}
+                · {% if lang == "bn" %}মূল্য জানতে পর্যালোচনা দলের সঙ্গে যোগাযোগ করুন{% else %}Contact the review team for pricing{% endif %}
+              {% endif %}
+            </label>
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">{% if lang == "bn" %}প্রোফাইল পূরণ করুন{% else %}Continue to profile{% endif %}</button>
+      </form>
+    {% else %}
+      <p>{% if lang == "bn" %}এখন কোনো প্ল্যান উপলভ্য নেই।{% else %}No plans are currently available.{% endif %}</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

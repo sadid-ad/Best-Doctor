@@ -41,7 +41,11 @@
     </form>
 
     <div class="auth-links" style="margin-top:1rem">
-      <a href="/dashboard/">Back to Dashboard</a>
+      {% if doctor_onboarding %}
+        <a href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}পরবর্তী ধাপে ফিরুন{% else %}Return to onboarding{% endif %}</a>
+      {% else %}
+        <a href="/dashboard/">Back to Dashboard</a>
+      {% endif %}
     </div>
   </div>
 </div>

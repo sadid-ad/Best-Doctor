@@ -65,7 +65,8 @@
             {{ user.first_name|default:user.username }}
           </a>
         {% else %}
-          <a href="/accounts/login/" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{{ ui.login_register }}</a>
+          <a href="{% url 'login' %}">{{ ui.login_patient }}</a>
+          <a href="{% url 'doctor-join' %}" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>
         {% endif %}
       </div>
     </nav>
@@ -114,7 +115,7 @@
       </form>
       <div style="margin-top:1rem">
         <a href="/accounts/register/patient/" style="color:rgba(255,255,255,.8);font-size:.85rem">{{ ui.register_patient }}</a><br>
-        <a href="/doctor-registration/" style="color:rgba(255,255,255,.8);font-size:.85rem">{{ ui.register_doctor }}</a>
+        <a href="{% url 'doctor-join' %}" style="color:rgba(255,255,255,.8);font-size:.85rem">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>
       </div>
     </section>
   </div>

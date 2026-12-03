@@ -13,6 +13,8 @@ from publishing.models import Article
 from care.forms import BookingForm
 from care.models import Appointment
 from accounts.views import Signup, _attach_dev_activation_hint, send_activation
+from accounts.onboarding import listing_plans, needs_onboarding
+from care.channels import SMSClient
 from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
 from .models import (
@@ -124,10 +126,24 @@ def apply(request):
     owner = request.user if request.user.is_authenticated else None
     if owner and Doctor.objects.filter(owner=owner).exists():
         return redirect("dashboard")
+    onboarding = needs_onboarding(request.user)
+    data = request.POST if request.method == "POST" else None
+    selected_plan = request.session.get("listing_plan", "basic")
+    if onboarding:
+        selected_plan = request.session.get("onboarding_plan")
+        if (SMSClient().is_configured() and not owner.phone_verified) or not listing_plans().filter(code=selected_plan).exists():
+            return redirect("doctor-onboarding")
+        if data is not None:
+            data = data.copy()
+            data["requested_plan"] = selected_plan
     form = ApplicationForm(
-        request.POST or None,
+        data,
         request.FILES or None,
-        initial={"requested_plan": request.session.get("listing_plan", "basic")},
+        initial={
+            "requested_plan": selected_plan,
+            **({"name": owner.get_full_name(), "phone": owner.phone,
+                "review_name": owner.get_full_name(), "review_email": owner.email} if onboarding else {}),
+        },
     )
     wants_account = not owner and request.POST.get("create_account") == "on"
     signup = Signup(
@@ -150,6 +166,8 @@ def apply(request):
             )
         else:
             request.session.pop("listing_plan", None)
+            if onboarding:
+                request.session.pop("onboarding_plan", None)
             if wants_account:
                 sent, err = send_activation(owner, request=request)
                 if sent and "console" in settings.EMAIL_BACKEND:
@@ -168,6 +186,8 @@ def apply(request):
                 fail_silently=True,
             )
             messages.success(request, "Your profile has been submitted for review.")
+            if onboarding:
+                return redirect("dashboard")
             return redirect("doctor-login" if wants_account else "home")
     return render(
         request,

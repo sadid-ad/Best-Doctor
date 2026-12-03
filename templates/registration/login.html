@@ -82,8 +82,8 @@
         <a href="/accounts/register/patient/" class="btn btn-outline btn-block" style="font-size:.82rem">
           🩺 Patient Registration
         </a>
-        <a href="/accounts/register/doctor/" class="btn btn-outline btn-block" style="font-size:.82rem">
-          🏥 Doctor Registration
+        <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block" style="font-size:.82rem">
+          {% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}
         </a>
       </div>
     </div>

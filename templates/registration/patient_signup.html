@@ -46,7 +46,7 @@
 
       <div class="auth-tabs" role="tablist">
         <span class="auth-tab active" role="tab" aria-selected="true">🩺 Patient</span>
-        <a class="auth-tab" href="/accounts/register/doctor/" role="tab" aria-selected="false">🏥 Doctor</a>
+        <a class="auth-tab" href="{% url 'doctor-join' %}" role="tab" aria-selected="false">{% if lang == 'bn' %}ডাক্তার{% else %}Doctor{% endif %}</a>
       </div>
 
       {% if form %}

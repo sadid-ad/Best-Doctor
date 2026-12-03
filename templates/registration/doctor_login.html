@@ -77,7 +77,7 @@
       </div>
 
       <div class="auth-divider">New Doctor on BEST DOCTORS?</div>
-      <a href="/accounts/register/doctor/" class="btn btn-outline btn-block">🏥 Register as a Doctor (Free)</a>
+      <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>
     </div>
   </div>
 </div>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == "bn" %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %} · BEST DOCTORS{% endblock %}
+{% block body %}
+<section class="wrap section narrow">
+  <div class="panel">
+    <h1>{% if lang == "bn" %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-group">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">{% if lang == "bn" %}অ্যাকাউন্ট তৈরি করুন{% else %}Create doctor account{% endif %}</button>
+    </form>
+    <p class="auth-links">
+      <a href="{% url 'doctor-login' %}">{{ ui.login_doctor }}</a> ·
+      <a href="{% url 'patient-signup' %}">{{ ui.register_patient }}</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

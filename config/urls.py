@@ -7,6 +7,7 @@ from django.http import HttpResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from accounts import views as accounts
+from accounts.onboarding import doctor_onboarding, join_doctor
 from care import views as care
 from directory import views as directory
 from directory.chambers import chambers, leave
@@ -129,6 +130,8 @@ urlpatterns = [
     path("accounts/register/", RedirectView.as_view(pattern_name="patient-signup"), name="register"),
     path("accounts/register/patient/", accounts.patient_signup, name="patient-signup"),
     path("accounts/register/doctor/", accounts.doctor_signup, name="doctor-signup"),
+    path("accounts/join/doctor/", join_doctor, name="doctor-join"),
+    path("dashboard/onboarding/", doctor_onboarding, name="doctor-onboarding"),
     path("accounts/password-reset/", auth_views.PasswordResetView.as_view(), name="password-reset"),
     path("accounts/profile/", accounts.profile),
     path("accounts/phone/verify/", accounts.phone_verify, name="phone-verify"),

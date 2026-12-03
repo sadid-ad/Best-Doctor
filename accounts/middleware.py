@@ -13,6 +13,7 @@ class FormRateLimit:
         "/accounts/signup/": (10, 900),
         "/accounts/register/patient/": (10, 900),
         "/accounts/register/doctor/": (10, 900),
+        "/accounts/join/doctor/": (10, 900),
         "/accounts/password_reset/": (10, 900),
         "/accounts/password-reset/": (10, 900),
         "/accounts/phone/verify/": (15, 300),
