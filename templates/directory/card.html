@@ -1,37 +1,48 @@
-{% load static %}
+{% load static directory_tags %}
+{% with doctor_name=d|directory_name:lang chamber=d.listing_chambers.0 %}
 <article class="doctor-card">
   <div class="doctor-card-img">
     {% if d.photo %}
-    <img src="{{ d.photo.url }}" alt="{{ d }}" loading="lazy">
+      <img src="{{ d.photo.url }}" alt="{{ doctor_name }}" loading="lazy">
     {% elif d.reference_photo %}
-    <img src="{% static d.reference_photo %}" alt="{{ d }}" loading="lazy">
+      <img src="{% static d.reference_photo %}" alt="{{ doctor_name }}" loading="lazy">
     {% else %}
-    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--teal-mid);font-size:3rem">🩺</div>
+      <div class="doctor-card-placeholder" aria-hidden="true"><i class="bi bi-person-circle"></i></div>
     {% endif %}
     {% if d.verified %}
-    <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span>
+      <span class="verified-badge"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ ui.verified }}</span>
     {% endif %}
   </div>
   <div class="doctor-card-body">
     {% if d.paid_featured or d.featured %}
-    <div class="dr-promo">★ Featured</div>
+      <div class="dr-promo">{% if lang == 'bn' %}বিশেষ তালিকা{% else %}Featured{% endif %}</div>
     {% endif %}
-    <h3><a href="{{ d.get_absolute_url }}">{{ d }}</a></h3>
-    <div class="dr-degrees">{{ d.degrees|truncatechars:120 }}</div>
-    <div class="dr-specialty"><i class="bi bi-clipboard2-pulse"></i> {{ d.specialty }}</div>
+    <h3><a href="{{ d.get_absolute_url }}">{{ doctor_name }}</a></h3>
+    <div class="dr-degrees">{{ d.degrees|default:d.qualifications|truncatechars:120 }}</div>
+    <div class="dr-specialty">{{ d.specialty|directory_name:lang }}</div>
     <div class="dr-meta">
-      {% if d.score %}<span>⭐ {{ d.score|floatformat:1 }}</span>{% endif %}
-      {% if d.experience %}<span>🕐 {{ d.experience }} yrs</span>{% endif %}
-      {% if d.hospital %}<span>🏥 {{ d.hospital|truncatechars:30 }}</span>{% endif %}
+      <span>{% if d.score != None %}★ {{ d.score|floatformat:1 }} ({{ d.review_count }}){% elif lang == 'bn' %}এখনও রেটিং নেই{% else %}No ratings yet{% endif %}</span>
+      {% if d.experience != None %}<span>{{ d.experience }} {% if lang == 'bn' %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
+      {% if d.open_now %}<span><i class="bi bi-clock" aria-hidden="true"></i> {{ ui.open_now }}</span>
+      {% elif d.has_schedule %}<span>{{ ui.closed }}</span>
+      {% else %}<span>{% if lang == 'bn' %}সময়সূচি দেওয়া হয়নি{% else %}Schedule not listed{% endif %}</span>{% endif %}
     </div>
+    {% if chamber or d.hospital %}<div class="dr-meta">
+      <span><i class="bi bi-hospital" aria-hidden="true"></i> {% if chamber %}{{ chamber.name }}{% else %}{{ d.hospital|directory_name:lang }}{% endif %}</span>
+      {% if chamber.hospital %}<span>{{ chamber.hospital|directory_name:lang }}</span>{% elif chamber and d.hospital %}<span>{{ d.hospital|directory_name:lang }}</span>{% endif %}
+    </div>{% endif %}
     <div class="dr-fee">
-      {% if d.min_fee != None %}৳{{ d.min_fee }}{% if d.max_fee %} – ৳{{ d.max_fee }}{% endif %}{% else %}Contact for fee{% endif %}
+      {% if d.fee != None %}৳{{ d.fee }}{% if d.max_fee != None and d.max_fee > d.fee %} – ৳{{ d.max_fee }}{% endif %}
+      {% else %}{% if lang == 'bn' %}ফি জানতে যোগাযোগ করুন{% else %}Contact for fee{% endif %}{% endif %}
     </div>
     <div class="dr-actions">
-      <a href="{{ d.get_absolute_url }}" class="btn-profile">View Profile</a>
-      {% if d.chambers.all and d.consultation_types %}
-      <a href="{{ d.get_absolute_url }}#booking" class="btn-book">Book</a>
+      <a href="{{ d.get_absolute_url }}" class="btn-profile">{{ ui.view_profile }}</a>
+      {% if d.has_schedule and d.consultation_types %}
+        <a href="{{ d.get_absolute_url }}#booking" class="btn-book">{{ ui.book_appointment }}</a>
+      {% else %}
+        <button type="button" class="btn-book" disabled>{% if lang == 'bn' %}বুকিং উপলভ্য নয়{% else %}Booking unavailable{% endif %}</button>
       {% endif %}
     </div>
   </div>
 </article>
+{% endwith %}

@@ -10,6 +10,11 @@ from directory.models import Doctor, Hospital
 register = template.Library()
 
 
+@register.filter
+def directory_name(item, lang):
+    return (item.name_bn or item.name) if lang == "bn" else item.name
+
+
 @register.simple_tag(takes_context=True)
 def selected_filter(context, name):
     return context["request"].GET.get(name, "")

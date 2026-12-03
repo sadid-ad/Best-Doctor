@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static directory_tags %}
 {% block title %}BEST DOCTORS · {% if lang == 'bn' %}বাংলাদেশের ডাক্তার ডিরেক্টরি{% else %}Bangladesh's Premier Doctor Directory{% endif %}{% endblock %}
 {% block body %}
 
@@ -9,9 +9,9 @@
     <h1>{% if lang == 'bn' %}আপনার সুস্বাস্থ্যের জন্য<br><span>সঠিক ডাক্তার খুঁজুন</span>{% else %}Find the Right Doctor<br><span>for Your Health</span>{% endif %}</h1>
     <p>{% if lang == 'bn' %}বাংলাদেশের বিশ্বস্ত ডাক্তার ডিরেক্টরি। রোগ, লক্ষণ, বিশেষজ্ঞতা বা হাসপাতাল দিয়ে খুঁজে কাছের উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Bangladesh's most trusted doctor directory. Search by disease, symptom, specialty, or hospital — and find the right specialist near you.{% endif %}</p>
 
-    <form class="hero-search" method="get" action="/#results">
-      <input type="search" name="q" value="{{ request.GET.q }}"
-        placeholder="{% if lang == 'bn' %}ডাক্তার, রোগ, লক্ষণ বা বিশেষজ্ঞতা লিখুন…{% else %}Search doctor, disease, symptom, or specialty…{% endif %}"
+    <form class="hero-search" method="get" action="{{ request.path }}#results" role="search">
+      <input type="search" name="q" maxlength="150" value="{{ request.GET.q }}"
+        placeholder="{% if lang == 'bn' %}ডাক্তার, রোগ, লক্ষণ, বিভাগ, হাসপাতাল বা এলাকা লিখুন…{% else %}Search by doctor, symptom, disease, specialty, department, hospital, or location…{% endif %}"
         aria-label="{% if lang == 'bn' %}ডাক্তার বা রোগের অবস্থা খুঁজুন{% else %}Search for a doctor or health condition{% endif %}" autocomplete="off">
       <button type="submit">{% if lang == 'bn' %}খুঁজুন{% else %}Search{% endif %} →</button>
     </form>
@@ -30,7 +30,7 @@
     {% endif %}
 
     <div class="hero-stats">
-      <div class="hero-stat"><strong>{{ page.paginator.count }}+</strong><span>Verified Doctors</span></div>
+      <div class="hero-stat"><strong>{{ page.paginator.count }}</strong><span>{{ ui.doctors }}</span></div>
       <div class="hero-stat"><strong>{{ specialties|length }}+</strong><span>Specialties</span></div>
       <div class="hero-stat"><strong>{{ hospitals|length }}+</strong><span>Hospitals</span></div>
     </div>
@@ -42,16 +42,16 @@
   <div class="search-panel" id="results">
     <form method="get" action="#results">
       <div class="searchline">
-        <input type="search" name="q" value="{{ request.GET.q }}"
-          placeholder="Search doctor, specialty, hospital, or symptom…"
-          aria-label="Refine search">
-        <button type="submit">Search</button>
+        <input class="directory-query" type="search" name="q" maxlength="150" value="{{ request.GET.q }}"
+          placeholder="{{ ui.hero_search_placeholder }}" aria-label="{{ ui.search }}">
+        <button type="submit">{{ ui.search }}</button>
       </div>
 
-      {% if request.GET.q %}<p style="font-size:.82rem;color:var(--ink-soft);margin:.5rem 0 0"><em>Showing specialist recommendations based on your search. For diagnosis, consult a doctor.</em></p>{% endif %}
+      {% if request.GET.q %}<p style="font-size:.82rem;color:var(--ink-soft);margin:.5rem 0 0"><em>{% if lang == 'bn' %}এই পরামর্শ বিশেষজ্ঞ খুঁজতে সাহায্য করে। এটি রোগ নির্ণয় নয়।{% else %}These suggestions help you find specialists. They are not a diagnosis.{% endif %}</em></p>{% endif %}
 
       <div class="filters">
         {% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties %}
+        {% include "directory/select.html" with name="department" label="Department" rows=departments %}
         {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
         {% include "directory/select.html" with name="district" label="District" rows=districts %}
         {% include "directory/select.html" with name="upazila" label="Thana / Upazila" rows=upazilas %}
@@ -71,6 +71,15 @@
         <div>
           <label>Experience (years)</label>
           <input type="number" min="0" name="experience" value="{{ request.GET.experience }}" placeholder="Any">
+        </div>
+        <div>
+          <label for="min-rating">{% if lang == 'bn' %}ন্যূনতম রেটিং{% else %}Minimum rating{% endif %}</label>
+          <select id="min-rating" name="min_rating">
+            <option value="">{% if lang == 'bn' %}সব রেটিং{% else %}Any rating{% endif %}</option>
+            {% for level in "1,2,3,4,5"|split:"," %}
+              <option value="{{ level }}" {% if request.GET.min_rating == level %}selected{% endif %}>{{ level }}+</option>
+            {% endfor %}
+          </select>
         </div>
         <div>
           <label>Availability</label>
@@ -95,15 +104,21 @@
       </div>
 
       <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
-        <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
-        <a href="/#results" class="btn btn-outline btn-sm">Reset</a>
+        <button type="submit" class="btn btn-primary btn-sm">{{ ui.apply_filters }}</button>
+        <a href="{{ request.path }}#results" class="btn btn-outline btn-sm">{{ ui.reset }}</a>
       </div>
     </form>
   </div>
 
   <!-- Results -->
+  {% include "directory/suggested_departments.html" %}
+  {% if suggested_specialties %}
+    <div class="tags directory-suggestions">
+      {% for specialty in suggested_specialties %}<a class="pill" href="{{ request.path }}?specialty={{ specialty.pk }}#results">{{ specialty|directory_name:lang }}</a>{% endfor %}
+    </div>
+  {% endif %}
   <div class="line" style="margin-bottom:1rem">
-    <h2>Doctors <small style="font-size:.8em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }} found)</small></h2>
+    <h2>{{ ui.doctors }} <small style="font-size:.8em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }})</small></h2>
     <div style="display:flex;gap:.5rem;align-items:center">
       <label class="column-picker">
         <span class="visually-hidden">Columns</span>

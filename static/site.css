@@ -440,5 +440,11 @@ dl.info-list dd{color:var(--ink)}
 }
 @media(max-width:980px){.column-picker{display:none}}
 
+.doctor-card-placeholder { display: grid; place-items: center; height: 100%; color: var(--teal); font-size: 3rem; }
+.doctor-card .dr-actions { flex-wrap: wrap; }
+.doctor-card .btn-book:disabled { opacity: .65; cursor: default; }
+.directory-suggestions { margin: 0 0 1.2rem; }
+.directory-suggestions h2 { font-size: 1.1rem; }
+
 /* Focus styles */
 :focus-visible{outline:3px solid #e8a400;outline-offset:2px}

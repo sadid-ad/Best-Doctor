@@ -2,9 +2,9 @@
 {% selected_filter name as selected %}
 <label>{{ label }}
   <select name="{{ name }}">
-    <option value="">All {{ label }}</option>
+    <option value="">{% if lang == 'bn' %}সব{% else %}All{% endif %}</option>
     {% for r in rows %}
-      <option value="{{ r.pk }}"{% if selected == r.pk|stringformat:"s" %} selected{% endif %}>{{ r }}</option>
+      <option value="{{ r.pk }}"{% if selected == r.pk|stringformat:"s" %} selected{% endif %}>{{ r|directory_name:lang }}</option>
     {% endfor %}
     {% for v in values %}
       <option{% if selected == v %} selected{% endif %}>{{ v }}</option>

@@ -104,12 +104,9 @@ class DoctorViewSet(DoctorResource):
         return {**super().get_serializer_context(), "rights": features(self.request.user)}
 
     def get_queryset(self):
-        from django.db.models import Avg, Count, Q
+        from django.db.models import F
 
-        return search(self.request.query_params).annotate(
-            average_rating=Avg("reviews__rating", filter=Q(reviews__approved=True)),
-            review_count=Count("reviews", filter=Q(reviews__approved=True), distinct=True),
-        )
+        return search(self.request.query_params).annotate(average_rating=F("score"))
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
@@ -131,7 +128,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         doctor = attrs["chamber"].doctor
-        if doctor.status != "approved" or not doctor.active:
+        if not Doctor.public().filter(pk=doctor.pk).exists():
             raise serializers.ValidationError("This doctor is unavailable.")
         data = dict(attrs, chamber=attrs["chamber"].pk)
         form = BookingForm(data, doctor=doctor)
@@ -286,7 +283,7 @@ class ReviewViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     serializer_class = ReviewSerializer
     queryset = Review.objects.filter(
-        approved=True, doctor__status="approved", doctor__active=True
+        approved=True, doctor__in=Doctor.public()
     ).order_by("pk")
     search_fields = ["body"]
     ordering_fields = ["id", "rating"]
@@ -406,7 +403,7 @@ class ChamberViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.AllowAny]
     serializer_class = ChamberResourceSerializer
     queryset = Chamber.objects.filter(
-        active=True, doctor__status="approved", doctor__active=True
+        active=True, doctor__in=Doctor.public()
     ).order_by("pk")
     search_fields = ("name", "address")
     ordering_fields = ["id", "doctor", "name", "fee"]

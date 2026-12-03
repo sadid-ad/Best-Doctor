@@ -162,7 +162,21 @@ class Doctor(Named):
 
     @classmethod
     def public(cls):
-        return cls.objects.filter(status="approved", active=True).select_related(
+        from billing.models import Subscription, WooDoctorOrder
+
+        # Basic and legacy listings are free. Paid onboarding listings need a current term.
+        granted = Subscription.active().filter(doctor_id=models.OuterRef("pk"))
+        paid_checkout = WooDoctorOrder.objects.filter(
+            request__doctor_id=models.OuterRef("pk"), requires_profile_review=True
+        )
+        paid_onboarding = models.Q(
+            requested_plan__in=("standard", "pro"), owner__onboarding_plan__code__in=("standard", "pro")
+        ) | models.Exists(paid_checkout)
+        return cls.objects.filter(status="approved", active=True).filter(
+            models.Q(owner__isnull=True) | models.Q(owner__is_active=True)
+        ).filter(
+            ~paid_onboarding | models.Exists(granted)
+        ).select_related(
             "specialty", "hospital", "location"
         )
 

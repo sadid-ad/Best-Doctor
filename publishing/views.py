@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from .models import Article, Contact, Subscriber
 from directory.models import Doctor
+from directory.search import listing_cards
 
 
 class ContactForm(forms.ModelForm):
@@ -130,7 +131,7 @@ def content(request, kind, slug=None):
                 "item": obj,
                 "kind": kind,
                 "doctors": (
-                    Doctor.public().filter(specialty_id=obj.specialty_id)[:6]
+                    listing_cards(Doctor.public().filter(specialty_id=obj.specialty_id))[:6]
                     if obj.specialty_id
                     else []
                 ),

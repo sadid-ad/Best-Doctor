@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Now
 from django.conf import settings
 from django.utils import timezone
 from directory.models import Doctor
@@ -25,7 +26,7 @@ class Subscription(models.Model):
 
     @classmethod
     def active(cls):
-        now = timezone.now()
+        now = Now()
         settled = Payment.objects.filter(
             subscription_id=models.OuterRef("pk"), status="settled"
         )

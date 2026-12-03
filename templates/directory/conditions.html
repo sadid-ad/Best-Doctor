@@ -70,13 +70,13 @@
   {% if symptoms or diseases %}
   <div class="panel">
     {% if symptoms %}
-    <h3>Related Symptoms</h3>
+    <h3>{% if lang == "bn" %}মিলে যাওয়া লক্ষণের শব্দ{% else %}Matched symptom terms{% endif %}</h3>
     <div class="tags" style="margin-bottom:.8rem">
       {% for s in symptoms %}<span class="pill pill-aqua">{{ s }}</span>{% endfor %}
     </div>
     {% endif %}
     {% if diseases %}
-    <h3>Related Conditions</h3>
+    <h3>{% if lang == "bn" %}মিলে যাওয়া রোগের শব্দ{% else %}Matched condition terms{% endif %}</h3>
     <div class="tags">
       {% for d in diseases %}<span class="pill">{{ d }}</span>{% endfor %}
     </div>
@@ -85,6 +85,7 @@
   {% endif %}
 
   <!-- Doctor results -->
+  {% include "directory/suggested_departments.html" %}
   <h2 style="margin-bottom:1rem">
     Available Doctors
     <small style="font-size:.7em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }} found)</small>

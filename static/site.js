@@ -120,7 +120,7 @@ if (columns) {
 }
 
 // Live autocomplete for symptom & doctor search inputs
-for (const input of document.querySelectorAll('.hero-search input[name="q"], #condition-input')) {
+for (const input of document.querySelectorAll('.hero-search input[name="q"], .directory-query')) {
   const listId = 'bd-suggest-' + Math.random().toString(36).slice(2, 8);
   const datalist = document.createElement('datalist');
   datalist.id = listId;
@@ -145,7 +145,7 @@ for (const input of document.querySelectorAll('.hero-search input[name="q"], #co
           opt.value = item.label;
           opts.push(opt);
         }
-        datalist.replaceChildren(...opts);
+        if (input.value.trim() === q) datalist.replaceChildren(...opts);
       } catch {}
     }, 180);
   });

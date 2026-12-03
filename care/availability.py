@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from billing.patients import features
 from .services import within_schedule, RELEASED, SLOT
-from directory.models import Chamber
+from directory.models import Chamber, Doctor
 from .models import Appointment
 
 
@@ -14,8 +14,7 @@ def slots(request, pk):
     chamber = get_object_or_404(
         Chamber.objects.prefetch_related("schedules", "closures", "doctor__leave_dates"),
         pk=pk, active=True,
-        doctor__status="approved",
-        doctor__active=True,
+        doctor__in=Doctor.public(),
     )
     if not (request.user.is_authenticated and request.user.pk == chamber.doctor.owner_id):
         if not features(request.user).intersection({"booking", "availability"}):

@@ -75,6 +75,7 @@ class DiseaseAdmin(admin.ModelAdmin):
     list_display = ("name", "name_bn", "urgent")
     list_filter = ("urgent",)
     search_fields = ("name", "name_bn", "synonyms")
+    filter_horizontal = ("specialties", "symptoms")
 
 
 @admin.register(models.Symptom)
@@ -82,6 +83,12 @@ class SymptomAdmin(admin.ModelAdmin):
     list_display = ("name", "name_bn", "urgent")
     list_filter = ("urgent",)
     search_fields = ("name", "name_bn", "synonyms")
+    filter_horizontal = ("specialties",)
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "synonyms":
+            kwargs["help_text"] = "Separate Bangla and English synonyms with commas."
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 
 @admin.register(models.OwnershipClaim)

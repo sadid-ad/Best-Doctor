@@ -27,17 +27,17 @@ from .models import (
     Upazila,
     ProfileChange,
 )
-from .search import search
+from .search import listing_cards, search
 
 
 def home(request):
     from .conditions import recommendations
-    symptoms, diseases, _ = recommendations(request.GET.get('q', '').strip()[:150])
-    qs = search(request.GET)
-    public = Q(doctor__status="approved", doctor__active=True)
-    extra = Q(
-        additional_doctors__status="approved", additional_doctors__active=True
-    ) & ~Q(additional_doctors__specialty=F("pk"))
+    term = " ".join(request.GET.get("q", "").split())[:150]
+    symptoms, diseases, mapped = recommendations(term)
+    qs = search(request.GET, mapped=mapped)
+    eligible = Doctor.public().order_by().values("pk")
+    public = Q(doctor__in=eligible)
+    extra = Q(additional_doctors__in=eligible) & ~Q(additional_doctors__specialty=F("pk"))
     specialties = Specialty.objects.annotate(
         total=Count("doctor", filter=public, distinct=True)
         + Count("additional_doctors", filter=extra, distinct=True)
@@ -52,6 +52,8 @@ def home(request):
         "directory/home.html",
         {
             "urgent": symptoms.filter(urgent=True).exists() or diseases.filter(urgent=True).exists(),
+            "suggested_departments": Department.objects.filter(specialties__in=mapped).distinct(),
+            "suggested_specialties": mapped,
             "page": Paginator(qs, 9).get_page(request.GET.get("page")),
             "specialties": specialties,
             "hospitals": hospitals,
@@ -185,9 +187,9 @@ def browse(request, kind, slug=None):
     model = Hospital if kind == "hospitals" else Specialty
     if slug:
         item = get_object_or_404(model, slug=slug)
-        doctors = Doctor.public()
+        doctors = listing_cards(Doctor.public())
         doctors = (
-            doctors.filter(Q(hospital=item) | Q(chambers__hospital=item)).distinct()
+            doctors.filter(Q(hospital=item) | Q(chambers__hospital=item, chambers__active=True)).distinct()
             if kind == "hospitals"
             else doctors.filter(
                 Q(specialty=item) | Q(additional_specialties=item)
