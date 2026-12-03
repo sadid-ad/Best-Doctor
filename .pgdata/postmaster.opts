@@ -1,0 +1,1 @@
+C:/Program Files/PostgreSQL/19/bin/postgres.exe "-D" ".pgdata" "-p" "55439" "-h" "127.0.0.1"

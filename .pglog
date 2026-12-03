@@ -1,0 +1,77 @@
+2026-11-26 08:12:33.957 +06 [2248] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+2026-11-26 08:12:33.959 +06 [2248] LOG:  listening on IPv4 address "127.0.0.1", port 55439
+2026-11-26 08:12:34.219 +06 [12940] LOG:  database system was shut down at 2026-11-26 08:12:25 +06
+2026-11-26 08:12:34.244 +06 [2248] LOG:  database system is ready to accept connections
+2026-11-26 08:17:34.258 +06 [856] LOG:  checkpoint starting: time
+2026-11-26 08:19:25.181 +06 [856] LOG:  checkpoint complete: time: wrote 1021 buffers (6.2%), wrote 3 SLRU buffers; 1 WAL file(s) added, 0 removed, 0 recycled; write=110.446 s, sync=0.355 s, total=110.942 s; sync files=311, longest=0.005 s, average=0.002 s; distance=4914 kB, estimate=4914 kB; lsn=0/01CBF5D8, redo lsn=0/01CBF548
+2026-11-26 08:32:34.279 +06 [856] LOG:  checkpoint starting: time
+2026-11-26 08:34:16.386 +06 [856] LOG:  checkpoint complete: time: wrote 1004 buffers (6.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=101.758 s, sync=0.309 s, total=102.108 s; sync files=280, longest=0.003 s, average=0.002 s; distance=8047 kB, estimate=8047 kB; lsn=0/024A0DA0, redo lsn=0/0249B470
+2026-11-26 08:34:16.412 +06 [856] LOG:  checkpoint starting: fast force wait
+2026-11-26 08:34:16.600 +06 [856] LOG:  checkpoint complete: fast force wait: wrote 79 buffers (0.5%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.098 s, sync=0.074 s, total=0.188 s; sync files=45, longest=0.005 s, average=0.002 s; distance=22 kB, estimate=7245 kB; lsn=0/024A0E78, redo lsn=0/024A0E20
+2026-11-26 08:39:16.607 +06 [856] LOG:  checkpoint starting: time
+2026-11-26 08:39:16.757 +06 [856] LOG:  checkpoint complete: time: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.112 s, sync=0.010 s, total=0.150 s; sync files=2, longest=0.008 s, average=0.005 s; distance=1 kB, estimate=6520 kB; lsn=0/024A1398, redo lsn=0/024A1340
+2026-11-26 08:46:05.696 +06 [9720] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-11-26 08:49:16.766 +06 [856] LOG:  checkpoint starting: time
+2026-11-26 08:51:47.518 +06 [856] LOG:  checkpoint complete: time: wrote 1386 buffers (8.5%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=149.934 s, sync=0.793 s, total=150.754 s; sync files=613, longest=0.047 s, average=0.002 s; distance=6566 kB, estimate=6566 kB; lsn=0/02B0AF80, redo lsn=0/02B0AEF0
+2026-11-26 13:11:22.098 +06 [13768] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+2026-11-26 13:11:22.100 +06 [13768] LOG:  listening on IPv4 address "127.0.0.1", port 55439
+2026-11-26 13:11:22.330 +06 [5196] LOG:  database system was interrupted; last known up at 2026-11-26 08:51:47 +06
+2026-11-26 13:11:32.339 +06 [5196] LOG:  syncing data directory (fsync), elapsed time: 10.00 s, current path: ./base/5/2615_vm
+2026-11-26 13:11:33.612 +06 [5196] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-11-26 13:11:33.643 +06 [5196] LOG:  redo starts at 0/02B0AEF0
+2026-11-26 13:11:33.821 +06 [5196] LOG:  invalid record length at 0/02B35068: expected at least 24, got 0
+2026-11-26 13:11:33.821 +06 [5196] LOG:  redo done at 0/02B35030 system usage: CPU: user: 0.00 s, system: 0.06 s, elapsed: 0.18 s
+2026-11-26 13:11:33.868 +06 [10120] LOG:  checkpoint starting: end-of-recovery fast wait
+2026-11-26 13:11:34.065 +06 [10120] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 66 buffers (0.4%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.068 s, sync=0.113 s, total=0.217 s; sync files=57, longest=0.017 s, average=0.002 s; distance=168 kB, estimate=168 kB; lsn=0/02B35068, redo lsn=0/02B35068
+2026-11-26 13:11:34.102 +06 [13768] LOG:  database system is ready to accept connections
+2026-11-26 13:16:33.099 +06 [10120] LOG:  checkpoint starting: time
+2026-11-26 13:16:47.889 +06 [10120] LOG:  checkpoint complete: time: wrote 129 buffers (0.8%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=14.502 s, sync=0.226 s, total=14.791 s; sync files=107, longest=0.034 s, average=0.003 s; distance=624 kB, estimate=624 kB; lsn=0/02BD1410, redo lsn=0/02BD1380
+2026-11-26 13:21:33.930 +06 [10120] LOG:  checkpoint starting: time
+2026-11-26 13:22:01.143 +06 [10120] LOG:  checkpoint complete: time: wrote 241 buffers (1.5%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=26.819 s, sync=0.358 s, total=27.214 s; sync files=208, longest=0.010 s, average=0.002 s; distance=776 kB, estimate=776 kB; lsn=0/02C95BD0, redo lsn=0/02C93710
+2026-11-26 13:26:33.256 +06 [10120] LOG:  checkpoint starting: time
+2026-11-26 13:26:59.330 +06 [10120] LOG:  checkpoint complete: time: wrote 234 buffers (1.4%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=25.686 s, sync=0.349 s, total=26.075 s; sync files=207, longest=0.010 s, average=0.002 s; distance=501 kB, estimate=749 kB; lsn=0/02D10C90, redo lsn=0/02D10C00
+2026-11-26 13:31:33.418 +06 [10120] LOG:  checkpoint starting: time
+2026-11-26 13:31:52.493 +06 [10120] LOG:  checkpoint complete: time: wrote 172 buffers (1.0%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=18.812 s, sync=0.230 s, total=19.075 s; sync files=164, longest=0.011 s, average=0.002 s; distance=367 kB, estimate=711 kB; lsn=0/02D6CB50, redo lsn=0/02D6CAC0
+2026-11-26 13:33:35.451 +06 [1832] ERROR:  duplicate key value violates unique constraint "one_patient_review"
+2026-11-26 13:33:35.451 +06 [1832] DETAIL:  Key (patient_id, doctor_id)=(23, 24) already exists.
+2026-11-26 13:33:35.451 +06 [1832] STATEMENT:  INSERT INTO "care_review" ("patient_id", "doctor_id", "rating", "body", "approved", "reported") VALUES (23, 24, 4, 'Example feedback', false, false) RETURNING "care_review"."id"
+2026-11-26 13:36:33.508 +06 [10120] LOG:  checkpoint starting: time
+2026-11-26 13:36:52.758 +06 [10120] LOG:  checkpoint complete: time: wrote 171 buffers (1.0%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=18.933 s, sync=0.275 s, total=19.251 s; sync files=162, longest=0.010 s, average=0.002 s; distance=327 kB, estimate=672 kB; lsn=0/02DBEA10, redo lsn=0/02DBE980
+2026-11-26 18:10:27.605 +06 [7920] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+2026-11-26 18:10:27.606 +06 [7920] LOG:  listening on IPv4 address "127.0.0.1", port 55439
+2026-11-26 18:10:27.763 +06 [2600] LOG:  database system was interrupted; last known up at 2026-11-26 13:36:52 +06
+2026-11-26 18:10:32.220 +06 [2600] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-11-26 18:10:32.228 +06 [2600] LOG:  redo starts at 0/02DBE980
+2026-11-26 18:10:32.228 +06 [2600] LOG:  invalid record length at 0/02DBEAC8: expected at least 24, got 0
+2026-11-26 18:10:32.229 +06 [2600] LOG:  redo done at 0/02DBEA90 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+2026-11-26 18:10:32.251 +06 [1616] LOG:  checkpoint starting: end-of-recovery fast wait
+2026-11-26 18:10:32.270 +06 [1616] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.006 s, total=0.031 s; sync files=3, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/02DBEAC8, redo lsn=0/02DBEAC8
+2026-11-26 18:10:32.284 +06 [7920] LOG:  database system is ready to accept connections
+2026-11-26 18:12:38.376 +06 [13332] ERROR:  duplicate key value violates unique constraint "one_patient_review"
+2026-11-26 18:12:38.376 +06 [13332] DETAIL:  Key (patient_id, doctor_id)=(28, 31) already exists.
+2026-11-26 18:12:38.376 +06 [13332] STATEMENT:  INSERT INTO "care_review" ("patient_id", "doctor_id", "rating", "body", "approved", "reported") VALUES (28, 31, 4, 'Example feedback', false, false) RETURNING "care_review"."id"
+2026-11-26 18:15:32.284 +06 [1616] LOG:  checkpoint starting: time
+2026-11-26 18:15:54.028 +06 [1616] LOG:  checkpoint complete: time: wrote 197 buffers (1.2%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=21.472 s, sync=0.253 s, total=21.745 s; sync files=186, longest=0.010 s, average=0.002 s; distance=495 kB, estimate=495 kB; lsn=0/02E3A8F0, redo lsn=0/02E3A860
+2026-11-26 18:17:20.569 +06 [4276] ERROR:  database "test_bestdoctor" already exists
+2026-11-26 18:17:20.569 +06 [4276] STATEMENT:  CREATE DATABASE "test_bestdoctor" 
+2026-11-26 18:17:20.577 +06 [1616] LOG:  checkpoint starting: fast force wait
+2026-11-26 18:17:20.650 +06 [1616] LOG:  checkpoint complete: fast force wait: wrote 35 buffers (0.2%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.023 s, sync=0.039 s, total=0.073 s; sync files=30, longest=0.003 s, average=0.002 s; distance=113 kB, estimate=457 kB; lsn=0/02E56F28, redo lsn=0/02E56ED0
+2026-11-26 18:17:26.984 +06 [1224] ERROR:  duplicate key value violates unique constraint "one_patient_review"
+2026-11-26 18:17:26.984 +06 [1224] DETAIL:  Key (patient_id, doctor_id)=(1, 3) already exists.
+2026-11-26 18:17:26.984 +06 [1224] STATEMENT:  INSERT INTO "care_review" ("patient_id", "doctor_id", "rating", "body", "approved", "reported") VALUES (1, 3, 4, 'Example feedback', false, false) RETURNING "care_review"."id"
+2026-11-26 18:17:27.639 +06 [1224] ERROR:  duplicate key value violates unique constraint "billing_payment_reference_key"
+2026-11-26 18:17:27.639 +06 [1224] DETAIL:  Key (reference)=(TEST-ONLY) already exists.
+2026-11-26 18:17:27.639 +06 [1224] STATEMENT:  INSERT INTO "billing_payment" ("subscription_id", "reference", "amount", "status") VALUES (2, 'TEST-ONLY', 1000, 'settled') RETURNING "billing_payment"."id"
+2026-11-26 18:17:30.847 +06 [1616] LOG:  checkpoint starting: fast force wait
+2026-11-26 18:17:30.883 +06 [1616] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.010 s, sync=0.010 s, total=0.036 s; sync files=6, longest=0.002 s, average=0.002 s; distance=6265 kB, estimate=6265 kB; lsn=0/03475490, redo lsn=0/03475438
+2026-11-26 18:21:36.219 +06 [296] ERROR:  duplicate key value violates unique constraint "one_patient_review"
+2026-11-26 18:21:36.219 +06 [296] DETAIL:  Key (patient_id, doctor_id)=(1, 3) already exists.
+2026-11-26 18:21:36.219 +06 [296] STATEMENT:  INSERT INTO "care_review" ("patient_id", "doctor_id", "rating", "body", "approved", "reported") VALUES (1, 3, 4, 'Example feedback', false, false) RETURNING "care_review"."id"
+2026-11-26 18:21:36.661 +06 [296] ERROR:  duplicate key value violates unique constraint "billing_payment_reference_key"
+2026-11-26 18:21:36.661 +06 [296] DETAIL:  Key (reference)=(TEST-ONLY) already exists.
+2026-11-26 18:21:36.661 +06 [296] STATEMENT:  INSERT INTO "billing_payment" ("subscription_id", "reference", "amount", "status") VALUES (2, 'TEST-ONLY', 1000, 'settled') RETURNING "billing_payment"."id"
+2026-11-26 18:22:30.873 +06 [1616] LOG:  checkpoint starting: time
+2026-11-26 18:25:05.990 +06 [1616] LOG:  checkpoint complete: time: wrote 1441 buffers (8.8%), wrote 5 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=154.423 s, sync=0.670 s, total=155.118 s; sync files=617, longest=0.010 s, average=0.002 s; distance=6674 kB, estimate=6674 kB; lsn=0/03AFF0C8, redo lsn=0/03AF9D58
+2026-11-26 18:32:30.305 +06 [1616] LOG:  checkpoint starting: time
+2026-11-26 18:32:30.768 +06 [1616] LOG:  checkpoint complete: time: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.426 s, sync=0.014 s, total=0.464 s; sync files=5, longest=0.007 s, average=0.003 s; distance=26 kB, estimate=6009 kB; lsn=0/03B00688, redo lsn=0/03B00630

@@ -1,14 +1,27 @@
-.env
-.venv/
+
+# Python
 __pycache__/
-*.pyc
-*.sqlite3
-private/
-media/
+*.py[cod]
+*.pyo
+
+# Django
+*.log
 staticfiles/
-.pgdata/
-.pglog
+media/
 
+# Virtual Environment
+.venv/
+venv/
+env/
 
-.venv-local/
-.venv-old/
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
