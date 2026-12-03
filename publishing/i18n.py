@@ -87,5 +87,5 @@ TRANSLATIONS = {
 
 
 def get_lang(request):
-    lang = request.session.get("lang") or request.COOKIES.get("bd_lang") or "en"
+    lang = request.session.get("lang") or request.COOKIES.get("bd_lang") or "bn"
     return lang if lang in ("en", "bn") else "en"

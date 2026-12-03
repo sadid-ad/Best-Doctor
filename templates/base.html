@@ -1,9 +1,9 @@
 {% load static %}<!doctype html>
-<html lang="{{ lang|default:'en' }}">
+<html lang="{{ lang|default:'bn' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}{{ ui.brand|default:'BEST DOCTORS' }} · Bangladesh Healthcare Platform{% endblock %}</title>
+<title>{% block title %}{{ ui.brand|default:'BEST DOCTORS' }} · {% if lang == 'bn' %}বাংলাদেশের স্বাস্থ্যসেবা প্ল্যাটফর্ম{% else %}Bangladesh Healthcare Platform{% endif %}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ ui.hero_subtitle }}{% endblock %}">
 <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path|urlencode }}">
 <meta property="og:site_name" content="BEST DOCTORS">
@@ -17,12 +17,12 @@
 {% block head %}{% endblock %}
 </head>
 <body{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
-<a href="#main" class="skip">Skip to content</a>
+<a href="#main" class="skip">{% if lang == 'bn' %}মূল পাতায় যান{% else %}Skip to content{% endif %}</a>
 
 <!-- ===== HEADER ===== -->
 <header>
   <div class="wrap top">
-    <a href="/" class="logo-wrap" aria-label="BEST DOCTORS Home">
+    <a href="/" class="logo-wrap" aria-label="BEST DOCTORS {% if lang == 'bn' %}হোম{% else %}Home{% endif %}">
       <span class="logo-mark">
         <svg class="logo-cross" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="36" height="36" rx="8" fill="#0a7d6c"/>
@@ -33,7 +33,7 @@
       </span>
     </a>
 
-    <button class="menu-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Toggle navigation">
+    <button class="menu-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="{% if lang == 'bn' %}নেভিগেশন দেখুন{% else %}Toggle navigation{% endif %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
     </button>
 
@@ -49,8 +49,9 @@
 
       <!-- Language Switcher -->
       <div class="lang-switch" role="group" aria-label="Language switcher" style="display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);overflow:hidden;margin-left:.3rem">
-        <a href="/language/en/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang != 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">EN</a>
-        <a href="/language/bn/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang == 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">বাংলা</a>
+        <a href="/language/bn/?next={{ request.get_full_path|urlencode }}" lang="bn" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang == 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">বাংলা</a>
+        <span aria-hidden="true">|</span>
+        <a href="/language/en/?next={{ request.get_full_path|urlencode }}" lang="en" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang != 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">English</a>
       </div>
 
       <!-- Unified Auth / Dashboard -->

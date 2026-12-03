@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}BEST DOCTORS · Bangladesh's Premier Doctor Directory{% endblock %}
+{% block title %}BEST DOCTORS · {% if lang == 'bn' %}বাংলাদেশের ডাক্তার ডিরেক্টরি{% else %}Bangladesh's Premier Doctor Directory{% endif %}{% endblock %}
 {% block body %}
 
 <!-- ===== HERO ===== -->
 <section class="hero">
   <div class="wrap">
-    <h1>Find the Right Doctor<br><span>for Your Health</span></h1>
-    <p>Bangladesh's most trusted doctor directory. Search by disease, symptom, specialty, or hospital — and find the right specialist near you.</p>
+    <h1>{% if lang == 'bn' %}আপনার সুস্বাস্থ্যের জন্য<br><span>সঠিক ডাক্তার খুঁজুন</span>{% else %}Find the Right Doctor<br><span>for Your Health</span>{% endif %}</h1>
+    <p>{% if lang == 'bn' %}বাংলাদেশের বিশ্বস্ত ডাক্তার ডিরেক্টরি। রোগ, লক্ষণ, বিশেষজ্ঞতা বা হাসপাতাল দিয়ে খুঁজে কাছের উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Bangladesh's most trusted doctor directory. Search by disease, symptom, specialty, or hospital — and find the right specialist near you.{% endif %}</p>
 
     <form class="hero-search" method="get" action="/#results">
       <input type="search" name="q" value="{{ request.GET.q }}"
-        placeholder="Search doctor, disease, symptom, or specialty…"
-        aria-label="Search for a doctor or health condition" autocomplete="off">
-      <button type="submit">Search →</button>
+        placeholder="{% if lang == 'bn' %}ডাক্তার, রোগ, লক্ষণ বা বিশেষজ্ঞতা লিখুন…{% else %}Search doctor, disease, symptom, or specialty…{% endif %}"
+        aria-label="{% if lang == 'bn' %}ডাক্তার বা রোগের অবস্থা খুঁজুন{% else %}Search for a doctor or health condition{% endif %}" autocomplete="off">
+      <button type="submit">{% if lang == 'bn' %}খুঁজুন{% else %}Search{% endif %} →</button>
     </form>
 
     <div class="hero-chips">
