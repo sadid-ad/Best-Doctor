@@ -111,7 +111,8 @@ def consultation_session(request, pk):
     )
     is_patient = appointment.patient_id == request.user.pk
     is_doctor = appointment.chamber.doctor.owner_id == request.user.pk
-    if not (is_patient or is_doctor or request.user.is_staff):
+    from accounts.rbac import is_admin
+    if not (is_patient or is_doctor or (is_admin(request.user) and request.user.has_perm("care.view_consultationsession"))):
         raise PermissionDenied
     if appointment.status not in ("confirmed", "completed"):
         messages.error(request, "Online consultation is available once the appointment is confirmed.")

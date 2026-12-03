@@ -1,6 +1,6 @@
 from datetime import datetime, time, timedelta
 from django import forms
-from django.contrib.auth.decorators import permission_required
+from accounts.rbac import admin_required
 from django.db.models import Count, Sum
 from django.shortcuts import render
 from django.utils import timezone
@@ -20,7 +20,7 @@ class PeriodForm(forms.Form):
         return values
 
 
-@permission_required(("billing.view_paymenttransaction","care.view_appointment"), raise_exception=True)
+@admin_required("billing.view_paymenttransaction", "care.view_appointment")
 def reports(request):
     today = timezone.localdate()
     form = PeriodForm(request.GET or {"start":today.replace(day=1),"end":today})

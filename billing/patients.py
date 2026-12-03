@@ -125,10 +125,13 @@ def plans(request):
     })
 
 
-@login_required
+from accounts.activity import record_admin_action
+from accounts.rbac import admin_required
+
+
+@admin_required("billing.change_patientpayment")
+@transaction.atomic
 def payment_review(request, pk):
-    if not request.user.has_perm("billing.change_patientpayment"):
-        raise PermissionDenied
     payment = get_object_or_404(PatientPayment, pk=pk)
     form = SettlementForm(request.POST or None)
     if form.is_valid():
@@ -137,6 +140,7 @@ def payment_review(request, pk):
         except (ValidationError, IntegrityError):
             form.add_error(None, "Check the amount, receipt uniqueness and current payment status.")
         else:
+            record_admin_action(request.user, payment, "patient_payment_" + form.cleaned_data["decision"])
             return redirect("ops-list", "patient-payments")
     return render(request, "form.html", {"form": form, "heading": f"{payment.provider} · {payment.reference} · ৳{payment.amount} · {payment.status}"})
 

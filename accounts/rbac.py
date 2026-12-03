@@ -15,7 +15,8 @@ def is_admin(user) -> bool:
         user
         and user.is_authenticated
         and user.is_active
-        and (user.is_superuser or (user.role == ROLE_ADMIN and user.is_staff))
+        and user.role == ROLE_ADMIN
+        and user.is_staff
     )
 
 
@@ -37,6 +38,18 @@ def is_patient(user) -> bool:
     )
 
 
+def admin_required(*permissions):
+    def decorator(view):
+        @login_required
+        @wraps(view)
+        def wrapped(request, *args, **kwargs):
+            if not is_admin(request.user) or not request.user.has_perms(permissions):
+                raise PermissionDenied
+            return view(request, *args, **kwargs)
+        return wrapped
+    return decorator
+
+
 def role_required(*roles):
     """Restrict a Django view to active users holding one of the given application roles."""
 
@@ -47,9 +60,9 @@ def role_required(*roles):
             user = request.user
             if not user.is_active:
                 raise PermissionDenied
-            if user.is_superuser and ROLE_ADMIN in roles:
+            if ROLE_ADMIN in roles and is_admin(user):
                 return view_func(request, *args, **kwargs)
-            if user.role in roles:
+            if user.role != ROLE_ADMIN and user.role in roles:
                 return view_func(request, *args, **kwargs)
             raise PermissionDenied
 

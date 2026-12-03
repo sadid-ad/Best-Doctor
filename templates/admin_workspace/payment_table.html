@@ -1,0 +1,20 @@
+{% load admin_copy %}
+<div class="panel admin-table">
+  <table><thead><tr>
+    <th scope="col">{{ "Account"|ops_label:lang }}</th><th scope="col">{{ "Transaction ID"|ops_label:lang }}</th>
+    <th scope="col">{{ "Method"|ops_label:lang }}</th><th scope="col">{{ "Amount"|ops_label:lang }}</th>
+    <th scope="col">{{ "Status"|ops_label:lang }}</th><th scope="col">{{ "Date"|ops_label:lang }}</th>
+    <th scope="col">{{ "Renewal date"|ops_label:lang }}</th>
+  </tr></thead><tbody>
+    {% for row in payments %}<tr>
+      <td>{{ row.payer }}<br><small>{{ row.plan_name|ops_label:lang }}</small></td>
+      <td>{{ row.transaction_ref|default:"—" }}</td>
+      <td>{{ row.method|ops_label:lang }}</td>
+      <td>{{ row.unit }} {{ row.value|floatformat:2 }}</td>
+      <td><span class="pill">{{ row.state|ops_label:lang }}</span>
+        {% if row.kind == "patient" and perms.billing.change_patientpayment %}<br><a href="/operations/patient-payments/{{ row.entry_id }}/">{{ "Review"|ops_label:lang }}</a>{% endif %}
+      </td>
+      <td>{{ row.occurred|date }}</td><td>{{ row.term_end|date|default:"—" }}</td>
+    </tr>{% empty %}<tr><td colspan="7">{{ "No payments found."|ops_label:lang }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>

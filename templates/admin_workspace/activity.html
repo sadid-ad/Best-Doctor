@@ -1,0 +1,17 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
+<h1>{{ "Admin activity"|ops_label:lang }}</h1>
+<div class="panel admin-table">
+  <table><thead><tr>
+    <th scope="col">{{ "Date"|ops_label:lang }}</th><th scope="col">{{ "Actor"|ops_label:lang }}</th>
+    <th scope="col">{{ "Action"|ops_label:lang }}</th><th scope="col">{{ "Record"|ops_label:lang }}</th>
+  </tr></thead><tbody>
+    {% for entry in page %}<tr>
+      <td>{{ entry.action_time|date:"DATETIME_FORMAT" }}</td><td>{{ entry.user.get_full_name|default:entry.user.username }}</td>
+      <td>{{ entry|activity_label:lang }}</td><td>{{ entry.object_repr }} <small>#{{ entry.object_id }}</small></td>
+    </tr>{% empty %}<tr><td colspan="4">{{ "No records yet."|ops_label:lang }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% include "admin_workspace/pagination.html" %}
+{% endblock %}

@@ -31,7 +31,7 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.startswith("https://") or origin.startswith("http://")
 ]
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.admin_site.BestDoctorsAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

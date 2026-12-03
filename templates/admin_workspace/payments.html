@@ -1,0 +1,25 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy l10n %}
+{% block workspace %}
+<div class="admin-heading"><h1>{{ "Payments"|ops_label:lang }}</h1><div class="admin-actions">
+  {% if perms.billing.view_planrequest %}<a href="/operations/billing-requests/">{{ "Billing requests"|ops_label:lang }}</a>{% endif %}
+  {% if perms.billing.view_subscription %}<a href="/operations/subscriptions/">{{ "Subscriptions"|ops_label:lang }}</a>{% endif %}
+  {% if perms.billing.view_patientsubscription %}<a href="/operations/patient-subscriptions/">{% if lang == "bn" %}রোগীর সাবস্ক্রিপশন{% else %}Patient subscriptions{% endif %}</a>{% endif %}
+</div></div>
+<form method="get" class="panel admin-filters">
+  {% if doctor_id %}<input type="hidden" name="doctor" value="{{ doctor_id|unlocalize }}">{% endif %}
+  <label>{{ "Search"|ops_label:lang }}<input type="search" name="q" value="{{ query }}" placeholder="{{ 'Patient, doctor or transaction ID'|ops_label:lang }}"></label>
+  <label>{{ "Type"|ops_label:lang }}<select name="source">
+    <option value="">{{ "All"|ops_label:lang }}</option>
+    {% if perms.billing.view_payment %}<option value="doctor" {% if source == "doctor" %}selected{% endif %}>{{ "Doctor"|ops_label:lang }}</option>{% endif %}
+    {% if perms.billing.view_patientpayment %}<option value="patient" {% if source == "patient" %}selected{% endif %}>{{ "Patient"|ops_label:lang }}</option>{% endif %}
+  </select></label>
+  <label>{{ "Status"|ops_label:lang }}<select name="status"><option value="">{{ "All statuses"|ops_label:lang }}</option>
+    {% for state in states %}<option value="{{ state }}" {% if selected_status == state %}selected{% endif %}>{{ state|ops_label:lang }}</option>{% endfor %}
+  </select></label>
+  <button class="btn btn-primary">{{ "Search"|ops_label:lang }}</button>
+  <a href="{% url 'admin-payments' %}">{{ "Reset"|ops_label:lang }}</a>
+</form>
+{% include "admin_workspace/payment_table.html" with payments=page %}
+{% include "admin_workspace/pagination.html" %}
+{% endblock %}

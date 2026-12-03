@@ -1,0 +1,8 @@
+{% load admin_copy %}
+{% if page.has_other_pages %}
+<nav class="admin-actions" aria-label="{{ 'Pagination'|ops_label:lang }}">
+  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">{{ "Previous"|ops_label:lang }}</a>{% endif %}
+  <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">{{ "Next"|ops_label:lang }}</a>{% endif %}
+</nav>
+{% endif %}

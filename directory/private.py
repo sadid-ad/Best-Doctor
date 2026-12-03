@@ -1,14 +1,14 @@
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from .models import Doctor
 from .models import DoctorProfileCompletion
 from .profile_forms import UPLOAD_FIELDS
-from accounts.rbac import is_admin
+from accounts.rbac import admin_required, is_admin
 
 
-@permission_required("directory.change_doctor", raise_exception=True)
+@admin_required("directory.change_doctor")
 def document(request, pk):
     doctor = get_object_or_404(Doctor, pk=pk)
     if not doctor.document:

@@ -1,31 +1,11 @@
-{% extends "base.html" %}
-{% block title %}{% firstof resource|title "Admin Panel" %} · BEST DOCTORS{% endblock %}
-{% block body %}
-<div class="ops-nav">
-  <div class="wrap">
-    <a href="/dashboard/">Dashboard</a>
-    <a href="/operations/">Admin Overview</a>
-    <a href="/operations/doctors/">Doctors</a>
-    <a href="/operations/accounts/">Patients &amp; Users</a>
-    <a href="/operations/hospitals/">Hospitals</a>
-    <a href="/operations/specialties/">Specialties</a>
-    <a href="/operations/departments/">Departments</a>
-    <a href="/operations/diseases/">Diseases</a>
-    <a href="/operations/symptoms/">Symptoms</a>
-    <a href="/operations/appointments/">Appointments</a>
-    <a href="/operations/patient-payments/">Payments</a>
-    <a href="/operations/content/">Content &amp; Blog</a>
-    <a href="/operations/settings/">Settings</a>
-    <a href="/operations/activity/">Audit Logs</a>
-    <a href="/operations/reports/">Reports</a>
-  </div>
-</div>
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
 
-<section class="wrap section">
   <div class="line" style="margin-bottom:1.2rem">
-    <h1>{% firstof resource|title "BEST DOCTORS Admin Panel" %}</h1>
+    <h1>{% if resource %}{{ resource|resource_label:lang }}{% else %}{{ "Operations"|ops_label:lang }}{% endif %}</h1>
     <div>
-      {% if can_add %}<a class="btn btn-primary btn-sm" href="new/">+ Add Record</a>{% endif %}
+      {% if can_add %}<a class="btn btn-primary btn-sm" href="new/">{{ "Add record"|ops_label:lang }}</a>{% endif %}
       <a class="btn btn-outline btn-sm" href="/admin/">Django Admin</a>
     </div>
   </div>
@@ -34,8 +14,7 @@
   <div class="tiles">
     {% for key in keys %}
     <a href="/operations/{{ key }}/" style="text-align:left">
-      <strong>{{ key|title }}</strong>
-      <small>Manage {{ key }}</small>
+      <strong>{{ key|resource_label:lang }}</strong>
     </a>
     {% endfor %}
   </div>
@@ -49,40 +28,26 @@
     </a>
     {% endfor %}
   </div>
-  {% include "pagination.html" %}
+  {% include "admin_workspace/pagination.html" %}
   {% endif %}
 
   {% if values %}
   <div class="panel">
     <dl class="info-list">
       {% for key,value in values %}
-      <dt>{{ key }}</dt><dd>{{ value }}</dd>
+      <dt>{{ key|capfirst|ops_label:lang }}</dt><dd>{{ value }}</dd>
       {% endfor %}
     </dl>
-    {% if resource == "doctors" and record and perms.directory.change_doctor %}
-    <form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
-      {% csrf_token %}
-      {% if record.status == "pending" %}
-      <button class="btn btn-primary btn-sm" formaction="/dashboard/moderate/{{ record.pk }}/approve/">Approve</button>
-      <button class="btn btn-outline btn-sm" formaction="/dashboard/moderate/{{ record.pk }}/reject/">Reject</button>
-      {% elif record.status == "approved" %}
-      <button class="btn btn-outline btn-sm" formaction="/dashboard/moderate/{{ record.pk }}/suspend/">Suspend</button>
-      {% elif record.status == "suspended" %}
-      <button class="btn btn-primary btn-sm" formaction="/dashboard/moderate/{{ record.pk }}/reactivate/">Reactivate</button>
-      {% endif %}
-      <a class="btn btn-outline btn-sm" href="/dashboard/document/{{ record.pk }}/">View Verification Document</a>
-    </form>
-    {% elif resource == "patient-payments" and record and perms.billing.change_patientpayment %}
-    <p style="margin-top:1rem"><a class="btn btn-primary btn-sm" href="/operations/patient-payments/{{ record.pk }}/">Verify &amp; Settle Payment</a></p>
+    {% if resource == "patient-payments" and record and perms.billing.change_patientpayment %}
+    <p style="margin-top:1rem"><a class="btn btn-primary btn-sm" href="/operations/patient-payments/{{ record.pk }}/">{{ "Review"|ops_label:lang }}</a></p>
     {% elif resource == "appointments" and record and perms.care.change_appointment %}
     <form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
       {% csrf_token %}
-      {% if record.status == "pending" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/confirmed/">Confirm Request</button>{% endif %}
-      {% if record.status == "confirmed" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/completed/">Mark Completed</button>{% endif %}
-      {% if record.status == "pending" or record.status == "confirmed" %}<button class="btn btn-outline btn-sm" formaction="/appointments/{{ record.pk }}/cancelled/">Cancel</button>{% endif %}
+      {% if record.status == "pending" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/confirmed/">{{ "Confirm request"|ops_label:lang }}</button>{% endif %}
+      {% if record.status == "confirmed" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/completed/">{{ "Mark completed"|ops_label:lang }}</button>{% endif %}
+      {% if record.status == "pending" or record.status == "confirmed" %}<button class="btn btn-outline btn-sm" formaction="/appointments/{{ record.pk }}/cancelled/">{{ "Cancel"|ops_label:lang }}</button>{% endif %}
     </form>
     {% endif %}
   </div>
   {% endif %}
-</section>
 {% endblock %}

@@ -8,8 +8,11 @@ from django.db import transaction
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import override
 from accounts.rbac import is_admin
 from directory.moderation import finish_review
+from publishing.i18n import get_lang
+from publishing.templatetags.admin_copy import ops_label
 
 # Explicit field lists keep passwords, private files and gateway settlement out of generic forms.
 RESOURCES = {
@@ -72,7 +75,7 @@ RESOURCES = {
     "closures": ("directory.Closure", ["chamber", "date"]),
     "doctor-leave": ("directory.DoctorLeave", ["doctor", "date"]),
     "ownership-claims": ("directory.OwnershipClaim", []),
-    "notifications": ("care.Notification", []),
+    "notifications": ("care.Notification", ["user", "message"]),
     "reviews": ("care.Review", ["approved", "reported"]),
     "content": (
         "publishing.Article",
@@ -110,7 +113,7 @@ def allowed(user, model, action):
     return user.has_perm(f"{model._meta.app_label}.{action}_{model._meta.model_name}")
 
 
-@user_passes_test(lambda u: u.is_active and u.is_staff)
+@user_passes_test(is_admin)
 @transaction.atomic
 def operations(request, resource=None, pk=None, new=False):
     if resource is None:
@@ -133,7 +136,10 @@ def operations(request, resource=None, pk=None, new=False):
         and allowed(request.user, model, "add")
     )
     if pk is None and not new:
-        page = Paginator(model.objects.order_by("-pk"), 30).get_page(
+        rows = model.objects.order_by("-pk")
+        if resource == "accounts" and request.GET.get("role") == "patient":
+            rows = rows.filter(role="patient")
+        page = Paginator(rows, 30).get_page(
             request.GET.get("page")
         )
         return render(
@@ -150,7 +156,7 @@ def operations(request, resource=None, pk=None, new=False):
     if resource == "accounts" and obj.role == "patient" and request.user.has_perm("accounts.manage_patient_accounts"):
         can_edit = True
     if resource == "accounts" and (
-        obj.is_staff or obj.is_superuser or obj.awaiting_activation
+        obj.role == "admin" or obj.is_staff or obj.is_superuser or obj.awaiting_activation
     ):
         can_edit = False
     if not can_edit:
@@ -209,7 +215,12 @@ def operations(request, resource=None, pk=None, new=False):
     form = _PatchedForm(
         request.POST or None, request.FILES or None, instance=obj
     )
-    if form.is_valid():
+    lang = get_lang(request)
+    with override(lang):
+        for field in form.fields.values():
+            field.label = ops_label(str(field.label), lang)
+        valid = form.is_valid()
+    if valid:
         if (resource == "doctors" and hasattr(obj, "profile_completion")
                 and {"status", "verified", "active"}.intersection(form.changed_data)
                 and not is_admin(request.user)):
@@ -228,8 +239,5 @@ def operations(request, resource=None, pk=None, new=False):
             change_message=", ".join(form.changed_data),
         )
         return redirect("ops-list", resource)
-    return render(
-        request,
-        "form.html",
-        {"form": form, "heading": resource.replace("-", " ").title()},
-    )
+    with override(lang):
+        return render(request, "admin_workspace/operation_form.html", {"form": form, "resource": resource})

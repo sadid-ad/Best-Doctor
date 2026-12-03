@@ -1,0 +1,31 @@
+{% load admin_copy %}
+{% if doctor %}
+  {% if perms.directory.change_doctor %}
+    <form method="post" class="admin-actions">{% csrf_token %}<input type="hidden" name="return_to" value="doctor">
+      {% if doctor.status == "pending" and not payment_pending %}
+        <button class="btn btn-primary btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'approve' %}">{{ "Approve"|ops_label:lang }}</button>
+        <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'reject' %}">{{ "Reject"|ops_label:lang }}</button>
+      {% endif %}
+      {% if doctor.status == "approved" and doctor.active %}
+        <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'suspend' %}">{{ "Suspend"|ops_label:lang }}</button>
+        {% if not doctor.verified %}<button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'verify' %}">{{ "Grant badge"|ops_label:lang }}</button>{% endif %}
+      {% elif doctor.status == "suspended" or doctor.status == "approved" and inactive %}
+        {% if not payment_pending %}<button class="btn btn-primary btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'reactivate' %}">{{ "Reactivate"|ops_label:lang }}</button>{% endif %}
+      {% endif %}
+      {% if doctor.verified %}<button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'unverify' %}">{{ "Remove badge"|ops_label:lang }}</button>{% endif %}
+      {% if doctor.active %}<button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'deactivate' %}">{{ "Deactivate"|ops_label:lang }}</button>{% endif %}
+    </form>
+  {% endif %}
+  {% if perms.directory.delete_doctor %}<details><summary>{{ "Delete"|ops_label:lang }}</summary>
+    <form method="post" action="{% url 'admin-delete-doctor' doctor.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="doctor"><button class="btn btn-outline btn-sm">{{ "Confirm deletion"|ops_label:lang }}</button></form>
+  </details>{% endif %}
+{% elif perms.directory.change_doctor and perms.accounts.change_user %}
+  {% if account.is_active or account.awaiting_activation %}
+    <form method="post" action="{% url 'admin-doctor-account-action' account.pk 'deactivate' %}">{% csrf_token %}<button class="btn btn-outline btn-sm">{{ "Deactivate"|ops_label:lang }}</button></form>
+  {% else %}
+    <form method="post" action="{% url 'admin-doctor-account-action' account.pk 'reactivate' %}">{% csrf_token %}<button class="btn btn-outline btn-sm">{{ "Reactivate"|ops_label:lang }}</button></form>
+  {% endif %}
+  {% if perms.directory.delete_doctor and perms.accounts.delete_user %}
+    <details><summary>{{ "Delete"|ops_label:lang }}</summary><form method="post" action="{% url 'admin-doctor-account-action' account.pk 'delete' %}">{% csrf_token %}<button class="btn btn-outline btn-sm">{{ "Confirm deletion"|ops_label:lang }}</button></form></details>
+  {% endif %}
+{% endif %}

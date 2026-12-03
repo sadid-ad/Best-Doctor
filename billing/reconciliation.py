@@ -28,7 +28,10 @@ def reconcile(request_id, actor, data, *, verified_woo=False):
         raise ValidationError("This request already has a decision.")
     order = WooDoctorOrder.objects.filter(request=request).first()
     if order:
-        if not verified_woo or order.status != "settled" or order.amount != request.quoted_usd:
+        if (
+            (not verified_woo and (order.requires_profile_review or data.get("decision") != "process"))
+            or order.status != "settled" or order.amount != request.quoted_usd
+        ):
             raise ValidationError("This request requires verified WooCommerce payment and profile approval.")
         data = {
             "decision": "process", "verified": True,

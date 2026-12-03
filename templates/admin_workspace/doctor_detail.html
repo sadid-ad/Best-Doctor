@@ -1,0 +1,91 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy l10n %}
+{% block workspace %}
+<a href="{% url 'admin-doctors' %}">{{ "Back to doctors"|ops_label:lang }}</a>
+<div class="admin-heading">
+  <h1>{% if doctor %}{% if lang == "bn" and doctor.name_bn %}{{ doctor.name_bn }}{% else %}{{ doctor.name }}{% endif %}{% else %}{{ account.get_full_name|default:account.username }}{% endif %}</h1>
+  <div class="admin-actions">
+    {% if doctor and perms.directory.change_doctor %}<a class="btn btn-primary" href="{% url 'admin-doctor-edit' doctor.pk %}">{{ "Edit doctor"|ops_label:lang }}</a>{% endif %}
+    {% if doctor.status == "approved" and perms.directory.change_doctor and perms.billing.add_planrequest %}<a class="btn btn-outline" href="{% url 'admin-doctor-plan' doctor.pk %}">{{ "Change subscription plan"|ops_label:lang }}</a>{% endif %}
+    {% if account and perms.accounts.change_user %}<a class="btn btn-outline" href="/operations/accounts/{{ account.pk }}/">{{ "Edit account"|ops_label:lang }}</a>{% endif %}
+  </div>
+</div>
+<div class="admin-grid">
+  {% for heading, rows in groups %}<section class="panel">
+    <h2>{{ heading|ops_label:lang }}</h2>
+    <dl>{% for label, value in rows %}<dt>{{ label|ops_label:lang }}</dt><dd>{{ value|default_if_none:"—"|ops_label:lang|linebreaksbr|default:"—" }}</dd>{% endfor %}</dl>
+  </section>{% endfor %}
+  <section class="panel">
+    <h2>{{ "Approval status"|ops_label:lang }}</h2>
+    <p><span class="pill">{% if doctor %}{{ doctor.status|ops_label:lang }}{% else %}{{ "onboarding"|ops_label:lang }}{% endif %}</span>
+      {% if inactive %}<span class="pill">{{ "inactive"|ops_label:lang }}</span>{% endif %}
+    </p>
+    {% if payment_pending %}<p>{{ "Waiting for payment verification"|ops_label:lang }}</p>{% endif %}
+    <dl><dt>{{ "Selected plan"|ops_label:lang }}</dt><dd>{% if plan %}{{ plan.label|ops_label:lang }}{% elif doctor %}{{ doctor.requested_plan|ops_label:lang }}{% else %}—{% endif %}</dd>
+      {% if doctor %}
+      <dt>{{ "Verification badge"|ops_label:lang }}</dt><dd>{% if doctor.verified %}{{ "Verified"|ops_label:lang }}{% else %}{{ "Unverified"|ops_label:lang }}{% endif %}</dd>
+      {% if perms.billing.view_subscription %}<dt>{{ "Current subscription"|ops_label:lang }}</dt><dd>{% if current_term %}{{ current_term.plan.label|ops_label:lang }} · {{ "active"|ops_label:lang }} · {{ current_term.expires|date }}{% else %}{{ "No active subscription"|ops_label:lang }}{% endif %}</dd>{% endif %}
+      {% endif %}
+    </dl>
+    {% include "admin_workspace/doctor_actions.html" %}
+  </section>
+</div>
+{% if doctor %}
+  {% if perms.directory.change_doctor and draft or perms.directory.change_doctor and doctor.document %}
+    <section class="panel"><h2>{{ "Documents"|ops_label:lang }}</h2>
+      <div class="admin-actions">
+        {% if draft.portrait %}<a href="{% url 'doctor-profile-upload' draft.pk 'portrait' %}">{% if lang == "bn" %}প্রোফাইল ছবি{% else %}Profile photo{% endif %}</a>{% endif %}
+        {% if draft.certificate %}<a href="{% url 'doctor-profile-upload' draft.pk 'certificate' %}">{% if lang == "bn" %}ডাক্তার সনদ{% else %}Doctor certificate{% endif %}</a>{% endif %}
+        {% if draft.registration_certificate %}<a href="{% url 'doctor-profile-upload' draft.pk 'registration_certificate' %}">{% if lang == "bn" %}নিবন্ধন সনদ{% else %}Registration certificate{% endif %}</a>{% endif %}
+        {% if draft.supporting_documents %}<a href="{% url 'doctor-profile-upload' draft.pk 'supporting_documents' %}">{% if lang == "bn" %}সহায়ক নথি{% else %}Supporting documents{% endif %}</a>{% endif %}
+        {% if draft %}<a href="{% url 'doctor-profile-review' doctor.pk %}">{{ "Review submitted profile"|ops_label:lang }}</a>{% endif %}
+        {% if doctor.document %}<a href="{% url 'document' doctor.pk %}">{{ "Verification document"|ops_label:lang }}</a>{% endif %}
+      </div>
+    </section>
+  {% endif %}
+  {% if perms.directory.view_chamber %}
+    <section class="panel"><h2>{{ "Chambers"|ops_label:lang }}</h2>
+      {% for chamber in chambers %}
+        <p><a href="/operations/chambers/{{ chamber.pk }}/">{{ chamber.name }}</a> · {{ chamber.address }}{% if chamber.hospital %} · {{ chamber.hospital }}{% endif %}{% if chamber.fee != None %} · ৳{{ chamber.fee }}{% endif %}
+          {% for row in chamber.schedules.all %}<br><small>{{ row.weekday|weekday_label:lang }} · {{ row.opens|time:"H:i" }}–{{ row.closes|time:"H:i" }}</small>{% endfor %}
+        </p>
+      {% empty %}<p>{{ "No records yet."|ops_label:lang }}</p>{% endfor %}
+    </section>
+  {% endif %}
+  {% if perms.billing.view_subscription %}
+    <section class="panel admin-table"><h2>{{ "Subscription history"|ops_label:lang }}</h2>
+      <table><thead><tr><th scope="col">{{ "Subscription plan"|ops_label:lang }}</th><th scope="col">{{ "Status"|ops_label:lang }}</th><th scope="col">{{ "Start date"|ops_label:lang }}</th><th scope="col">{{ "Renewal date"|ops_label:lang }}</th></tr></thead>
+        <tbody>{% for term in terms %}<tr><td>{{ term.plan.label|ops_label:lang }}</td><td>{{ term.state|ops_label:lang }}</td><td>{{ term.starts|date }}</td><td>{{ term.expires|date }}</td></tr>
+          {% empty %}<tr><td colspan="4">{{ "No records yet."|ops_label:lang }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% for item in requests %}
+        <p>{{ item.plan.label|ops_label:lang }} · {{ item.created|date }} · {{ item.status|ops_label:lang }}
+          {% if perms.billing.change_planrequest and perms.billing.add_subscription and perms.billing.add_payment and item.status == "pending" %}
+            {% if not item.woo_order or item.woo_order.status == "settled" and not item.woo_order.requires_profile_review %} · <a href="/operations/billing-requests/{{ item.pk }}/">{{ "Review"|ops_label:lang }}</a>{% endif %}
+          {% endif %}
+        </p>
+      {% endfor %}
+    </section>
+  {% endif %}
+  {% if perms.billing.view_payment %}
+    <section><h2>{{ "Payment history"|ops_label:lang }}</h2>
+      {% include "admin_workspace/payment_table.html" %}
+      <a href="{% url 'admin-payments' %}?source=doctor&amp;doctor={{ doctor.pk|unlocalize }}">{{ "Payments"|ops_label:lang }}</a>
+    </section>
+  {% endif %}
+  {% if perms.care.view_appointment %}
+    <section class="panel admin-table"><h2>{{ "Appointment history"|ops_label:lang }}</h2>
+      <table><thead><tr><th scope="col">{{ "Patient"|ops_label:lang }}</th><th scope="col">{{ "Chambers"|ops_label:lang }}</th><th scope="col">{{ "Date"|ops_label:lang }}</th><th scope="col">{{ "Status"|ops_label:lang }}</th></tr></thead>
+      <tbody>{% for appointment in appointment_page %}<tr>
+        <td><a href="/operations/appointments/{{ appointment.pk }}/">{{ appointment.name }}</a></td><td>{{ appointment.chamber.name }}</td>
+        <td>{{ appointment.start|date:"DATETIME_FORMAT" }}</td><td>{{ appointment.status|ops_label:lang }}</td>
+      </tr>{% empty %}<tr><td colspan="4">{{ "No records yet."|ops_label:lang }}</td></tr>{% endfor %}</tbody></table>
+      {% if appointment_page.has_other_pages %}<nav class="admin-actions">
+        {% if appointment_page.has_previous %}<a href="{% querystring appointments=appointment_page.previous_page_number %}">{{ "Previous"|ops_label:lang }}</a>{% endif %}
+        {{ appointment_page.number }} / {{ appointment_page.paginator.num_pages }}
+        {% if appointment_page.has_next %}<a href="{% querystring appointments=appointment_page.next_page_number %}">{{ "Next"|ops_label:lang }}</a>{% endif %}
+      </nav>{% endif %}
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

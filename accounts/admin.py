@@ -1,5 +1,6 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
+from copy import deepcopy
 from .models import PatientProfile, PhoneOTP, User
 from .views import send_activation
 
@@ -48,7 +49,6 @@ class AccountAdmin(UserAdmin):
         "email_verified",
         "phone_verified",
         "is_staff",
-        "is_superuser",
     )
     search_fields = ("username", "email", "first_name", "last_name", "phone")
     actions = [resend_activation_action]
@@ -68,6 +68,24 @@ class AccountAdmin(UserAdmin):
             },
         ),
     )
+
+    def get_fieldsets(self, request, obj=None):
+        fields = deepcopy(super().get_fieldsets(request, obj))
+        if obj:
+            restricted = {"is_staff", "is_superuser", "groups", "user_permissions", "role"}
+            for _, options in fields:
+                options["fields"] = tuple(field for field in options["fields"] if field not in restricted)
+        return fields
+
+    def has_change_permission(self, request, obj=None):
+        if obj and (obj.role == "admin" or obj.is_staff or obj.is_superuser):
+            return request.user.pk == obj.pk and super().has_change_permission(request, obj)
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and (obj.role == "admin" or obj.is_staff or obj.is_superuser):
+            return False
+        return super().has_delete_permission(request, obj)
 
 
 @admin.register(PatientProfile)

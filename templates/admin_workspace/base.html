@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load static admin_copy %}
+{% block title %}{{ "Admin dashboard"|ops_label:lang }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'admin-workspace.css' %}">{% endblock %}
+{% block body %}
+{% include "admin_workspace/nav.html" %}
+<section class="wrap section admin-workspace">
+  {% block workspace %}{% endblock %}
+</section>
+{% endblock %}

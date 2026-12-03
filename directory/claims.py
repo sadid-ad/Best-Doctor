@@ -1,9 +1,11 @@
 from django import forms
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from accounts.activity import record_admin_action
+from accounts.rbac import admin_required
 
 from .models import Doctor, OwnershipClaim
 
@@ -35,7 +37,7 @@ def claim(request, slug):
     )
 
 
-@permission_required("directory.change_ownershipclaim", raise_exception=True)
+@admin_required("directory.change_ownershipclaim")
 @require_POST
 @transaction.atomic
 def decide(request, pk, decision):
@@ -63,5 +65,6 @@ def decide(request, pk, decision):
     else:
         return redirect("dashboard")
     obj.save(update_fields=["status"])
+    record_admin_action(request.user, doctor, f"claim_{obj.status}")
     messages.success(request, "Ownership decision recorded.")
     return redirect("dashboard")

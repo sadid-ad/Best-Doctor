@@ -1,0 +1,11 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
+<a href="{% url 'ops-list' resource %}">{{ resource|resource_label:lang }}</a>
+<h1>{{ resource|resource_label:lang }}</h1>
+<form method="post" enctype="multipart/form-data" class="panel admin-form">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary">{{ "Save"|ops_label:lang }}</button>
+</form>
+{% endblock %}

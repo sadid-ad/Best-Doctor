@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 from django.conf import settings
+from accounts.activity import record_admin_action
+from accounts.rbac import is_admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -85,7 +87,8 @@ def reserve(user, data):
 @transaction.atomic
 def update_booking(booking_id, actor, status, start=None):
     booking = Appointment.objects.select_for_update(of=("self",)).select_related("chamber__doctor").get(pk=booking_id)
-    manager = actor.pk == booking.chamber.doctor.owner_id or actor.has_perm("care.change_appointment")
+    admin_action = is_admin(actor) and actor.has_perm("care.change_appointment")
+    manager = actor.pk == booking.chamber.doctor.owner_id or admin_action
     if not manager and (actor.pk != booking.patient_id or status != "cancelled"):
         raise PermissionDenied
     if booking.status not in ("pending","confirmed"):
@@ -105,6 +108,8 @@ def update_booking(booking_id, actor, status, start=None):
     booking.status = status
     booking.save(update_fields=["start","status","reminder_sent"])
     record(booking, actor)
+    if admin_action:
+        record_admin_action(actor, booking, "appointment_" + booking.status)
     return booking
 
 

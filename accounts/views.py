@@ -21,6 +21,8 @@ from django.utils.html import format_html
 from directory.models import Doctor, Specialty
 from .models import User
 from .onboarding import needs_onboarding, onboarding_route
+from .activity import record_admin_action
+from .rbac import admin_required, is_admin
 
 logger = logging.getLogger(__name__)
 
@@ -113,9 +115,9 @@ class RoleLoginView(LoginView):
             restricted = redirect_to.startswith("/admin") or redirect_to.startswith(
                 "/operations"
             )
-            if not restricted or user.is_staff or user.is_superuser:
+            if not restricted or is_admin(user):
                 return redirect_to
-        if user.is_superuser or user.role == "admin" or user.is_staff:
+        if is_admin(user):
             return "/dashboard/"
         if user.role == "doctor":
             return "/dashboard/"
@@ -127,7 +129,7 @@ class AdminLoginView(RoleLoginView):
 
     def form_valid(self, form):
         user = form.get_user()
-        if not (user.is_superuser or user.is_staff or user.role == "admin"):
+        if not is_admin(user):
             form.add_error(None, "This account does not have Admin privileges.")
             return self.form_invalid(form)
         return super().form_valid(form)
@@ -663,18 +665,13 @@ class AdminCreateForm(forms.Form):
         return admin_user
 
 
-@login_required
+@admin_required("accounts.add_user")
+@transaction.atomic
 def create_admin(request):
-    if not (
-        request.user.is_active
-        and (request.user.is_superuser or (request.user.role == "admin" and request.user.is_staff))
-    ):
-        from django.core.exceptions import PermissionDenied
-
-        raise PermissionDenied
     form = AdminCreateForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         new_admin = form.save_admin()
+        record_admin_action(request.user, new_admin, "admin_created")
         messages.success(
             request, f"New Admin account '{new_admin.username}' created successfully."
         )

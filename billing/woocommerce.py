@@ -2,19 +2,26 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
+from datetime import timezone
 from decimal import Decimal, InvalidOperation
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from directory.models import Doctor
 from .models import Payment, PlanRequest, WooDoctorOrder
+from .reconciliation import reconcile
+
+logger = logging.getLogger(__name__)
 
 
 class WooCommerceError(Exception):
@@ -132,16 +139,29 @@ def record_order(woo_id, remote):
     if order.status in ("settled", "refunded") or record.status != "pending":
         return
     reference = remote.get("transaction_id")
-    if (status in ("processing", "completed") and remote.get("date_paid_gmt")
+    method = remote.get("payment_method")
+    paid_at = remote.get("date_paid_gmt")
+    try:
+        paid_at = parse_datetime(paid_at) if isinstance(paid_at, str) else None
+    except ValueError:
+        paid_at = None
+    if (status in ("processing", "completed") and paid_at
             and isinstance(reference, str) and 0 < len(reference.strip()) <= 120
-            and remote.get("payment_method") in settings.WOO_PAYMENT_METHODS):
+            and isinstance(method, str) and method in settings.WOO_PAYMENT_METHODS):
         order.status = "settled"
         order.transaction_id = reference.strip()
         order.amount = record.quoted_usd
-        order.save(update_fields=["status", "transaction_id", "amount"])
+        order.payment_method = method[:80]
+        order.paid_at = paid_at if paid_at.tzinfo else paid_at.replace(tzinfo=timezone.utc)
+        order.save(update_fields=["status", "transaction_id", "amount", "payment_method", "paid_at"])
         if doctor.status == "inactive":
             doctor.status = "pending"
             doctor.save(update_fields=["status"])
+        elif doctor.status == "approved":
+            try:
+                reconcile(request_id, None, {}, verified_woo=True)
+            except ValidationError:
+                logger.warning("Verified WooCommerce plan request %s needs administrative review.", request_id)
     elif status in ("failed", "pending", "on-hold", "cancelled"):
         order.status = status
         order.save(update_fields=["status"])

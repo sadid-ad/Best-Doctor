@@ -17,6 +17,7 @@ from directory.models import Doctor, Specialty, Hospital
 from publishing import views as publishing
 from publishing.models import Article
 from . import dashboard
+from . import doctor_admin, payment_admin
 from .api import router
 from .operations import operations
 from billing.views import doctor_checkout, review_request
@@ -105,6 +106,14 @@ urlpatterns = [
     path("doctor/<str:slug>/claim/", claim),
     path("dashboard/claims/<int:pk>/<slug:decision>/", decide),
     path("operations/", operations),
+    path("operations/doctors/", doctor_admin.doctors, name="admin-doctors"),
+    path("operations/doctors/<int:pk>/", doctor_admin.doctor_detail, name="admin-doctor-detail"),
+    path("operations/doctors/<int:pk>/edit/", doctor_admin.edit_doctor, name="admin-doctor-edit"),
+    path("operations/doctors/<int:pk>/plan/", doctor_admin.change_doctor_plan, name="admin-doctor-plan"),
+    path("operations/doctor-accounts/<int:pk>/", doctor_admin.doctor_account, name="admin-doctor-account"),
+    path("operations/doctor-accounts/<int:pk>/<slug:action>/", doctor_admin.doctor_account_action, name="admin-doctor-account-action"),
+    path("operations/payments/", payment_admin.payments, name="admin-payments"),
+    path("operations/activity/", payment_admin.activity, name="admin-activity"),
     path("operations/<slug:resource>/", operations, name="ops-list"),
     path("operations/<slug:resource>/new/", operations, {"new": True}),
     path("operations/<slug:resource>/<int:pk>/", operations),
@@ -155,7 +164,7 @@ urlpatterns = [
     path("dashboard/leave/", leave),
     path("dashboard/chambers/", chambers, name="chambers"),
     path("dashboard/chambers/<int:pk>/", chambers),
-    path("dashboard/moderate/<int:pk>/<str:action>/", dashboard.moderate),
+    path("dashboard/moderate/<int:pk>/<str:action>/", dashboard.moderate, name="admin-doctor-moderate"),
     path("dashboard/document/<int:pk>/", document, name="document"),
     path("api/v1/", include(router.urls)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

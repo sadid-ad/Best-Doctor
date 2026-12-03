@@ -8,20 +8,17 @@ from directory.models import Doctor
 from .forms import PlanRequestForm
 from .models import PlanRequest, Subscription, WooDoctorOrder
 from .woocommerce import checkout_url as woo_checkout_url, WooCommerceError
-from django.contrib.auth.decorators import permission_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from accounts.activity import record_admin_action
+from accounts.rbac import admin_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from .forms import ReconciliationForm
 from .reconciliation import reconcile
 
 
-@permission_required(
-    ("billing.change_planrequest", "billing.add_subscription", "billing.add_payment"),
-    raise_exception=True,
-)
+@admin_required("billing.change_planrequest", "billing.add_subscription", "billing.add_payment")
+@transaction.atomic
 def review_request(request, pk):
-    if not request.user.is_staff:
-        raise PermissionDenied
     obj = get_object_or_404(PlanRequest.objects.select_related("plan", "doctor"), pk=pk)
     form = ReconciliationForm(request.POST or None, initial={
         "reference": obj.checkout_reference,
@@ -32,6 +29,7 @@ def review_request(request, pk):
         except ValidationError as error:
             form.add_error(None, error)
         else:
+            record_admin_action(request.user, obj, "billing_request_" + form.cleaned_data["decision"])
             messages.success(request, "Billing decision recorded.")
             return redirect("ops-list", "billing-requests")
     return render(request, "billing-review.html", {"form": form, "record": obj})

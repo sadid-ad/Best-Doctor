@@ -84,6 +84,9 @@ class WooDoctorOrder(models.Model):
     transaction_id = models.CharField(max_length=120, null=True, blank=True, unique=True)
     amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     currency = models.CharField(max_length=3, default="USD")
+    payment_method = models.CharField(max_length=80, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    requires_profile_review = models.BooleanField(default=True)
 
 
 class PatientPlan(models.Model):

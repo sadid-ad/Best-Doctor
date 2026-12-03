@@ -1,0 +1,75 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
+<div class="admin-heading">
+  <h1>{{ "Admin dashboard"|ops_label:lang }}</h1>
+  <div class="admin-actions">
+    {% if perms.directory.add_doctor %}<a class="btn btn-primary" href="{% url 'admin-add-doctor' %}">{{ "Add doctor"|ops_label:lang }}</a>{% endif %}
+    {% if perms.accounts.add_user %}<a class="btn btn-outline" href="{% url 'create-admin' %}">{{ "Create Admin"|ops_label:lang }}</a>{% endif %}
+    <form action="/accounts/logout/" method="post">{% csrf_token %}<button class="btn btn-outline">{{ "Log out"|ops_label:lang }}</button></form>
+  </div>
+</div>
+{% if metrics %}<div class="stats-grid">
+  {% for key, value in metrics.items %}<div class="stat-tile"><strong>{{ value }}</strong><span>{{ key|ops_label:lang }}</span></div>{% endfor %}
+</div>{% endif %}
+<div class="admin-grid">
+  {% if perms.directory.view_doctor %}
+    <a class="panel" href="{% url 'admin-doctors' %}"><strong>{{ "Doctor management"|ops_label:lang }}</strong></a>
+    <a class="panel" href="{% url 'admin-doctors' %}?status=pending"><strong>{{ "Pending applications"|ops_label:lang }}</strong> · {{ pending_count }}</a>
+  {% endif %}
+  {% if perms.accounts.view_user %}<a class="panel" href="/operations/accounts/?role=patient">{{ "Patients"|ops_label:lang }}</a>{% endif %}
+  {% if perms.care.view_appointment %}<a class="panel" href="/operations/appointments/">{{ "Appointments"|ops_label:lang }}</a>{% endif %}
+  {% if perms.directory.view_hospital %}<a class="panel" href="/operations/hospitals/">{{ "Hospitals"|ops_label:lang }}</a>{% endif %}
+  {% if perms.directory.view_chamber %}<a class="panel" href="/operations/chambers/">{{ "Chambers"|ops_label:lang }}</a>{% endif %}
+  {% if perms.billing.view_subscription %}<a class="panel" href="/operations/subscriptions/">{{ "Subscriptions"|ops_label:lang }}</a>{% endif %}
+  {% if perms.billing.view_plan %}<a class="panel" href="/operations/plans/">{{ "Plan catalogue"|ops_label:lang }}</a>{% endif %}
+  {% if perms.billing.view_planrequest %}<a class="panel" href="/operations/billing-requests/">{{ "Billing requests"|ops_label:lang }}</a>{% endif %}
+  {% if perms.care.view_notification %}<a class="panel" href="/operations/notifications/">{{ "Notifications"|ops_label:lang }}</a>{% endif %}
+  {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}<a class="panel" href="/operations/reports/">{{ "Reports"|ops_label:lang }}</a>{% endif %}
+</div>
+{% if applications %}
+<section class="panel">
+  <h2>{{ "Pending applications"|ops_label:lang }}</h2>
+  <ul>{% for doctor in applications %}
+    <li><a href="{% url 'admin-doctor-detail' doctor.pk %}">{% if lang == "bn" and doctor.name_bn %}{{ doctor.name_bn }}{% else %}{{ doctor.name }}{% endif %}</a> · {{ doctor.review_email }}</li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+{% if pending_payments %}
+<section class="panel">
+  <h2>{{ "Pending payment receipts"|ops_label:lang }}</h2>
+  <ul>{% for payment in pending_payments %}
+    <li><a href="/operations/patient-payments/{{ payment.pk }}/">{{ payment.reference }}</a> · {{ payment.patient.email }} · {{ payment.provider }} · ৳{{ payment.amount }}</li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+{% if changes %}
+<section class="panel">
+  <h2>{{ "Proposed profile changes"|ops_label:lang }}</h2>
+  {% for change in changes %}
+    <details>
+      <summary>{{ change.doctor }}</summary>
+      {% if change.photo %}<a href="/dashboard/photo-review/{{ change.pk }}/">{{ "Review proposed portrait"|ops_label:lang }}</a>{% endif %}
+      <dl>{% for key, value in change.changes.items %}<dt>{{ key|capfirst|ops_label:lang }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+      <form method="post" class="admin-actions">{% csrf_token %}
+        <button class="btn btn-primary btn-sm" formaction="{% url 'admin-doctor-moderate' change.pk 'accept-change' %}">{{ "Accept"|ops_label:lang }}</button>
+        <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' change.pk 'decline-change' %}">{{ "Decline"|ops_label:lang }}</button>
+      </form>
+    </details>
+  {% endfor %}
+</section>
+{% endif %}
+{% if claims %}
+<section class="panel">
+  <h2>{{ "Ownership claims"|ops_label:lang }}</h2>
+  {% for claim in claims %}
+    <p><strong>{{ claim.doctor }}</strong> · {{ claim.applicant.email }} · {{ claim.registration_number }}</p>
+    <p>{{ claim.evidence }}</p>
+    <form method="post" class="admin-actions">{% csrf_token %}
+      <button class="btn btn-primary btn-sm" formaction="/dashboard/claims/{{ claim.pk }}/approve/">{{ "Approve"|ops_label:lang }}</button>
+      <button class="btn btn-outline btn-sm" formaction="/dashboard/claims/{{ claim.pk }}/reject/">{{ "Reject"|ops_label:lang }}</button>
+    </form>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

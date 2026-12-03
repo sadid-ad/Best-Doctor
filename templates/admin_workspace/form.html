@@ -1,0 +1,11 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
+<a href="{% url 'admin-doctor-detail' doctor.pk %}">{{ "Back to profile"|ops_label:lang }}</a>
+<h1>{{ heading|ops_label:lang }} · {{ doctor }}</h1>
+<form method="post" class="panel admin-form">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary">{{ button|ops_label:lang }}</button>
+</form>
+{% endblock %}

@@ -174,6 +174,7 @@ class Doctor(Named):
 
         return bool(self.pk and WooDoctorOrder.objects.filter(
             request__doctor_id=self.pk, request__subscription__isnull=True,
+            request__status="pending", requires_profile_review=True,
         ).exclude(status="settled").exists())
 
     def clean(self):

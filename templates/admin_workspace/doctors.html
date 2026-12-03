@@ -1,0 +1,43 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
+<div class="admin-heading">
+  <h1>{{ "Doctor management"|ops_label:lang }}</h1>
+  {% if perms.directory.add_doctor %}<a class="btn btn-primary" href="{% url 'admin-add-doctor' %}">{{ "Add doctor"|ops_label:lang }}</a>{% endif %}
+</div>
+<form method="get" class="panel admin-filters">
+  <label>{{ "Search"|ops_label:lang }}<input type="search" name="q" value="{{ query }}" placeholder="{{ 'Name, email, phone or registration number'|ops_label:lang }}"></label>
+  <label>{{ "Status"|ops_label:lang }}
+    <select name="status"><option value="">{{ "All statuses"|ops_label:lang }}</option>{% for status in statuses %}<option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status|ops_label:lang }}</option>{% endfor %}</select>
+  </label>
+  <label>{{ "Subscription plan"|ops_label:lang }}
+    <select name="plan"><option value="">{{ "All plans"|ops_label:lang }}</option>{% for plan in plans %}<option value="{{ plan.code }}" {% if selected_plan == plan.code %}selected{% endif %}>{{ plan.label|ops_label:lang }}</option>{% endfor %}</select>
+  </label>
+  <button class="btn btn-primary">{{ "Search"|ops_label:lang }}</button>
+  <a href="{% url 'admin-doctors' %}">{{ "Reset"|ops_label:lang }}</a>
+</form>
+<div class="panel admin-table">
+  <table>
+    <thead><tr>
+      <th scope="col">{{ "Doctor"|ops_label:lang }}</th><th scope="col">{{ "Contact"|ops_label:lang }}</th>
+      <th scope="col">{{ "Registration number"|ops_label:lang }}</th><th scope="col">{{ "Subscription plan"|ops_label:lang }}</th>
+      <th scope="col">{{ "Status"|ops_label:lang }}</th>
+    </tr></thead>
+    <tbody>{% for row in page %}
+      <tr>
+        <td>
+          {% if row.profile_id %}<a href="{% url 'admin-doctor-detail' row.profile_id %}">
+          {% elif perms.accounts.view_user %}<a href="{% url 'admin-doctor-account' row.account_id %}">{% endif %}
+          {% if lang == "bn" and row.bangla_name %}{{ row.bangla_name }}{% else %}{{ row.display_name }}{% endif %}
+          {% if row.profile_id or perms.accounts.view_user %}</a>{% endif %}
+        </td>
+        <td>{{ row.email_value|default:"—" }}<br>{{ row.phone_value|default:"" }}</td>
+        <td>{{ row.registration|default:"—" }}</td>
+        <td>{{ row.plan_code|default:"—"|ops_label:lang }}</td>
+        <td><span class="pill">{{ row.approval|ops_label:lang }}</span></td>
+      </tr>
+    {% empty %}<tr><td colspan="5">{{ "No doctors found."|ops_label:lang }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% include "admin_workspace/pagination.html" %}
+{% endblock %}
