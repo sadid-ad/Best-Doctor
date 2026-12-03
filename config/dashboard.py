@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from directory.moderation import finish_review
@@ -12,7 +13,8 @@ from django.http import FileResponse, Http404
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 from accounts.models import User
-from accounts.onboarding import needs_onboarding
+from accounts.onboarding import needs_onboarding, onboarding_route
+from accounts.rbac import is_admin
 from billing.models import PlanRequest
 from billing.models import PatientPayment, PatientSubscription, Subscription
 from care.models import Appointment, Favorite, Notification, Review
@@ -25,7 +27,7 @@ from care.views import alert
 def dashboard(request):
     user = request.user
     if needs_onboarding(user):
-        return redirect("doctor-onboarding")
+        return redirect(onboarding_route(user))
     doctor = Doctor.objects.filter(owner=user).first()
     from billing.patients import features
     from care.services import visible_appointments
@@ -100,7 +102,7 @@ def dashboard(request):
             "Total Revenue (BDT)": f"৳{revenue}",
         }
         context["applications"] = Doctor.objects.filter(status="pending").select_related(
-            "specialty", "hospital", "owner"
+            "specialty", "hospital", "owner", "profile_completion"
         )
         context["managed_doctors"] = (
             Doctor.objects.exclude(status="pending")
@@ -125,16 +127,29 @@ def moderate(request, pk, action):
         doctor = get_object_or_404(
             Doctor.objects.select_for_update(), pk=pk, status="pending"
         )
+        if hasattr(doctor, "profile_completion") and not is_admin(request.user):
+            raise PermissionDenied
+        if action == "approve" and doctor.awaiting_woo_payment():
+            messages.error(request, "WooCommerce payment must be verified before approval.")
+            return redirect("dashboard")
         doctor.status = "approved" if action == "approve" else "rejected"
         if action == "approve":
             doctor.verified = True
         doctor.save(update_fields=["status", "verified"])
-        finish_review(doctor)
+        finish_review(doctor, request.user)
     elif action in ("suspend", "reactivate"):
         doctor = get_object_or_404(Doctor.objects.select_for_update(), pk=pk)
+        if hasattr(doctor, "profile_completion") and not is_admin(request.user):
+            raise PermissionDenied
+        if action == "reactivate" and (
+            doctor.awaiting_woo_payment()
+            or (doctor.status != "suspended" and hasattr(doctor, "profile_completion"))
+        ):
+            messages.error(request, "Review the submitted profile before publishing it.")
+            return redirect("dashboard")
         doctor.status = "suspended" if action == "suspend" else "approved"
         doctor.save(update_fields=["status"])
-        finish_review(doctor)
+        finish_review(doctor, request.user)
     elif action in ("accept-change", "decline-change"):
         change = get_object_or_404(ProfileChange.objects.select_for_update(), pk=pk)
         if action == "accept-change":

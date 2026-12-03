@@ -8,6 +8,7 @@ __pycache__/
 *.log
 staticfiles/
 media/
+private/
 
 # Virtual Environment
 .venv/

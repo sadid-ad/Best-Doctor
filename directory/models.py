@@ -169,6 +169,18 @@ class Doctor(Named):
     def get_absolute_url(self):
         return reverse("doctor", args=[self.slug])
 
+    def awaiting_woo_payment(self):
+        from billing.models import WooDoctorOrder
+
+        return bool(self.pk and WooDoctorOrder.objects.filter(
+            request__doctor_id=self.pk, request__subscription__isnull=True,
+        ).exclude(status="settled").exists())
+
+    def clean(self):
+        super().clean()
+        if self.status in ("pending", "approved") and self.awaiting_woo_payment():
+            raise ValidationError({"status": "The WooCommerce payment must be verified before review."})
+
 
 class Chamber(models.Model):
     doctor = models.ForeignKey(
@@ -302,3 +314,16 @@ class DoctorLeave(models.Model):
     date = models.DateField()
     class Meta:
         constraints = [models.UniqueConstraint(fields=["doctor","date"],name="one_doctor_leave_date")]
+
+
+class DoctorProfileCompletion(models.Model):
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    doctor = models.OneToOneField(
+        Doctor, null=True, blank=True, on_delete=models.CASCADE, related_name="profile_completion"
+    )
+    details = models.JSONField(default=dict, blank=True)
+    bmdc_number = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    portrait = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)
+    certificate = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)
+    registration_certificate = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)
+    supporting_documents = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)

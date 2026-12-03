@@ -4,9 +4,12 @@ from django.contrib.auth.decorators import user_passes_test
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from accounts.rbac import is_admin
+from directory.moderation import finish_review
 
 # Explicit field lists keep passwords, private files and gateway settlement out of generic forms.
 RESOURCES = {
@@ -108,6 +111,7 @@ def allowed(user, model, action):
 
 
 @user_passes_test(lambda u: u.is_active and u.is_staff)
+@transaction.atomic
 def operations(request, resource=None, pk=None, new=False):
     if resource is None:
         keys = [
@@ -139,7 +143,9 @@ def operations(request, resource=None, pk=None, new=False):
         )
     if new and not can_add:
         raise PermissionDenied
-    obj = None if new else get_object_or_404(model, pk=pk)
+    rows = model.objects.select_for_update() if resource == "doctors" and request.method == "POST" else model.objects
+    obj = None if new else get_object_or_404(rows, pk=pk)
+    old_doctor_status = obj.status if resource == "doctors" else None
     can_edit = fields and (can_add if new else allowed(request.user, model, "change"))
     if resource == "accounts" and obj.role == "patient" and request.user.has_perm("accounts.manage_patient_accounts"):
         can_edit = True
@@ -204,7 +210,15 @@ def operations(request, resource=None, pk=None, new=False):
         request.POST or None, request.FILES or None, instance=obj
     )
     if form.is_valid():
+        if (resource == "doctors" and hasattr(obj, "profile_completion")
+                and {"status", "verified", "active"}.intersection(form.changed_data)
+                and not is_admin(request.user)):
+            raise PermissionDenied
         obj = form.save()
+        if resource == "doctors" and hasattr(obj, "profile_completion") and (
+            obj.status != old_doctor_status and obj.status in ("approved", "rejected")
+        ):
+            finish_review(obj, request.user)
         LogEntry.objects.create(
             user=request.user,
             content_type=ContentType.objects.get_for_model(model),

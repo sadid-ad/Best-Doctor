@@ -41,7 +41,7 @@ class Payment(models.Model):
     currency = models.CharField(max_length=3, default="BDT")
     status = models.CharField(
         max_length=20,
-        choices=[(x, x) for x in ("pending", "settled", "failed")],
+        choices=[(x, x) for x in ("pending", "settled", "failed", "refunded")],
         default="pending",
     )
 
@@ -74,6 +74,16 @@ class PlanRequest(models.Model):
                 name="one_pending_plan_request",
             )
         ]
+
+
+class WooDoctorOrder(models.Model):
+    request = models.OneToOneField(PlanRequest, on_delete=models.PROTECT, related_name="woo_order")
+    order_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True)
+    payment_url = models.URLField(max_length=2048, blank=True)
+    status = models.CharField(max_length=12, default="pending")
+    transaction_id = models.CharField(max_length=120, null=True, blank=True, unique=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, default="USD")
 
 
 class PatientPlan(models.Model):

@@ -53,4 +53,10 @@ Visit /diseases/ for bilingual symptom and specialist search, /plans/ for patien
 
 After reviewing the merchant statement, staff open Operations → Patient payments, enter the verified BDT amount and confirm the decision. A receipt, reference or client-side status cannot grant access. A renewal follows the last unexpired settled term. Mark a refund only after the provider has refunded the patient. Each decision is recorded. Disabling a plan stops new orders and existing paid terms continue to expiry.
 
+### Doctor profile checkout
+
+Apply the Django migrations and set the `WOO_*` variables in `.env.example`. Use a WooCommerce REST API key with read and write access, and create virtual products for Standard and Pro. Their checkout totals must match the Django USD quotes. Set `WOO_DOCTOR_PAYMENT_METHODS` to the IDs of online gateways that report a settled transaction ID and payment date. In WooCommerce, create an active **Order updated** webhook pointing to `/payments/woocommerce/webhook/` on the public Django HTTPS origin and use the same webhook secret.
+
+Use a persistent, non-public `PRIVATE_UPLOAD_ROOT` for profile drafts and certificates. Admin can open the submitted profile and its attachments from the review queue. The paid profile enters that queue after payment confirmation. The subscription starts after Admin approval.
+
 Configure CANCELLATION_HOURS for the patient cancellation deadline and schedule `python manage.py notify_patients` hourly in the deployment scheduler. Email uses the existing SMTP settings. /api/docs/ shows the versioned API and /api/v1/auth/token/ accepts credentials over HTTPS. The local repository has no live card checkout or merchant secrets.

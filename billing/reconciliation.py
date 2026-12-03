@@ -5,7 +5,7 @@ from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 from directory.models import Doctor
-from .models import Payment, PlanRequest, Subscription
+from .models import Payment, PlanRequest, Subscription, WooDoctorOrder
 
 
 def add_months(value, months):
@@ -16,7 +16,9 @@ def add_months(value, months):
 
 
 @transaction.atomic
-def reconcile(request_id, actor, data):
+def reconcile(request_id, actor, data, *, verified_woo=False):
+    doctor_id = PlanRequest.objects.values_list("doctor_id", flat=True).get(pk=request_id)
+    doctor = Doctor.objects.select_for_update().get(pk=doctor_id)
     request = (
         PlanRequest.objects.select_for_update()
         .select_related("plan")
@@ -24,7 +26,14 @@ def reconcile(request_id, actor, data):
     )
     if request.status != "pending":
         raise ValidationError("This request already has a decision.")
-    doctor = Doctor.objects.select_for_update().get(pk=request.doctor_id)
+    order = WooDoctorOrder.objects.filter(request=request).first()
+    if order:
+        if not verified_woo or order.status != "settled" or order.amount != request.quoted_usd:
+            raise ValidationError("This request requires verified WooCommerce payment and profile approval.")
+        data = {
+            "decision": "process", "verified": True,
+            "reference": order.transaction_id, "amount": order.amount,
+        }
     if data["decision"] == "decline":
         request.status = "declined"
     else:

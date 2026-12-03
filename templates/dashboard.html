@@ -101,6 +101,9 @@
             </div>
           </div>
           {% if perms.directory.change_doctor %}
+          {% if d.profile_completion %}
+            <a href="{% url 'doctor-profile-review' d.pk %}">{% if lang == "bn" %}জমা দেওয়া প্রোফাইল দেখুন{% else %}Review submitted profile{% endif %}</a>
+          {% endif %}
           <form method="post" style="display:flex;gap:.4rem">{% csrf_token %}
             <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/approve/">Accept / Approve</button>
             <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/reject/">Reject</button>

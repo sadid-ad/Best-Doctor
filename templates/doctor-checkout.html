@@ -8,7 +8,30 @@
       {% if record.months == 1 %}{% if lang == "bn" %}/ মাস{% else %}/ Month{% endif %}
       {% else %}{% if lang == "bn" %} / {{ record.months }} মাস{% else %} / {{ record.months }} months{% endif %}{% endif %}
     </p>
-    {% if record.status == "pending" %}
+    {% if woo_order.status == "refunded" %}
+      <p>{% if lang == "bn" %}এই অর্ডারের অর্থ ফেরত দেওয়ার তথ্য পাওয়া গেছে। সহায়তার জন্য যোগাযোগ করুন।{% else %}A refund was recorded for this order. Contact us for assistance.{% endif %}</p>
+      <a href="{% url 'contact' %}">{{ ui.contact }}</a>
+    {% elif woo_order and record.status == "pending" %}
+      {% if checkout_error %}
+        <p role="alert">{% if lang == "bn" %}এই মুহূর্তে পেমেন্ট পাতা খোলা যাচ্ছে না। আবার চেষ্টা করুন।{% else %}Checkout is currently unavailable. Please try again.{% endif %}</p>
+      {% endif %}
+      {% if woo_order.status == "settled" %}
+        <p>{% if lang == "bn" %}পেমেন্ট নিশ্চিত হয়েছে। আপনার প্রোফাইল পর্যালোচনার অপেক্ষায় রয়েছে।{% else %}Payment confirmed. Your profile is awaiting Admin review.{% endif %}</p>
+      {% elif woo_order.status == "on-hold" %}
+        <p>{% if lang == "bn" %}পেমেন্ট নিশ্চিত হওয়ার অপেক্ষায় রয়েছে।{% else %}Payment is awaiting confirmation.{% endif %}</p>
+      {% elif woo_order.status == "cancelled" %}
+        <p>{% if lang == "bn" %}অর্ডার বাতিল হয়েছে। সহায়তার জন্য যোগাযোগ করুন।{% else %}The order was cancelled. Contact us for help restarting it.{% endif %}</p>
+        <a href="{% url 'contact' %}">{{ ui.contact }}</a>
+      {% else %}
+        {% if woo_order.status == "failed" %}
+          <p role="status">{% if lang == "bn" %}পেমেন্ট সম্পন্ন হয়নি। একই অর্ডারে আবার চেষ্টা করুন।{% else %}Payment failed. Retry the same order to continue.{% endif %}</p>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <button class="btn btn-primary" type="submit">{% if lang == "bn" %}পেমেন্ট পাতায় যান{% else %}Continue to WooCommerce{% endif %}</button>
+        </form>
+      {% endif %}
+    {% elif record.status == "pending" %}
       {% if checkout_url %}
         <a class="btn btn-primary" href="{{ checkout_url }}">{% if lang == "bn" %}পেমেন্ট করুন{% else %}Continue to payment{% endif %}</a>
       {% else %}

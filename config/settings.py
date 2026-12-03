@@ -126,6 +126,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+PRIVATE_UPLOAD_ROOT = os.getenv("PRIVATE_UPLOAD_ROOT") or BASE_DIR / "private"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/dashboard/"
@@ -192,3 +193,14 @@ DOCTOR_PAYMENT_URLS = {
     code: os.getenv(f"DOCTOR_{code.upper()}_PAYMENT_URL", "").strip()
     for code in ("standard", "pro")
 }
+WOO_STORE_URL = os.getenv("WOO_STORE_URL", "").strip()
+WOO_KEY = os.getenv("WOO_CONSUMER_KEY", "").strip()
+WOO_SECRET = os.getenv("WOO_CONSUMER_SECRET", "").strip()
+WOO_WEBHOOK_SECRET = os.getenv("WOO_WEBHOOK_SECRET", "").strip()
+WOO_DOCTOR_PRODUCTS = {
+    code: os.getenv(f"WOO_DOCTOR_{code.upper()}_PRODUCT_ID", "").strip()
+    for code in ("standard", "pro")
+}
+WOO_PAYMENT_METHODS = set(filter(None, (
+    value.strip() for value in os.getenv("WOO_DOCTOR_PAYMENT_METHODS", "").split(",")
+)))

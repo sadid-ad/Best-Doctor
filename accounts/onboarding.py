@@ -3,14 +3,14 @@ from uuid import uuid4
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils.translation import override
 
 from billing.models import Plan
 from care.channels import SMSClient
-from directory.models import Doctor
+from directory.models import Doctor, DoctorProfileCompletion
 from publishing.i18n import get_lang
 from .models import User
 from .verification import normalize_phone
@@ -47,6 +47,12 @@ def listing_plans():
         Q(code="basic", monthly_usd=0)
         | Q(code__in=("standard", "pro"), monthly_usd__gt=0)
     ).order_by("code")
+
+
+def onboarding_route(user):
+    if user.onboarding_plan_id and DoctorProfileCompletion.objects.filter(owner=user).exists():
+        return "doctor-profile-completion"
+    return "doctor-onboarding"
 
 
 class DoctorJoinForm(forms.Form):
@@ -146,6 +152,7 @@ def join_doctor(request):
         return render(request, "registration/doctor_join.html", {"form": form})
 
 
+@transaction.atomic
 def doctor_onboarding(request):
     if not request.user.is_authenticated:
         if "doctor_activation_sent" not in request.session:
@@ -165,9 +172,12 @@ def doctor_onboarding(request):
         code = request.POST.get("plan", "")
         plan = plans.filter(code=code, monthly_usd__isnull=False).first()
         if plan:
-            request.user.onboarding_plan = plan
-            request.user.save(update_fields=["onboarding_plan"])
-            return redirect("apply")
+            owner = User.objects.select_for_update().get(pk=request.user.pk)
+            if not needs_onboarding(owner):
+                return redirect("dashboard")
+            owner.onboarding_plan = plan
+            owner.save(update_fields=["onboarding_plan"])
+            return redirect("doctor-profile-completion")
         invalid_plan = True
     cards = []
     if not phone_required:

@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from accounts.rbac import is_admin
 from . import models
 from .moderation import finish_review
 
@@ -13,6 +14,12 @@ class DoctorAdmin(admin.ModelAdmin):
     exclude = ["document"]
     readonly_fields = ["verification_file", "views", "created"]
 
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        if obj and hasattr(obj, "profile_completion") and not is_admin(request.user):
+            return (*fields, "status", "active", "verified")
+        return fields
+
     def save_model(self, request, obj, form, change):
         previous = (
             models.Doctor.objects.select_for_update()
@@ -21,10 +28,12 @@ class DoctorAdmin(admin.ModelAdmin):
             .first()
         )
         super().save_model(request, obj, form, change)
-        if previous == "pending" and obj.status in ("approved", "rejected"):
-            finish_review(obj)
+        if previous != obj.status and obj.status in ("approved", "rejected"):
+            finish_review(obj, request.user)
 
     def verification_file(self, obj):
+        if obj and hasattr(obj, "profile_completion"):
+            return format_html('<a href="{}">Review submitted profile</a>', reverse("doctor-profile-review", args=[obj.pk]))
         if obj and obj.document:
             return format_html(
                 '<a href="{}">Download verification document</a>',

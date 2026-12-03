@@ -13,9 +13,7 @@ from publishing.models import Article
 from care.forms import BookingForm
 from care.models import Appointment
 from accounts.views import Signup, _attach_dev_activation_hint, send_activation
-from accounts.onboarding import listing_plans, needs_onboarding
-from billing.models import PlanRequest
-from care.channels import SMSClient
+from accounts.onboarding import needs_onboarding
 from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
 from .models import (
@@ -127,25 +125,14 @@ def apply(request):
     owner = request.user if request.user.is_authenticated else None
     if owner and Doctor.objects.filter(owner=owner).exists():
         return redirect("dashboard")
-    onboarding = needs_onboarding(request.user)
+    if needs_onboarding(request.user):
+        return redirect("doctor-profile-completion")
     data = request.POST if request.method == "POST" else None
     selected_plan = request.session.get("listing_plan", "basic")
-    if onboarding:
-        plan = listing_plans().filter(pk=owner.onboarding_plan_id, monthly_usd__isnull=False).first()
-        if (SMSClient().is_configured() and not owner.phone_verified) or not plan:
-            return redirect("doctor-onboarding")
-        selected_plan = plan.code
-        if data is not None:
-            data = data.copy()
-            data["requested_plan"] = selected_plan
     form = ApplicationForm(
         data,
         request.FILES or None,
-        initial={
-            "requested_plan": selected_plan,
-            **({"name": owner.get_full_name(), "phone": owner.phone,
-                "review_name": owner.get_full_name(), "review_email": owner.email} if onboarding else {}),
-        },
+        initial={"requested_plan": selected_plan},
     )
     wants_account = not owner and request.POST.get("create_account") == "on"
     signup = Signup(
@@ -161,10 +148,6 @@ def apply(request):
                     owner.role = "doctor"
                     owner.save(update_fields=["role"])
                 doctor = form.submit(owner)
-                if onboarding and plan.code != "basic":
-                    PlanRequest.objects.create(
-                        doctor=doctor, plan=plan, months=1, quoted_usd=plan.monthly_usd
-                    )
         except IntegrityError:
             form.add_error(
                 None,
@@ -172,9 +155,6 @@ def apply(request):
             )
         else:
             request.session.pop("listing_plan", None)
-            if onboarding:
-                if plan.code != "basic":
-                    return redirect("doctor-checkout")
             if wants_account:
                 sent, err = send_activation(owner, request=request)
                 if sent and "console" in settings.EMAIL_BACKEND:
@@ -193,8 +173,6 @@ def apply(request):
                 fail_silently=True,
             )
             messages.success(request, "Your profile has been submitted for review.")
-            if onboarding:
-                return redirect("dashboard")
             return redirect("doctor-login" if wants_account else "home")
     return render(
         request,

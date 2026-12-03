@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ title }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'doctor-profile.css' %}">{% endblock %}
+{% block body %}
+<section class="wrap section profile-completion">
+  <h1>{{ title }}</h1>
+  {% if not admin_review %}
+    <p id="profile-progress">{% if lang == "bn" %}ধাপ {{ step_number }} / {{ step_count }}{% else %}Step {{ step_number }} of {{ step_count }}{% endif %}</p>
+    <progress value="{{ step_number }}" max="{{ step_count }}" aria-labelledby="profile-progress"></progress>
+    <nav aria-label="{% if lang == 'bn' %}প্রোফাইলের ধাপ{% else %}Profile steps{% endif %}">
+      <ol>
+        {% for key, label in navigation %}
+          <li><a href="{% url 'doctor-profile-step' key %}" {% if step == key %}aria-current="step"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+      </ol>
+    </nav>
+  {% endif %}
+  {% if sections %}
+    {% for key, section_title, rows in sections %}
+      <section class="panel profile-section">
+        <h2>{{ section_title }}</h2>
+        {% if rows %}
+          <dl>
+            {% for label, value, upload in rows %}
+              <dt>{{ label }}</dt>
+              <dd>{% if upload and draft %}<a href="{% url 'doctor-profile-upload' draft.pk upload %}">{{ value }}</a>{% else %}{{ value|linebreaksbr }}{% endif %}</dd>
+            {% endfor %}
+          </dl>
+        {% else %}
+          <p>{% if lang == "bn" %}এই অংশটি অসম্পূর্ণ।{% else %}This section is incomplete.{% endif %}</p>
+        {% endif %}
+        {% if not admin_review %}<a href="{% url 'doctor-profile-step' key %}">{% if lang == "bn" %}সম্পাদনা করুন{% else %}Edit section{% endif %}</a>{% endif %}
+      </section>
+    {% endfor %}
+  {% endif %}
+  {% if not admin_review and not incomplete %}
+    <form method="post" enctype="multipart/form-data" class="panel">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-group">
+          {{ field.label_tag }}
+          {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}
+          {{ field }}
+          {% if field.name in uploads %}<p>{% if lang == "bn" %}একটি ফাইল সংরক্ষিত আছে। বদলাতে নতুন ফাইল দিন।{% else %}A file is saved. Upload a new file to replace it.{% endif %}</p>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      {% if step == "review" %}
+        <button class="btn btn-primary" type="submit">{% if lang == "bn" %}প্রোফাইল জমা দিন{% else %}Submit profile{% endif %}</button>
+      {% else %}
+        <div class="profile-actions">
+          <button class="btn btn-primary" name="action" value="next" type="submit">{% if lang == "bn" %}সংরক্ষণ করে এগিয়ে যান{% else %}Save and continue{% endif %}</button>
+          <button class="btn btn-outline" name="action" value="save" type="submit" formnovalidate>{% if lang == "bn" %}পরে চালিয়ে যেতে সংরক্ষণ করুন{% else %}Save for later{% endif %}</button>
+        </div>
+      {% endif %}
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+.profile-completion { max-width: 56rem; }
+.profile-completion progress { width: 100%; accent-color: var(--teal); }
+.profile-completion nav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin: .8rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.profile-completion [aria-current="step"] { font-weight: 700; text-decoration: underline; }
+.profile-section { margin-bottom: 1rem; }
+.profile-section dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem 1rem; }
+.profile-section dd { margin: 0; overflow-wrap: anywhere; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+@media (max-width: 550px) {
+  .profile-section dl { display: block; }
+  .profile-section dd { margin-bottom: .7rem; }
+}

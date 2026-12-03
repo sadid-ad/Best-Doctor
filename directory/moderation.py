@@ -1,17 +1,30 @@
 from django.core.mail import send_mail
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
 from billing.models import Plan, PlanRequest, Subscription
-from billing.reconciliation import add_months
+from billing.reconciliation import add_months, reconcile
 from care.views import alert
 
 
 @transaction.atomic
-def finish_review(doctor):
+def finish_review(doctor, actor=None):
     doctor = type(doctor).objects.select_for_update().get(pk=doctor.pk)
     if doctor.status == "approved":
+        if doctor.awaiting_woo_payment():
+            raise ValidationError("The WooCommerce payment must be verified before approval.")
+        paid_request = PlanRequest.objects.filter(
+            doctor=doctor, status="pending", woo_order__status="settled",
+        ).first()
+        if paid_request:
+            reconcile(paid_request.pk, actor, {}, verified_woo=True)
+        profile = getattr(doctor, "profile_completion", None)
+        if profile and profile.portrait and not doctor.photo:
+            with profile.portrait.open("rb") as portrait:
+                doctor.photo.save(profile.portrait.name.rsplit("/", 1)[-1], portrait, save=False)
+            doctor.save(update_fields=["photo"])
         if doctor.owner_id:
             User.objects.filter(pk=doctor.owner_id).update(
                 is_active=True,

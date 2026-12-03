@@ -11,7 +11,8 @@ from accounts.onboarding import doctor_onboarding, join_doctor
 from care import views as care
 from directory import views as directory
 from directory.chambers import chambers, leave
-from directory.private import document
+from directory.private import document, profile_upload
+from directory.profile_completion import complete_profile, review_profile
 from directory.models import Doctor, Specialty, Hospital
 from publishing import views as publishing
 from publishing.models import Article
@@ -19,6 +20,7 @@ from . import dashboard
 from .api import router
 from .operations import operations
 from billing.views import doctor_checkout, review_request
+from billing.woocommerce import order_webhook
 from care.availability import slots
 from directory.claims import claim, decide
 from billing.catalog import cart, catalog, checkout
@@ -132,7 +134,12 @@ urlpatterns = [
     path("accounts/register/doctor/", accounts.doctor_signup, name="doctor-signup"),
     path("accounts/join/doctor/", join_doctor, name="doctor-join"),
     path("dashboard/onboarding/", doctor_onboarding, name="doctor-onboarding"),
+    path("dashboard/complete-profile/", complete_profile, name="doctor-profile-completion"),
+    path("dashboard/complete-profile/<slug:step>/", complete_profile, name="doctor-profile-step"),
+    path("dashboard/profile-review/<int:pk>/", review_profile, name="doctor-profile-review"),
+    path("dashboard/profile-upload/<int:pk>/<slug:field>/", profile_upload, name="doctor-profile-upload"),
     path("dashboard/doctor-checkout/", doctor_checkout, name="doctor-checkout"),
+    path("payments/woocommerce/webhook/", order_webhook, name="woocommerce-webhook"),
     path("accounts/password-reset/", auth_views.PasswordResetView.as_view(), name="password-reset"),
     path("accounts/profile/", accounts.profile),
     path("accounts/phone/verify/", accounts.phone_verify, name="phone-verify"),

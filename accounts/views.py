@@ -20,7 +20,7 @@ from django.utils.html import format_html
 
 from directory.models import Doctor, Specialty
 from .models import User
-from .onboarding import needs_onboarding
+from .onboarding import needs_onboarding, onboarding_route
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +60,8 @@ class EmailOrUsernameAuthenticationForm(AuthenticationForm):
             ):
                 doc_profile = Doctor.objects.filter(owner=candidate).first()
                 onboarding_ready = doc_profile is None and candidate.is_active and candidate.email_verified
+                if doc_profile and doc_profile.status in ("inactive", "pending"):
+                    onboarding_ready = candidate.email_verified and hasattr(doc_profile, "profile_completion")
                 if not onboarding_ready and (doc_profile is None or doc_profile.status != "approved"):
                     status_label = doc_profile.status if doc_profile else "pending"
                     if status_label == "pending":
@@ -100,7 +102,12 @@ class RoleLoginView(LoginView):
     def get_success_url(self):
         user = self.request.user
         if needs_onboarding(user):
-            return reverse("doctor-onboarding")
+            return reverse(onboarding_route(user))
+        if user.role == "doctor" and Doctor.objects.filter(
+            owner=user, status="inactive", profile_completion__isnull=False,
+            planrequest__woo_order__isnull=False,
+        ).exists():
+            return reverse("doctor-checkout")
         redirect_to = self.get_redirect_url()
         if redirect_to:
             restricted = redirect_to.startswith("/admin") or redirect_to.startswith(

@@ -6,7 +6,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from directory.models import Doctor
 from .forms import PlanRequestForm
-from .models import PlanRequest, Subscription
+from .models import PlanRequest, Subscription, WooDoctorOrder
+from .woocommerce import checkout_url as woo_checkout_url, WooCommerceError
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -47,6 +48,17 @@ def doctor_checkout(request):
     record = requests.order_by("-pk").first()
     if record is None:
         raise Http404
+    order = WooDoctorOrder.objects.filter(request=record).first()
+    if order:
+        checkout_error = False
+        if request.method == "POST" and record.status == "pending" and order.status in ("pending", "failed"):
+            try:
+                return redirect(woo_checkout_url(order, record.doctor))
+            except WooCommerceError:
+                checkout_error = True
+        return render(request, "doctor-checkout.html", {
+            "record": record, "woo_order": order, "checkout_error": checkout_error,
+        })
     form = forms.Form(request.POST if request.method == "POST" else None)
     form.fields["reference"] = forms.CharField(max_length=120)
     if record.status == "pending" and form.is_valid():

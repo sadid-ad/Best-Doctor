@@ -16,6 +16,16 @@ phone_validator = RegexValidator(
 )
 
 
+def save_primary_chamber(doctor, *, name, address, phone, fee, days, opens, closes):
+    chamber = Chamber.objects.create(
+        doctor=doctor, hospital=doctor.hospital, location=doctor.location,
+        name=name, address=address, phone=phone, fee=fee,
+    )
+    Schedule.objects.bulk_create(
+        [Schedule(chamber=chamber, weekday=day, opens=opens, closes=closes) for day in days]
+    )
+
+
 class ApplicationForm(forms.ModelForm):
     name = forms.CharField(label="Doctor name (English)")
     name_bn = forms.CharField(label="Doctor name (বাংলা)")
@@ -151,24 +161,9 @@ class ApplicationForm(forms.ModelForm):
         ]
         doctor.slug = "-".join(filter(None, parts))[:190] + "-" + uuid4().hex[:8]
         doctor.save()
-        chamber = Chamber.objects.create(
-            doctor=doctor,
-            hospital=doctor.hospital,
-            location=doctor.location,
-            name=data["chamber_name"],
-            address=data["address"],
-            phone=data["chamber_phone"],
-            fee=data["chamber_fee"],
-        )
-        Schedule.objects.bulk_create(
-            [
-                Schedule(
-                    chamber=chamber,
-                    weekday=d,
-                    opens=data["opens"],
-                    closes=data["closes"],
-                )
-                for d in data["days"]
-            ]
+        save_primary_chamber(
+            doctor, name=data["chamber_name"], address=data["address"],
+            phone=data["chamber_phone"], fee=data["chamber_fee"], days=data["days"],
+            opens=data["opens"], closes=data["closes"],
         )
         return doctor
