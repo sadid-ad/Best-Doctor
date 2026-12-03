@@ -73,12 +73,46 @@ def request_order(order_id=None, payload=None):
     return data
 
 
-def matches_quote(record, payload):
+def order_total(payload):
     try:
         total = Decimal(payload.get("total", ""))
     except (InvalidOperation, TypeError):
-        return False
-    return payload.get("currency") == "USD" and total == record.quoted_usd and total > 0
+        return None
+    return total if total.is_finite() and total > 0 else None
+
+
+def matches_amount(payload, amount, currency):
+    return amount is not None and payload.get("currency") == currency and order_total(payload) == amount
+
+
+def matches_quote(record, payload):
+    return matches_amount(payload, record.quoted_usd, "USD")
+
+
+def payable_order(remote, amount, currency):
+    link = remote.get("payment_url") or ""
+    order_id = remote.get("id")
+    origin = store_origin(link)
+    if (type(order_id) is not int or order_id <= 0 or not matches_amount(remote, amount, currency)
+            or remote.get("status") != "pending" or not origin or len(link) > 2048
+            or origin != store_origin(settings.WOO_STORE_URL)):
+        raise WooCommerceError("WooCommerce did not return a payable order at the quoted price.")
+    return order_id, link
+
+
+def verified_capture(remote):
+    method = remote.get("payment_method")
+    reference = remote.get("transaction_id")
+    paid_at = remote.get("date_paid_gmt")
+    try:
+        paid_at = parse_datetime(paid_at) if isinstance(paid_at, str) else None
+    except ValueError:
+        paid_at = None
+    if (remote.get("status") in ("processing", "completed") and paid_at
+            and isinstance(reference, str) and 0 < len(reference.strip()) <= 120
+            and isinstance(method, str) and method in settings.WOO_PAYMENT_METHODS):
+        return reference.strip(), method[:80], paid_at if paid_at.tzinfo else paid_at.replace(tzinfo=timezone.utc)
+    return None
 
 
 def checkout_url(order, doctor):
@@ -100,17 +134,9 @@ def checkout_url(order, doctor):
         "line_items": [{"product_id": int(product_id), "quantity": 1, "subtotal": amount, "total": amount}],
         "meta_data": [{"key": "best_doctors_request", "value": str(order.request_id)}],
     })
-    link = remote.get("payment_url") or ""
-    order_id = remote.get("id")
-    origin = store_origin(link)
-    if (type(order_id) is not int or order_id <= 0 or not matches_quote(order.request, remote)
-            or remote.get("status") != "pending" or not origin or len(link) > 2048
-            or origin != store_origin(settings.WOO_STORE_URL)):
-        raise WooCommerceError("WooCommerce did not return a payable order at the quoted price.")
-    order.order_id = order_id
-    order.payment_url = link
+    order.order_id, order.payment_url = payable_order(remote, order.request.quoted_usd, "USD")
     order.save(update_fields=["order_id", "payment_url"])
-    return link
+    return order.payment_url
 
 
 @transaction.atomic
@@ -138,21 +164,11 @@ def record_order(woo_id, remote):
         return
     if order.status in ("settled", "refunded") or record.status != "pending":
         return
-    reference = remote.get("transaction_id")
-    method = remote.get("payment_method")
-    paid_at = remote.get("date_paid_gmt")
-    try:
-        paid_at = parse_datetime(paid_at) if isinstance(paid_at, str) else None
-    except ValueError:
-        paid_at = None
-    if (status in ("processing", "completed") and paid_at
-            and isinstance(reference, str) and 0 < len(reference.strip()) <= 120
-            and isinstance(method, str) and method in settings.WOO_PAYMENT_METHODS):
+    capture = verified_capture(remote)
+    if capture:
         order.status = "settled"
-        order.transaction_id = reference.strip()
         order.amount = record.quoted_usd
-        order.payment_method = method[:80]
-        order.paid_at = paid_at if paid_at.tzinfo else paid_at.replace(tzinfo=timezone.utc)
+        order.transaction_id, order.payment_method, order.paid_at = capture
         order.save(update_fields=["status", "transaction_id", "amount", "payment_method", "paid_at"])
         if doctor.status == "inactive":
             doctor.status = "pending"
@@ -192,10 +208,17 @@ def order_webhook(request):
         return HttpResponse(status=400)
     if type(woo_id) is not int or woo_id <= 0:
         return HttpResponse(status=400)
-    if not WooDoctorOrder.objects.filter(order_id=woo_id).exists():
+    from care.models import AppointmentPayment
+    from care.payments import record_appointment_order
+
+    if WooDoctorOrder.objects.filter(order_id=woo_id).exists():
+        handler = record_order
+    elif AppointmentPayment.objects.filter(order_id=woo_id).exists():
+        handler = record_appointment_order
+    else:
         return HttpResponse(status=204)
     try:
-        record_order(woo_id, request_order(order_id=woo_id))
+        handler(woo_id, request_order(order_id=woo_id))
     except WooCommerceError:
         return HttpResponse(status=503)
     except IntegrityError:

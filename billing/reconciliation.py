@@ -43,7 +43,7 @@ def reconcile(request_id, actor, data, *, verified_woo=False):
         plan = request.plan
         if (
             plan.chamber_limit is not None
-            and doctor.chambers.count() > plan.chamber_limit
+            and doctor.chambers.filter(active=True).count() > plan.chamber_limit
         ):
             raise ValidationError(
                 "The doctor currently has more chambers than this plan allows."

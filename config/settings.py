@@ -197,6 +197,7 @@ WOO_STORE_URL = os.getenv("WOO_STORE_URL", "").strip()
 WOO_KEY = os.getenv("WOO_CONSUMER_KEY", "").strip()
 WOO_SECRET = os.getenv("WOO_CONSUMER_SECRET", "").strip()
 WOO_WEBHOOK_SECRET = os.getenv("WOO_WEBHOOK_SECRET", "").strip()
+WOO_APPOINTMENT_PRODUCT_ID = os.getenv("WOO_APPOINTMENT_PRODUCT_ID", "").strip()
 WOO_DOCTOR_PRODUCTS = {
     code: os.getenv(f"WOO_DOCTOR_{code.upper()}_PRODUCT_ID", "").strip()
     for code in ("standard", "pro")

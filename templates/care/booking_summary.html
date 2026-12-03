@@ -1,0 +1,9 @@
+{% load appointment_copy directory_tags %}
+<dl class="info-list">
+  <dt>{{ "Doctor"|appointment_label:lang }}</dt><dd>{{ doctor|directory_name:lang }}</dd>
+  <dt>{{ "Chamber"|appointment_label:lang }}</dt><dd>{{ chamber.name }}{% if chamber.facility_name != chamber.name %} · {{ chamber.facility_name }}{% endif %}</dd>
+  <dt>{{ "Location"|appointment_label:lang }}</dt><dd>{{ chamber.address }}{% with location=chamber.effective_location %}{% if location %}, {{ location|directory_name:lang }}, {{ location.district|directory_name:lang }}{% endif %}{% endwith %}</dd>
+  <dt>{{ "Date"|appointment_label:lang }}</dt><dd>{{ start|date }}</dd>
+  <dt>{{ "Time"|appointment_label:lang }}</dt><dd>{{ start|time:"H:i" }} · {{ "Bangladesh local time"|appointment_label:lang }}</dd>
+  <dt>{{ "Consultation fee"|appointment_label:lang }}</dt><dd>৳{{ fee }}</dd>
+</dl>

@@ -23,6 +23,8 @@ from .operations import operations
 from billing.views import doctor_checkout, review_request
 from billing.woocommerce import order_webhook
 from care.availability import slots
+from care.booking import book
+from care.payments import checkout as appointment_checkout
 from directory.claims import claim, decide
 from billing.catalog import cart, catalog, checkout
 from django.views.generic import RedirectView
@@ -122,12 +124,13 @@ urlpatterns = [
     path("doctors/", directory.home),
     path("doctor-registration/", directory.apply, name="apply"),
     path("doctor/<str:slug>/", directory.detail, name="doctor"),
-    path("doctor/<str:slug>/book/", care.book),
+    path("doctor/<str:slug>/book/", book, name="book-appointment"),
     path("doctor/<str:slug>/review/", care.review),
     path("doctor/<str:slug>/favorite/", care.favorite),
     path("reviews/<int:pk>/report/", care.report),
-    path("appointments/<int:pk>/<str:state>/", care.transition),
+    path("appointments/<int:pk>/payment/", appointment_checkout, name="appointment-checkout"),
     path("appointments/<int:pk>/session/", care.consultation_session, name="consultation-session"),
+    path("appointments/<int:pk>/<str:state>/", care.transition),
     path("locations/options/", directory.locations),
     path("contact/", publishing.contact, name="contact"),
     path("newsletter/", publishing.newsletter),
@@ -161,9 +164,9 @@ urlpatterns = [
     path("dashboard/doctors/add/", dashboard.add_doctor, name="admin-add-doctor"),
     path("dashboard/doctors/<int:pk>/delete/", dashboard.delete_doctor, name="admin-delete-doctor"),
     path("dashboard/profile/", directory.edit),
-    path("dashboard/leave/", leave),
+    path("dashboard/leave/", leave, name="leave"),
     path("dashboard/chambers/", chambers, name="chambers"),
-    path("dashboard/chambers/<int:pk>/", chambers),
+    path("dashboard/chambers/<int:pk>/", chambers, name="edit-chamber"),
     path("dashboard/moderate/<int:pk>/<str:action>/", dashboard.moderate, name="admin-doctor-moderate"),
     path("dashboard/document/<int:pk>/", document, name="document"),
     path("api/v1/", include(router.urls)),

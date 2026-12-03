@@ -5,7 +5,7 @@
     {% if perms.directory.view_doctor %}<a href="{% url 'admin-doctors' %}">{{ "Doctor management"|ops_label:lang }}</a>{% endif %}
     {% if perms.accounts.view_user %}<a href="/operations/accounts/?role=patient">{{ "Patients"|ops_label:lang }}</a>{% endif %}
     {% if perms.care.view_appointment %}<a href="/operations/appointments/">{{ "Appointments"|ops_label:lang }}</a>{% endif %}
-    {% if perms.billing.view_payment or perms.billing.view_patientpayment %}<a href="{% url 'admin-payments' %}">{{ "Payments"|ops_label:lang }}</a>{% endif %}
+    {% if perms.billing.view_payment or perms.billing.view_patientpayment or perms.care.view_appointment %}<a href="{% url 'admin-payments' %}">{{ "Payments"|ops_label:lang }}</a>{% endif %}
     <a href="/operations/">{{ "Operations"|ops_label:lang }}</a>
     <a href="{% url 'admin-activity' %}">{{ "Admin activity"|ops_label:lang }}</a>
   </div>

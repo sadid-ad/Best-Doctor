@@ -17,6 +17,7 @@ class Appointment(models.Model):
     )
     name = models.CharField(max_length=150)
     phone = models.CharField(max_length=32)
+    email = models.EmailField(blank=True)
     message = models.TextField(blank=True)
     fee = models.PositiveIntegerField(null=True)
     status = models.CharField(
@@ -27,6 +28,9 @@ class Appointment(models.Model):
         default="pending",
     )
 
+    def __str__(self):
+        return f"#{self.pk} · {self.chamber} · {self.start:%Y-%m-%d}"
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -35,6 +39,21 @@ class Appointment(models.Model):
                 name="one_active_chamber_slot",
             )
         ]
+
+
+class AppointmentPayment(models.Model):
+    appointment = models.OneToOneField(Appointment, on_delete=models.PROTECT, related_name="payment")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="BDT")
+    hold_until = models.DateTimeField(db_index=True)
+    order_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True)
+    payment_url = models.URLField(max_length=2048, blank=True)
+    transaction_id = models.CharField(max_length=120, null=True, blank=True, unique=True)
+    method = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=20, default="pending")
+    paid_at = models.DateTimeField(null=True, blank=True)
+    received_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    received_currency = models.CharField(max_length=3, blank=True)
 
 
 class AppointmentStatusHistory(models.Model):

@@ -1,5 +1,5 @@
 {% extends "admin_workspace/base.html" %}
-{% load admin_copy l10n %}
+{% load admin_copy l10n appointment_copy %}
 {% block workspace %}
 <div class="admin-heading"><h1>{{ "Payments"|ops_label:lang }}</h1><div class="admin-actions">
   {% if perms.billing.view_planrequest %}<a href="/operations/billing-requests/">{{ "Billing requests"|ops_label:lang }}</a>{% endif %}
@@ -13,9 +13,10 @@
     <option value="">{{ "All"|ops_label:lang }}</option>
     {% if perms.billing.view_payment %}<option value="doctor" {% if source == "doctor" %}selected{% endif %}>{{ "Doctor"|ops_label:lang }}</option>{% endif %}
     {% if perms.billing.view_patientpayment %}<option value="patient" {% if source == "patient" %}selected{% endif %}>{{ "Patient"|ops_label:lang }}</option>{% endif %}
+    {% if perms.care.view_appointment %}<option value="appointment" {% if source == "appointment" %}selected{% endif %}>{{ "Appointment"|appointment_label:lang }}</option>{% endif %}
   </select></label>
   <label>{{ "Status"|ops_label:lang }}<select name="status"><option value="">{{ "All statuses"|ops_label:lang }}</option>
-    {% for state in states %}<option value="{{ state }}" {% if selected_status == state %}selected{% endif %}>{{ state|ops_label:lang }}</option>{% endfor %}
+    {% for state in states %}<option value="{{ state }}" {% if selected_status == state %}selected{% endif %}>{{ state|appointment_label:lang }}</option>{% endfor %}
   </select></label>
   <button class="btn btn-primary">{{ "Search"|ops_label:lang }}</button>
   <a href="{% url 'admin-payments' %}">{{ "Reset"|ops_label:lang }}</a>

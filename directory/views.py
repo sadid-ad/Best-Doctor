@@ -10,7 +10,6 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from publishing.models import Article
-from care.forms import BookingForm
 from care.models import Appointment
 from accounts.views import Signup, _attach_dev_activation_hint, send_activation
 from accounts.onboarding import needs_onboarding
@@ -107,10 +106,12 @@ def detail(request, slug):
             "reviews": reviews,
             "rights": rights,
             "chambers": chambers,
+            "can_book": bool(doctor.consultation_types and any(
+                chamber.consultation_fee is not None and chamber.schedules.all() for chamber in chambers
+            )),
             "doctor_chat": whatsapp_link(doctor, rights),
             "can_review": request.user.is_authenticated and eligible_visits(request.user, doctor).exists(),
             "distribution": reviews.order_by().values("rating").annotate(total=Count("id")).order_by("-rating"),
-            "booking_form": BookingForm(doctor=doctor),
             "faqs": Article.objects.filter(kind="faq", published=True)[:4],
             "share_url": request.build_absolute_uri(doctor.get_absolute_url()),
             "related": Doctor.public()

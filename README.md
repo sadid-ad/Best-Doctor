@@ -59,4 +59,8 @@ Apply the Django migrations and set the `WOO_*` variables in `.env.example`. Use
 
 Use a persistent, non-public `PRIVATE_UPLOAD_ROOT` for profile drafts and certificates. Admin can open the submitted profile and its attachments from the review queue. The paid profile enters that queue after payment confirmation. The subscription starts after Admin approval.
 
+### Appointment checkout
+
+Set `WOO_APPOINTMENT_PRODUCT_ID` to a WooCommerce virtual product that can be paid in BDT using the configured online gateway. The Django consultation fee sets the order total. Reuse the **Order updated** webhook above. A positive-fee booking holds the time for up to 15 minutes. The webhook confirms the booking only after checking the WooCommerce order and exact amount. Admin can review late or cancelled payments under Operations → Payments and issue refunds in WooCommerce.
+
 Configure CANCELLATION_HOURS for the patient cancellation deadline and schedule `python manage.py notify_patients` hourly in the deployment scheduler. Email uses the existing SMTP settings. /api/docs/ shows the versioned API and /api/v1/auth/token/ accepts credentials over HTTPS. The local repository has no live card checkout or merchant secrets.

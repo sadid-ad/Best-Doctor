@@ -48,6 +48,9 @@ class ChamberAdmin(admin.ModelAdmin):
     list_filter = ("active", "location")
     search_fields = ("name", "doctor__name", "address")
 
+    def get_readonly_fields(self, request, obj=None):
+        return ("doctor",) if obj else ()
+
 
 @admin.register(models.Schedule)
 class ScheduleAdmin(admin.ModelAdmin):

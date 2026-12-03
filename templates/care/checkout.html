@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static appointment_copy %}
+{% block title %}{{ "Appointment"|appointment_label:lang }} #{{ booking.pk }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'appointment.css' %}">{% endblock %}
+{% block body %}
+<section class="wrap section appointment-workspace">
+  <h1>{{ "Appointment"|appointment_label:lang }} #{{ booking.pk }}</h1>
+  <p>{{ "Step"|appointment_label:lang }} 6 / 6 · {{ "Payment"|appointment_label:lang }}</p>
+  <div class="panel">
+    {% include "care/booking_summary.html" with chamber=booking.chamber doctor=booking.chamber.doctor start=booking.start fee=booking.fee %}
+    {% if error %}<p class="alert alert-danger" role="alert">{{ "Payment could not start. Please try again."|appointment_label:lang }}</p>{% endif %}
+    {% if payment.status == "refund_required" %}
+      <p role="status">{{ "Payment was received and needs refund review."|appointment_label:lang }}</p>
+    {% elif payment.status == "refunded" %}
+      <p role="status">{{ "Payment was refunded."|appointment_label:lang }}</p>
+    {% elif booking.status == "confirmed" %}
+      <p role="status">{{ "Your appointment is confirmed."|appointment_label:lang }}</p>
+    {% elif booking.status == "pending" and hold_open %}
+      <p>{{ "This slot is held until"|appointment_label:lang }} {{ payment.hold_until|time:"H:i" }}.</p>
+      {% if payment.status == "on-hold" %}
+        <p role="status">{{ "Payment confirmation is pending. Refresh this page to check again."|appointment_label:lang }}</p>
+      {% elif payment.status == "pending" or payment.status == "failed" %}
+        {% if payment.order_id %}<p role="status">{{ "Payment confirmation is pending. Refresh this page to check again."|appointment_label:lang }}</p>{% endif %}
+        <form method="post">{% csrf_token %}
+          <button class="btn btn-primary">{% if payment.status == "failed" %}{{ "Retry payment"|appointment_label:lang }}{% else %}{{ "Pay securely"|appointment_label:lang }}{% endif %}</button>
+        </form>
+      {% endif %}
+    {% elif payment.status == "expired" or payment and booking.status == "pending" and not hold_open %}
+      <p>{{ "This slot hold has expired. Choose a new appointment."|appointment_label:lang }}</p>
+      <a href="{{ booking.chamber.doctor.get_absolute_url }}#booking">{{ "Find another appointment"|appointment_label:lang }}</a>
+    {% else %}
+      <p>{{ booking.status|appointment_label:lang }}</p>
+    {% endif %}
+    {% if payment.transaction_id %}<p>{{ "Transaction ID"|appointment_label:lang }} · {{ payment.transaction_id }}</p>{% endif %}
+  </div>
+  <p><a href="{% url 'dashboard' %}">{{ ui.dashboard }}</a></p>
+</section>
+{% endblock %}

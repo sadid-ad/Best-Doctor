@@ -12,6 +12,7 @@ class BookingForm(forms.ModelForm):
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": "1800"}),
     )
     consultation = forms.ChoiceField()
+    email = forms.EmailField(required=False)
 
     class Meta:
         model = Appointment
@@ -22,6 +23,7 @@ class BookingForm(forms.ModelForm):
             "start",
             "name",
             "phone",
+            "email",
             "message",
         ]
 

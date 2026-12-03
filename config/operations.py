@@ -69,7 +69,7 @@ RESOURCES = {
     "areas": ("directory.Area", ["name", "name_bn", "slug", "upazila"]),
     "chambers": (
         "directory.Chamber",
-        ["doctor", "name", "hospital", "address", "fee", "phone", "active", "whatsapp", "whatsapp_access"],
+        ["doctor", "name", "clinic_name", "hospital", "address", "location", "area", "map_url", "fee", "phone", "active", "whatsapp", "whatsapp_access"],
     ),
     "schedules": ("directory.Schedule", ["chamber", "weekday", "opens", "closes"]),
     "closures": ("directory.Closure", ["chamber", "date"]),
@@ -151,6 +151,8 @@ def operations(request, resource=None, pk=None, new=False):
         raise PermissionDenied
     rows = model.objects.select_for_update() if resource == "doctors" and request.method == "POST" else model.objects
     obj = None if new else get_object_or_404(rows, pk=pk)
+    if resource == "chambers" and obj:
+        fields = [field for field in fields if field != "doctor"]
     old_doctor_status = obj.status if resource == "doctors" else None
     can_edit = fields and (can_add if new else allowed(request.user, model, "change"))
     if resource == "accounts" and obj.role == "patient" and request.user.has_perm("accounts.manage_patient_accounts"):
@@ -173,7 +175,8 @@ def operations(request, resource=None, pk=None, new=False):
         return render(
             request,
             "operations.html",
-            {"resource": resource, "values": values, "record": obj},
+            {"resource": resource, "values": values, "record": obj,
+             "appointment_payment": getattr(obj, "payment", None) if resource == "appointments" else None},
         )
     # Build the form; patch boolean fields to be non-required so an
     # unchecked checkbox (absent POST key / empty string) saves as False.

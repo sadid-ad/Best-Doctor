@@ -1,7 +1,7 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django import forms
 from billing.patients import features
-from .services import reserve, submit_review, eligible_visits, update_booking
+from .services import submit_review, eligible_visits, update_booking
 from .notifications import notify as alert
 from django.conf import settings
 from django.contrib import messages
@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from directory.models import Doctor
-from .forms import BookingForm, ReviewForm
+from .forms import ReviewForm
 from .models import Appointment, Favorite, Review, Notification
 
 
@@ -23,26 +23,6 @@ def appointment_directory(request):
         .distinct()
     )
     return render(request, "appointment-directory.html", {"doctors": doctors})
-
-
-@login_required
-def book(request, slug):
-    doctor = get_object_or_404(Doctor.public(), slug=slug)
-    if "booking" not in features(request.user):
-        raise PermissionDenied
-    form = BookingForm(request.POST or None, doctor=doctor)
-    if form.is_valid():
-        try:
-            reserve(request.user, form.cleaned_data)
-        except ValidationError as exc:
-            form.add_error(None, exc)
-        else:
-            return redirect("dashboard")
-    return render(
-        request,
-        "form.html",
-        {"form": form, "heading": f"Request an appointment · {doctor}"},
-    )
 
 
 @login_required

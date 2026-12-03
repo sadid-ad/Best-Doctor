@@ -1,5 +1,5 @@
 {% extends "admin_workspace/base.html" %}
-{% load admin_copy %}
+{% load admin_copy appointment_copy %}
 {% block workspace %}
 
   <div class="line" style="margin-bottom:1.2rem">
@@ -40,13 +40,22 @@
     </dl>
     {% if resource == "patient-payments" and record and perms.billing.change_patientpayment %}
     <p style="margin-top:1rem"><a class="btn btn-primary btn-sm" href="/operations/patient-payments/{{ record.pk }}/">{{ "Review"|ops_label:lang }}</a></p>
-    {% elif resource == "appointments" and record and perms.care.change_appointment %}
-    <form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+    {% elif resource == "appointments" and record %}
+    {% if appointment_payment %}
+    <dl class="info-list">
+      <dt>{{ "Payment status"|appointment_label:lang }}</dt><dd>{{ appointment_payment.status|appointment_label:lang }}</dd>
+      <dt>{{ "Payment method"|appointment_label:lang }}</dt><dd>{{ appointment_payment.method|default:"—" }}</dd>
+      <dt>{{ "Transaction ID"|appointment_label:lang }}</dt><dd>{{ appointment_payment.transaction_id|default:"—" }}</dd>
+      <dt>{{ "Amount received"|appointment_label:lang }}</dt><dd>{{ appointment_payment.received_currency }} {{ appointment_payment.received_amount|default_if_none:"—" }}</dd>
+    </dl>
+    {% endif %}
+    {% if perms.care.change_appointment %}<form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
       {% csrf_token %}
-      {% if record.status == "pending" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/confirmed/">{{ "Confirm request"|ops_label:lang }}</button>{% endif %}
+      {% if record.status == "pending" and not appointment_payment %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/confirmed/">{{ "Confirm request"|ops_label:lang }}</button>{% endif %}
+      {% if record.status == "pending" %}<button class="btn btn-outline btn-sm" formaction="/appointments/{{ record.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>{% endif %}
       {% if record.status == "confirmed" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/completed/">{{ "Mark completed"|ops_label:lang }}</button>{% endif %}
       {% if record.status == "pending" or record.status == "confirmed" %}<button class="btn btn-outline btn-sm" formaction="/appointments/{{ record.pk }}/cancelled/">{{ "Cancel"|ops_label:lang }}</button>{% endif %}
-    </form>
+    </form>{% endif %}
     {% endif %}
   </div>
   {% endif %}

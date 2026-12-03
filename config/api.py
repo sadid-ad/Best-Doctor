@@ -110,6 +110,16 @@ class DoctorViewSet(DoctorResource):
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    payment_status = serializers.CharField(source="payment.status", read_only=True, default=None)
+    checkout_url = serializers.SerializerMethodField()
+
+    def get_checkout_url(self, booking):
+        from django.urls import reverse
+        request = self.context["request"]
+        if booking.patient_id == request.user.pk and hasattr(booking, "payment"):
+            return reverse("appointment-checkout", args=[booking.pk])
+        return None
+
     class Meta:
         model = Appointment
         fields = [
@@ -120,9 +130,12 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "visit",
             "name",
             "phone",
+            "email",
             "message",
             "status",
             "fee",
+            "payment_status",
+            "checkout_url",
         ]
         read_only_fields = ["status", "fee"]
 

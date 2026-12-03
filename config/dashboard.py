@@ -39,7 +39,7 @@ def dashboard(request):
     rights = features(user)
     appointments = (
         visible_appointments(user, rights)
-        .select_related("chamber__doctor")
+        .select_related("chamber__doctor", "payment")
         .order_by("-start")
     )
     from django.utils import timezone

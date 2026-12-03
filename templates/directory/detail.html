@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static directory_tags %}
+{% load static directory_tags appointment_copy admin_copy %}
 {% block title %}{% firstof doctor.seo_title doctor %} · BEST DOCTORS{% endblock %}
 {% block description %}{% firstof doctor.seo_description doctor.degrees %}{% endblock %}
 {% block body %}
@@ -9,26 +9,26 @@
 <section class="profile-hero">
   <div class="wrap">
     <p style="font-size:.82rem;opacity:.7;margin-bottom:.5rem">
-      <a href="/" style="color:rgba(255,255,255,.75)">Home</a> /
-      <a href="/doctors/" style="color:rgba(255,255,255,.75)">Doctors</a> /
-      <a href="/specialties/{{ doctor.specialty.slug }}/" style="color:rgba(255,255,255,.75)">{{ doctor.specialty }}</a>
+      <a href="/" style="color:rgba(255,255,255,.75)">{{ ui.home }}</a> /
+      <a href="/doctors/" style="color:rgba(255,255,255,.75)">{{ ui.doctors }}</a> /
+      <a href="/specialties/{{ doctor.specialty.slug }}/" style="color:rgba(255,255,255,.75)">{{ doctor.specialty|directory_name:lang }}</a>
     </p>
     <div class="identity">
       {% if doctor.photo %}
-      <img src="{{ doctor.photo.url }}" alt="{{ doctor }}">
+      <img src="{{ doctor.photo.url }}" alt="{{ doctor|directory_name:lang }}">
       {% elif doctor.reference_photo %}
-      <img src="{% static doctor.reference_photo %}" alt="{{ doctor }}">
+      <img src="{% static doctor.reference_photo %}" alt="{{ doctor|directory_name:lang }}">
       {% else %}
       <div style="width:100px;height:100px;background:rgba(255,255,255,.15);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:3rem;flex-shrink:0">🩺</div>
       {% endif %}
       <div class="identity-info">
-        <h1 class="profile-title">{{ doctor }}</h1>
+        <h1 class="profile-title">{{ doctor|directory_name:lang }}</h1>
         <p>{{ doctor.degrees }}</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
-          <span class="pill pill-aqua">{{ doctor.specialty }}</span>
-          {% if doctor.verified %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> Verified</span>{% endif %}
+          <span class="pill pill-aqua">{{ doctor.specialty|directory_name:lang }}</span>
+          {% if doctor.verified %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
           {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5</span>{% endif %}
-          {% if doctor.experience %}<span class="pill">{{ doctor.experience }} yrs exp</span>{% endif %}
+          {% if doctor.experience %}<span class="pill">{{ doctor.experience }} {% if lang == "bn" %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
         </div>
       </div>
     </div>
@@ -43,55 +43,40 @@
       <!-- Identity card -->
       <div class="panel">
         <div class="line" style="margin-bottom:.8rem">
-          <h2 style="margin:0">About Dr. {{ doctor.name|truncatewords:2 }}</h2>
+          <h2 style="margin:0">{{ "About"|appointment_label:lang }}</h2>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-            {% if doctor.website %}<a href="{{ doctor.website }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Website</a>{% endif %}
+            {% if doctor.website %}<a href="{{ doctor.website }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">{% if lang == "bn" %}ওয়েবসাইট{% else %}Website{% endif %}</a>{% endif %}
             <form action="favorite/" method="post" style="display:inline">{% csrf_token %}
-              <button class="btn btn-outline btn-sm">{% if saved %}❤ Saved{% else %}🤍 Save{% endif %}</button>
+              <button class="btn btn-outline btn-sm">{% if saved %}❤ {% if lang == "bn" %}সংরক্ষিত{% else %}Saved{% endif %}{% else %}🤍 {% if lang == "bn" %}সংরক্ষণ করুন{% else %}Save{% endif %}{% endif %}</button>
             </form>
           </div>
         </div>
         {% if doctor.about %}{{ doctor.about|linebreaks }}{% endif %}
         <dl class="info-list" style="margin-top:.8rem">
-          <dt>Specialty</dt><dd>{{ doctor.specialty }}{% for s in doctor.additional_specialties.all %}, <a href="/specialties/{{ s.slug }}/">{{ s }}</a>{% endfor %}</dd>
-          {% if doctor.designation %}<dt>Designation</dt><dd>{{ doctor.designation }}</dd>{% endif %}
-          <dt>Consultation</dt><dd>{{ doctor.consultation_types|join:", "|default:"—" }}</dd>
-          <dt>Consultation Fee</dt>
-          <dd>{% if doctor.min_fee != None %}৳{{ doctor.min_fee }}{% if doctor.max_fee %} – ৳{{ doctor.max_fee }}{% endif %}{% else %}Contact for fee{% endif %}</dd>
-          {% if doctor.languages %}<dt>Languages</dt><dd>{{ doctor.languages }}</dd>{% endif %}
-          {% if doctor.hospital %}<dt>Hospital</dt><dd>{{ doctor.hospital }}</dd>{% endif %}
-          {% if doctor.location %}<dt>Location</dt><dd>{{ doctor.location }}, {{ doctor.location.district }}, {{ doctor.location.district.division }}</dd>{% endif %}
+          <dt>{{ "Specialization"|appointment_label:lang }}</dt><dd>{{ doctor.specialty|directory_name:lang }}{% for s in doctor.additional_specialties.all %}, <a href="/specialties/{{ s.slug }}/">{{ s|directory_name:lang }}</a>{% endfor %}</dd>
+          {% if doctor.designation %}<dt>{% if lang == "bn" %}পদবি{% else %}Designation{% endif %}</dt><dd>{{ doctor.designation }}</dd>{% endif %}
+          <dt>{% if lang == "bn" %}পরামর্শ{% else %}Consultation{% endif %}</dt><dd>{{ doctor.consultation_types|join:", "|default:"—" }}</dd>
+          <dt>{{ "Consultation fee"|appointment_label:lang }}</dt>
+          <dd>{% if doctor.min_fee != None %}৳{{ doctor.min_fee }}{% if doctor.max_fee %} – ৳{{ doctor.max_fee }}{% endif %}{% else %}{{ "Contact for fee"|appointment_label:lang }}{% endif %}</dd>
+          {% if doctor.languages %}<dt>{% if lang == "bn" %}ভাষা{% else %}Languages{% endif %}</dt><dd>{{ doctor.languages }}</dd>{% endif %}
+          {% if doctor.hospital %}<dt>{% if lang == "bn" %}হাসপাতাল{% else %}Hospital{% endif %}</dt><dd>{{ doctor.hospital }}</dd>{% endif %}
+          {% if doctor.location %}<dt>{% if lang == "bn" %}অবস্থান{% else %}Location{% endif %}</dt><dd>{{ doctor.location }}, {{ doctor.location.district }}, {{ doctor.location.district.division }}</dd>{% endif %}
         </dl>
       </div>
 
-      <!-- Education (premium gated) -->
-      {% if 'enhanced_profile' in rights %}
-      {% if doctor.qualifications or doctor.career or doctor.sub_specialty %}
+      {% if doctor.qualifications or doctor.sub_specialty or doctor.career and 'enhanced_profile' in rights %}
       <div class="panel">
-        <h2>Education &amp; Professional Experience</h2>
-        {% if doctor.sub_specialty %}<p><strong>Sub-specialty:</strong> {{ doctor.sub_specialty }}</p>{% endif %}
+        <h2>{{ "Qualifications"|appointment_label:lang }}</h2>
+        {% if doctor.sub_specialty %}<p><strong>{{ "Sub-specialty"|appointment_label:lang }}</strong> · {{ doctor.sub_specialty }}</p>{% endif %}
         {{ doctor.qualifications|linebreaks }}
-        {{ doctor.career|linebreaks }}
+        {% if doctor.career and 'enhanced_profile' in rights %}<h3>{{ "Career"|appointment_label:lang }}</h3>{{ doctor.career|linebreaks }}{% endif %}
       </div>
-      {% endif %}
-      {% else %}
-      {% if doctor.qualifications %}
-      <div class="panel" style="border:1.5px dashed var(--border)">
-        <h2>Education &amp; Professional Experience</h2>
-        <div style="filter:blur(4px);pointer-events:none;user-select:none;opacity:.5">{{ doctor.qualifications|linebreaks }}</div>
-        <div style="text-align:center;margin-top:1rem">
-          <span class="pill pill-gold">⭐ Premium Feature</span>
-          <p style="margin-top:.4rem;font-size:.88rem">Upgrade to Premium to view full education and career details.</p>
-          <a href="/plans/" class="btn btn-gold btn-sm">Upgrade to Premium</a>
-        </div>
-      </div>
-      {% endif %}
       {% endif %}
 
       <!-- Specializations & Services -->
       {% if doctor.tags or doctor.services %}
       <div class="panel">
-        <h2>Specializations &amp; Services</h2>
+        <h2>{{ "Specializations and services"|appointment_label:lang }}</h2>
         {% if doctor.tags %}
         <div class="tags" style="margin-bottom:.7rem">
           {% for tag in doctor.tags|split:"," %}<span class="pill">{{ tag|strip }}</span>{% endfor %}
@@ -103,56 +88,48 @@
 
       <!-- Chambers -->
       <div class="panel">
-        <h2>Chambers &amp; Appointments</h2>
+        <h2>{{ "Chambers and appointments"|appointment_label:lang }}</h2>
         {% for c in chambers %}
         <div class="chamber-card">
           <div class="line" style="margin-bottom:.4rem">
             <h3>{{ c }}</h3>
-            {% if c.open_now %}<span class="open-pill">Open now</span>{% else %}<span class="closed-pill">Closed</span>{% endif %}
+            {% if c.open_now %}<span class="open-pill">{{ ui.open_now }}</span>{% else %}<span class="closed-pill">{{ ui.closed }}</span>{% endif %}
           </div>
-          {% if c.hospital %}<p style="font-size:.85rem;color:var(--ink-soft)"><i class="bi bi-hospital"></i> {{ c.hospital }}</p>{% endif %}
+          <p style="font-size:.85rem;color:var(--ink-soft)"><i class="bi bi-hospital"></i> {{ c.facility_name }}</p>
           <p style="font-size:.88rem">{{ c.address }}</p>
-          {% if c.location %}<p style="font-size:.82rem;color:var(--ink-soft)"><i class="bi bi-geo-alt"></i> {{ c.location }}{% if c.area %}, {{ c.area }}{% endif %}</p>{% endif %}
-          {% if c.fee != None %}<p><strong style="color:var(--teal)">৳{{ c.fee }}</strong> consultation fee</p>{% endif %}
+          {% with location=c.effective_location %}{% if location %}<p><i class="bi bi-geo-alt"></i> {{ location|directory_name:lang }}, {{ location.district|directory_name:lang }}{% if c.area %}, {{ c.area|directory_name:lang }}{% endif %}</p>{% endif %}{% endwith %}
+          {% if c.consultation_fee != None %}<p><strong>৳{{ c.consultation_fee }}</strong> · {{ "Consultation fee"|appointment_label:lang }}</p>{% endif %}
           {% if c.instructions %}<p style="font-size:.82rem;color:var(--ink-soft)">{{ c.instructions }}</p>{% endif %}
 
-          <!-- Schedule (premium) -->
-          {% if 'availability' in rights %}
           <div style="margin:.5rem 0">
-            {% for s in c.schedules.all %}
-            <span class="pill pill-aqua" style="margin-bottom:.25rem">{{ s.weekday|weekday }} · {{ s.opens|time:"H:i" }}–{{ s.closes|time:"H:i" }}</span>
+            {% for schedule in c.schedules.all %}
+              <span class="pill pill-aqua">{{ schedule.weekday|weekday_label:lang }} · {{ schedule.opens|time:"H:i" }}–{{ schedule.closes|time:"H:i" }}</span>
             {% endfor %}
           </div>
-          {% if c.next_opening %}<p style="font-size:.82rem"><strong>Next available:</strong> {{ c.next_opening }}</p>{% endif %}
-          {% else %}
-          <p style="font-size:.82rem;color:var(--ink-soft)">
-            <span class="pill pill-gold">⭐ Premium</span>
-            <a href="/plans/" style="font-size:.82rem">Upgrade to see schedules &amp; availability</a>
-          </p>
-          {% endif %}
+          {% if c.next_opening %}<p><strong>{{ "Next available"|appointment_label:lang }}</strong> · {{ c.next_opening }}</p>{% endif %}
 
           <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
             {% if c.phone %}<a href="tel:{{ c.phone }}" class="btn btn-outline btn-sm"><i class="bi bi-telephone"></i> {{ c.phone }}</a>{% endif %}
-            {% if c.map_url %}<a href="{{ c.map_url }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> Map</a>{% elif c.address %}<a href="https://www.google.com/maps/search/?api=1&query={{ c.address|urlencode }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> Map</a>{% endif %}
+            {% if c.map_url %}<a href="{{ c.map_url }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> {{ "Map"|appointment_label:lang }}</a>{% elif c.address %}<a href="https://www.google.com/maps/search/?api=1&query={{ c.address|urlencode }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> {{ "Map"|appointment_label:lang }}</a>{% endif %}
             {% if c.chat_url %}<a href="{{ c.chat_url }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
           </div>
         </div>
         {% empty %}
-        <p>No published chambers for this doctor.</p>
+        <p>{{ "No published chambers for this doctor."|appointment_label:lang }}</p>
         {% endfor %}
       </div>
 
       <!-- Ratings & Reviews -->
       <div class="panel" id="reviews">
-        <h2>Ratings &amp; Reviews
-          <small style="font-weight:400;font-size:.7em;color:var(--ink-soft)">({{ reviews|length }} published)</small>
+        <h2>{{ "Ratings and reviews"|appointment_label:lang }}
+          <small style="font-weight:400;font-size:.7em;color:var(--ink-soft)">({{ reviews|length }})</small>
         </h2>
         {% if rating %}
         <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
           <div style="text-align:center">
             <strong style="font-size:3rem;color:var(--teal)">{{ rating|floatformat:1 }}</strong>
             <div class="rating-stars">{% for i in "12345" %}{% if forloop.counter <= rating %}★{% else %}☆{% endif %}{% endfor %}</div>
-            <small>out of 5</small>
+            <small>{% if lang == "bn" %}৫ এর মধ্যে{% else %}out of 5{% endif %}</small>
           </div>
           <div style="flex:1">
             {% for row in distribution %}
@@ -170,7 +147,7 @@
           <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem">
             <span class="rating-stars">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
             <span style="font-size:.8rem;color:var(--ink-soft)">{{ r.created|date }}</span>
-            {% if r.verified_visit %}<span class="pill badge-verified" style="font-size:.7rem">Verified patient</span>{% endif %}
+            {% if r.verified_visit %}<span class="pill badge-verified" style="font-size:.7rem">{{ "Verified patient"|appointment_label:lang }}</span>{% endif %}
           </div>
           <p style="margin:0;font-size:.9rem">{{ r.body }}</p>
           {% if r.communication or r.professionalism or r.waiting_time %}
@@ -182,21 +159,21 @@
           </div>
           {% endif %}
           <form method="post" action="/reviews/{{ r.pk }}/report/" style="margin-top:.3rem">{% csrf_token %}
-            <button type="submit" class="btn btn-outline btn-sm" style="font-size:.75rem">Report</button>
+            <button type="submit" class="btn btn-outline btn-sm" style="font-size:.75rem">{% if lang == "bn" %}রিপোর্ট করুন{% else %}Report{% endif %}</button>
           </form>
         </div>
         {% empty %}
-        <p style="color:var(--ink-soft)">No published reviews yet.</p>
+        <p style="color:var(--ink-soft)">{{ "No published reviews yet."|appointment_label:lang }}</p>
         {% endfor %}
-        {% if can_review %}<a href="review/" class="btn btn-outline" style="margin-top:.8rem">Write a Review</a>{% endif %}
+        {% if can_review %}<a href="review/" class="btn btn-outline" style="margin-top:.8rem">{{ "Write a review"|appointment_label:lang }}</a>{% endif %}
       </div>
 
       <!-- Claim profile -->
       {% if not doctor.owner_id %}
       <div class="panel" style="border:1.5px dashed var(--border)">
-        <h2>Is this your profile?</h2>
-        <p>Claim and manage your BEST DOCTORS listing — it's free.</p>
-        <a href="claim/" class="btn btn-primary btn-sm">Claim This Profile</a>
+        <h2>{% if lang == "bn" %}এটি কি আপনার প্রোফাইল?{% else %}Is this your profile?{% endif %}</h2>
+        <p>{% if lang == "bn" %}আপনার বেস্ট ডক্টর্স প্রোফাইলের দাবি করে বিনামূল্যে পরিচালনা করুন।{% else %}Claim and manage your BEST DOCTORS listing — it's free.{% endif %}</p>
+        <a href="claim/" class="btn btn-primary btn-sm">{% if lang == "bn" %}প্রোফাইলের দাবি করুন{% else %}Claim This Profile{% endif %}</a>
       </div>
       {% endif %}
 
@@ -207,29 +184,20 @@
 
       <!-- Booking widget -->
       <div class="panel" id="booking" style="position:sticky;top:5rem">
-        <h2>Book an Appointment</h2>
-        {% if chambers and doctor.consultation_types %}
-        {% if 'booking' in rights %}
-        <form method="post" action="book/">
-          {% csrf_token %}
-          {{ booking_form.as_p }}
-          <button type="submit" class="btn btn-primary btn-block">Submit Booking Request</button>
-        </form>
-        {% elif user.is_authenticated %}
-        <div style="text-align:center;padding:1rem 0">
-          <div style="font-size:2rem;margin-bottom:.6rem">⭐</div>
-          <p style="font-size:.9rem">Online appointment booking is a <strong>Premium</strong> feature.</p>
-          <a href="/plans/" class="btn btn-gold btn-block">Upgrade to Premium</a>
-        </div>
+        <h2>{{ "Book an appointment"|appointment_label:lang }}</h2>
+        {% if can_book %}
+          {% url "book-appointment" doctor.slug as booking_path %}
+          {% if 'booking' in rights %}
+            <a href="{{ booking_path }}" class="btn btn-primary btn-block">{{ ui.book_appointment }}</a>
+          {% elif user.is_authenticated %}
+            <p>{{ "Online booking requires a Premium patient plan."|appointment_label:lang }}</p>
+            <a href="/plans/" class="btn btn-gold btn-block">{{ "View plans"|appointment_label:lang }}</a>
+          {% else %}
+            <a href="/accounts/login/?next={{ booking_path|urlencode }}" class="btn btn-primary btn-block">{{ "Sign in to book"|appointment_label:lang }}</a>
+            <a href="/accounts/register/patient/" class="btn btn-outline btn-block">{{ ui.register_patient }}</a>
+          {% endif %}
         {% else %}
-        <div style="text-align:center;padding:1rem 0">
-          <p style="font-size:.9rem">Sign in to request an appointment.</p>
-          <a href="/accounts/login/?next={{ request.path|urlencode }}%23booking" class="btn btn-primary btn-block">Sign In to Book</a>
-          <a href="/accounts/register/patient/" class="btn btn-outline btn-block" style="margin-top:.5rem">Register as Patient</a>
-        </div>
-        {% endif %}
-        {% else %}
-        <p style="color:var(--ink-soft);font-size:.9rem">Online booking is not configured for this doctor profile.</p>
+          <p>{{ "Online booking is unavailable for this profile."|appointment_label:lang }}</p>
         {% endif %}
 
         <!-- Contact options -->
@@ -241,19 +209,20 @@
 
       <!-- Verification -->
       <div class="panel">
-        <h2>Verification</h2>
+        <h2>{% if lang == "bn" %}যাচাইকরণ{% else %}Verification{% endif %}</h2>
         {% if doctor.verified %}
         <p><span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> Verified</span></p>
-        <p style="font-size:.88rem">Profile verified by the BEST DOCTORS directory team.</p>
+        <p style="font-size:.88rem">{% if lang == "bn" %}বেস্ট ডক্টর্সের দল এই প্রোফাইলটি যাচাই করেছে।{% else %}Profile verified by the BEST DOCTORS directory team.{% endif %}</p>
         {% else %}
-        <p style="font-size:.88rem;color:var(--ink-soft)">Verification has not been recorded for this profile.</p>
+        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == "bn" %}এই প্রোফাইলের যাচাইয়ের তথ্য নেই।{% else %}Verification has not been recorded for this profile.{% endif %}</p>
         {% endif %}
-        {% if doctor.registration_id %}<p style="font-size:.82rem">BMDC Reg: {{ doctor.registration_id }}</p>{% endif %}
+        {% if doctor.registration_id %}<p style="font-size:.82rem">{{ "Registration number"|appointment_label:lang }} · {{ doctor.registration_id }}</p>{% endif %}
+        {% if doctor.profile_completion.bmdc_number %}<p>{{ "BMDC registration number"|appointment_label:lang }} · {{ doctor.profile_completion.bmdc_number }}</p>{% endif %}
       </div>
 
       <!-- Related doctors -->
       <div class="panel">
-        <h2>Related Doctors</h2>
+        <h2>{% if lang == "bn" %}সংশ্লিষ্ট ডাক্তার{% else %}Related Doctors{% endif %}</h2>
         {% for d in related %}
         <div style="display:flex;gap:.7rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)">
           {% if d.photo %}<img src="{{ d.photo.url }}" alt="{{ d }}" style="width:40px;height:40px;object-fit:cover;border-radius:50%">{% else %}<div style="width:40px;height:40px;background:var(--teal-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem">🩺</div>{% endif %}
@@ -263,13 +232,13 @@
           </div>
         </div>
         {% empty %}
-        <p style="color:var(--ink-soft);font-size:.88rem">No related listings.</p>
+        <p style="color:var(--ink-soft);font-size:.88rem">{% if lang == "bn" %}সংশ্লিষ্ট প্রোফাইল নেই।{% else %}No related listings.{% endif %}</p>
         {% endfor %}
       </div>
 
       <!-- Share -->
       <div class="panel">
-        <h2>Share This Profile</h2>
+        <h2>{% if lang == "bn" %}প্রোফাইল শেয়ার করুন{% else %}Share This Profile{% endif %}</h2>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <a href="https://wa.me/?text={{ share_url|urlencode }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
           <a href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><i class="bi bi-facebook"></i> Facebook</a>
@@ -279,7 +248,7 @@
       <!-- FAQs -->
       {% if faqs %}
       <div class="panel">
-        <h2>Frequently Asked Questions</h2>
+        <h2>{% if lang == "bn" %}সাধারণ প্রশ্ন{% else %}Frequently Asked Questions{% endif %}</h2>
         {% for faq in faqs %}
         <details style="margin-bottom:.5rem">
           <summary style="cursor:pointer;font-weight:600;font-size:.9rem">{{ faq }}</summary>
@@ -290,8 +259,8 @@
       {% endif %}
 
       <div class="panel">
-        <h2>Need Help?</h2>
-        <a href="/contact/" class="btn btn-outline btn-sm">Contact Us</a>
+        <h2>{% if lang == "bn" %}সহায়তা প্রয়োজন?{% else %}Need Help?{% endif %}</h2>
+        <a href="/contact/" class="btn btn-outline btn-sm">{% if lang == "bn" %}যোগাযোগ করুন{% else %}Contact Us{% endif %}</a>
       </div>
 
     </aside>

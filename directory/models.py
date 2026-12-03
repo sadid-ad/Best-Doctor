@@ -205,6 +205,7 @@ class Chamber(models.Model):
         Hospital, on_delete=models.PROTECT, blank=True, null=True
     )
     name = models.CharField(max_length=200)
+    clinic_name = models.CharField(max_length=200, blank=True)
     address = models.TextField()
     phone = models.CharField(max_length=32, blank=True)
     fee = models.PositiveIntegerField(null=True, blank=True)
@@ -219,6 +220,32 @@ class Chamber(models.Model):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.doctor_id and self.active:
+            from django.db import transaction
+            from .chambers import validate_capacity
+
+            doctor = self.doctor
+            if transaction.get_connection().in_atomic_block:
+                doctor = Doctor.objects.select_for_update().get(pk=self.doctor_id)
+            try:
+                validate_capacity(doctor, self, self.active)
+            except ValidationError as error:
+                raise ValidationError({"active": error.messages}) from error
+
+    @property
+    def facility_name(self):
+        return self.clinic_name or (self.hospital.name if self.hospital_id else self.name)
+
+    @property
+    def effective_location(self):
+        return self.location or (self.hospital.location if self.hospital_id else None) or self.doctor.location
+
+    @property
+    def consultation_fee(self):
+        return self.fee if self.fee is not None else self.doctor.min_fee
 
     def available(self, when):
         local = timezone.localtime(when)

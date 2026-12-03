@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static appointment_copy directory_tags %}
+{% block title %}{{ "Book an appointment"|appointment_label:lang }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'appointment.css' %}">{% endblock %}
+{% block body %}
+<section class="wrap section appointment-workspace">
+  <a href="{{ doctor.get_absolute_url }}">{{ doctor|directory_name:lang }}</a>
+  <h1>{{ "Book an appointment"|appointment_label:lang }}</h1>
+  <p id="booking-progress">{% if lang == "bn" %}ধাপ {{ step }} / ৬{% else %}Step {{ step }} of 6{% endif %}</p>
+  <progress value="{{ step }}" max="6" aria-labelledby="booking-progress"></progress>
+  {% if step == 1 %}
+    <h2>{{ "Choose a chamber"|appointment_label:lang }}</h2>
+    <div class="appointment-grid">{% for chamber in chambers %}
+      <a class="panel" href="?chamber={{ chamber.pk }}"><strong>{{ chamber.name }}</strong><br>{{ chamber.facility_name }} · {{ chamber.address }}</a>
+    {% empty %}<p>{{ "No bookable chamber is listed."|appointment_label:lang }}</p>{% endfor %}</div>
+  {% elif step == 2 %}
+    <h2>{{ "Choose a date"|appointment_label:lang }}</h2>
+    <p>{{ selected.name }} · {{ selected.address }}</p>
+    <div class="appointment-grid">{% for date, times in calendar.items %}
+      <a class="panel" href="?chamber={{ selected.pk }}&amp;date={{ date|date:'Y-m-d' }}">{{ date|date:"DATE_FORMAT" }}</a>
+    {% empty %}<p>{{ "No appointments available in the next 30 days."|appointment_label:lang }}</p>{% endfor %}</div>
+  {% elif step == 3 %}
+    <h2>{{ "Choose an available time"|appointment_label:lang }}</h2>
+    <p>{{ selected.name }} · {{ day|date }} · {{ "Bangladesh local time"|appointment_label:lang }}</p>
+    <div class="appointment-grid">{% for time in slots %}
+      <a class="panel" href="?chamber={{ selected.pk }}&amp;date={{ day|date:'Y-m-d' }}&amp;time={{ time|urlencode }}">{{ time }}</a>
+    {% endfor %}</div>
+  {% elif step == 4 %}
+    <div class="panel">
+      <h2>{{ "Patient information"|appointment_label:lang }}</h2>
+      {% if selected %}<p>{{ selected.name }} · {{ day|date }} · {{ request.GET.time }}</p>{% endif %}
+      <form method="post">{% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary" name="action" value="review">{{ "Review your appointment"|appointment_label:lang }}</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="panel">
+      <h2>{{ "Review your appointment"|appointment_label:lang }}</h2>
+      {% include "care/booking_summary.html" with chamber=summary.chamber start=summary.start %}
+      <dl class="info-list">
+        <dt>{{ "Patient"|appointment_label:lang }}</dt><dd>{{ summary.name }}</dd>
+        <dt>{{ "Phone"|appointment_label:lang }}</dt><dd>{{ summary.phone }}</dd>
+        <dt>{{ "Email"|appointment_label:lang }}</dt><dd>{{ summary.email }}</dd>
+        <dt>{{ "Problem description"|appointment_label:lang }}</dt><dd>{{ summary.message }}</dd>
+      </dl>
+      <form method="post">{% csrf_token %}
+        {% for field in form %}{{ field.as_hidden }}{% endfor %}
+        <input type="hidden" name="quote" value="{{ quote }}">
+        <button class="btn btn-primary" name="action" value="pay">{% if fee %}{{ "Proceed to payment"|appointment_label:lang }}{% else %}{{ "Confirm free appointment"|appointment_label:lang }}{% endif %}</button>
+      </form>
+    </div>
+  {% endif %}
+  {% if step > 1 %}<p><a href="{% url 'book-appointment' doctor.slug %}">{{ "Change chamber or time"|appointment_label:lang }}</a></p>{% endif %}
+</section>
+{% endblock %}

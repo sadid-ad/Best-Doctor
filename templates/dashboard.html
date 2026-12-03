@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load appointment_copy %}
 {% block title %}Dashboard · BEST DOCTORS{% endblock %}
 {% block body %}
 {% if has_doctor_checkout %}
@@ -129,57 +130,63 @@
 
   <!-- ===== UPCOMING APPOINTMENTS ===== -->
   <div class="panel" style="margin-top:1.2rem">
-    <h2>Upcoming Appointments</h2>
+    <h2>{{ "Upcoming appointments"|appointment_label:lang }}</h2>
     {% for a in upcoming %}
     <div style="display:flex;align-items:flex-start;gap:.8rem;padding:.8rem 0;border-bottom:1px solid var(--border)">
       <div style="flex:1">
-        <strong>Dr. {{ a.chamber.doctor }}</strong> · {{ a.chamber }}
-        <p style="font-size:.85rem;margin:.2rem 0">{{ a.start }} · {{ a.consultation }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|title }}</span>{% if a.priority %} · <span class="pill pill-gold">Priority</span>{% endif %}</p>
+        <strong>{{ a.chamber.doctor }}</strong> · {{ a.chamber }} · #{{ a.pk }}
+        <p style="font-size:.85rem;margin:.2rem 0">{{ a.start }} · {{ a.consultation|appointment_label:lang }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>{% if a.priority %} · <span class="pill pill-gold">{% if lang == "bn" %}অগ্রাধিকার{% else %}Priority{% endif %}</span>{% endif %}</p>
+        {% if a.payment and a.patient_id == user.pk %}<a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}
       </div>
       {% if a.status == 'pending' or a.status == 'confirmed' %}
       <form method="post">{% csrf_token %}
-        <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">Cancel</button>
+        <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">{{ "Cancel"|appointment_label:lang }}</button>
       </form>
       {% endif %}
     </div>
     {% empty %}
-    <p style="color:var(--ink-soft)">No upcoming appointments. <a href="/doctors/">Find a doctor</a></p>
+    <p style="color:var(--ink-soft)">{{ "No upcoming appointments."|appointment_label:lang }} <a href="/doctors/">{{ "Find a doctor"|appointment_label:lang }}</a></p>
     {% endfor %}
   </div>
 
   <!-- ===== APPOINTMENT HISTORY ===== -->
-  {% if 'history' in rights or doctor %}
+  {% if user.role == "patient" or doctor %}
   <div class="panel">
-    <h2>Appointment History</h2>
+    <h2>{{ "Appointment history"|appointment_label:lang }}</h2>
     {% for a in appointments %}
     <details style="margin-bottom:.5rem;border-bottom:1px solid var(--border);padding-bottom:.5rem">
       <summary style="cursor:pointer;font-size:.9rem">
         {{ a.start }} · <strong>{{ a.chamber.doctor }}</strong> · {{ a.chamber }} ·
-        <span class="pill {% if a.status == 'completed' %}badge-verified{% elif a.status == 'cancelled' or a.status == 'rejected' %}badge-free{% else %}badge-pending{% endif %}">{{ a.status|title }}</span>
+        <span class="pill {% if a.status == 'completed' %}badge-verified{% elif a.status == 'cancelled' or a.status == 'rejected' %}badge-free{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>
         {% if a.fee != None %} · ৳{{ a.fee }}{% endif %}
       </summary>
       <div style="margin-top:.4rem;font-size:.88rem">
-        {{ a.name }} · {{ a.phone }} · {{ a.consultation }} · {{ a.visit }}
+        #{{ a.pk }} · {{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %} · {{ a.consultation|appointment_label:lang }} · {{ a.visit|appointment_label:lang }}
+        {% if a.payment %}
+          <p>{{ "Payment status"|appointment_label:lang }} · {{ a.payment.status|appointment_label:lang }}{% if a.patient_id == user.pk %} · <a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}</p>
+        {% endif %}
         {% if a.message %}<p>{{ a.message }}</p>{% endif %}
         {% if doctor.pk == a.chamber.doctor_id %}
         <form method="post" style="margin-top:.4rem">{% csrf_token %}
           {% if a.status == 'pending' %}
-          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">Reject</button>
-          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/confirmed/">Confirm</button>
+          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>
+          {% if not a.payment %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/confirmed/">{{ "Confirm"|appointment_label:lang }}</button>{% endif %}
           {% elif a.status == 'confirmed' %}
-          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/completed/">Complete</button>
-          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/no_show/">No Show</button>
+          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/completed/">{{ "Complete"|appointment_label:lang }}</button>
+          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/no_show/">{{ "No show"|appointment_label:lang }}</button>
           {% endif %}
         </form>
+        {% if a.status == 'confirmed' or a.status == 'pending' and not a.payment %}
         <form action="/appointments/{{ a.pk }}/rescheduled/" method="post" style="margin-top:.4rem">{% csrf_token %}
           <input type="datetime-local" name="start" required>
-          <button class="btn btn-outline btn-sm">Reschedule</button>
+          <button class="btn btn-outline btn-sm">{{ "Reschedule"|appointment_label:lang }}</button>
         </form>
+        {% endif %}
         {% endif %}
       </div>
     </details>
     {% empty %}
-    <p style="color:var(--ink-soft)">No appointment history yet.</p>
+    <p style="color:var(--ink-soft)">{{ "No appointment history yet."|appointment_label:lang }}</p>
     {% endfor %}
   </div>
   {% endif %}

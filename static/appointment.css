@@ -1,0 +1,8 @@
+.appointment-workspace { max-width: 52rem; }
+.appointment-workspace progress { width: 100%; accent-color: var(--teal); margin-bottom: 1rem; }
+.appointment-workspace > .panel { margin: 1rem 0; }
+.appointment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+.appointment-grid > .panel { display: block; margin: 0; text-align: start; }
+.appointment-workspace .info-list dd { overflow-wrap: anywhere; }
+.appointment-workspace fieldset { margin-bottom: 1rem; border: 1px solid var(--border); border-radius: .5rem; padding: .85rem; }
+.appointment-workspace select, .appointment-workspace input, .appointment-workspace textarea { max-width: 100%; }

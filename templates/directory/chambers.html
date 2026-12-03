@@ -1,1 +1,30 @@
-{% extends "base.html" %}{% block body %}<section class="wrap narrow section"><h1>Chambers &amp; schedules</h1><p><a href="/dashboard/leave/">Manage leave across all chambers</a></p>{% for c in doctor.chambers.all %}<p><a href="/dashboard/chambers/{{ c.pk }}/">{{ c }}</a></p>{% endfor %}<section class="panel"><h2>{% if form.instance.pk %}Edit{% else %}Add{% endif %} chamber</h2><form method="post">{% csrf_token %}{{ form.as_p }}<h2>Visiting schedules</h2>{{ schedules.management_form }}{{ schedules.non_form_errors }}{% for f in schedules %}{{ f.as_p }}{% endfor %}<h2>Closed dates</h2>{{ closures.management_form }}{{ closures.non_form_errors }}{% for f in closures %}{{ f.as_p }}{% endfor %}<button>Save chamber</button></form></section></section>{% endblock %}
+{% extends "base.html" %}
+{% load static appointment_copy %}
+{% block title %}{{ "Chambers and schedules"|appointment_label:lang }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'appointment.css' %}"><script src="{% static 'chamber-editor.js' %}" defer></script>{% endblock %}
+{% block body %}
+<section class="wrap section appointment-workspace">
+  <h1>{{ "Chambers and schedules"|appointment_label:lang }}</h1>
+  <p>{{ "Active chambers"|appointment_label:lang }} · {{ active_count }} / {% if limit == None %}{{ "Unlimited"|appointment_label:lang }}{% else %}{{ limit }}{% endif %}</p>
+  <p><a href="{% url 'leave' %}">{{ "Manage leave dates"|appointment_label:lang }}</a></p>
+  <div class="appointment-grid">{% for chamber in doctor.chambers.all %}<a class="panel" href="{% url 'edit-chamber' chamber.pk %}">{{ chamber.name }}</a>{% endfor %}</div>
+  {% if form.instance.pk %}<p><a href="{% url 'chambers' %}">{{ "Add chamber"|appointment_label:lang }}</a></p>{% endif %}
+  <div class="panel">
+    <h2>{% if form.instance.pk %}{{ "Edit chamber"|appointment_label:lang }}{% else %}{{ "Add chamber"|appointment_label:lang }}{% endif %}</h2>
+    <form method="post">{% csrf_token %}
+      {{ form.as_p }}
+      <h2>{{ "Visiting schedules"|appointment_label:lang }}</h2>
+      {{ schedules.management_form }}{{ schedules.non_form_errors }}
+      <div id="visiting-rows">{% for row in schedules %}<fieldset>{{ row.as_p }}</fieldset>{% endfor %}</div>
+      <template id="visiting-template"><fieldset>{{ schedules.empty_form.as_p }}</fieldset></template>
+      <button type="button" class="btn btn-outline" data-add-form="{{ schedules.prefix }}" data-template="visiting-template" data-target="visiting-rows" hidden>{{ "Add visiting time"|appointment_label:lang }}</button>
+      <h2>{{ "Closed dates"|appointment_label:lang }}</h2>
+      {{ closures.management_form }}{{ closures.non_form_errors }}
+      <div id="closure-rows">{% for row in closures %}<fieldset>{{ row.as_p }}</fieldset>{% endfor %}</div>
+      <template id="closure-template"><fieldset>{{ closures.empty_form.as_p }}</fieldset></template>
+      <button type="button" class="btn btn-outline" data-add-form="{{ closures.prefix }}" data-template="closure-template" data-target="closure-rows" hidden>{{ "Add closure"|appointment_label:lang }}</button>
+      <p><button class="btn btn-primary">{{ "Save chamber"|appointment_label:lang }}</button></p>
+    </form>
+  </div>
+</section>
+{% endblock %}

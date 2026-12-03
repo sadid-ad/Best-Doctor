@@ -19,7 +19,7 @@ phone_validator = RegexValidator(
 def save_primary_chamber(doctor, *, name, address, phone, fee, days, opens, closes):
     chamber = Chamber.objects.create(
         doctor=doctor, hospital=doctor.hospital, location=doctor.location,
-        name=name, address=address, phone=phone, fee=fee,
+        name=name, clinic_name=name if not doctor.hospital_id else "", address=address, phone=phone, fee=fee,
     )
     Schedule.objects.bulk_create(
         [Schedule(chamber=chamber, weekday=day, opens=opens, closes=closes) for day in days]

@@ -81,6 +81,19 @@ class PlatformTests(TestCase):
     def completed_visit(self):
         return Appointment.objects.create(patient=self.patient, chamber=self.chamber, start=self.start-timedelta(days=7), status="completed", name="Patient", phone="01700000000", visit="New patient", consultation="In-Clinic Visit")
 
+    def settle_appointment(self, booking):
+        from care.payments import record_appointment_order
+
+        payment = booking.payment
+        payment.order_id = booking.pk
+        payment.save(update_fields=["order_id"])
+        with override_settings(WOO_PAYMENT_METHODS={"stripe"}):
+            record_appointment_order(payment.order_id, {
+                "id": payment.order_id, "status": "processing", "total": str(payment.amount),
+                "currency": payment.currency, "payment_method": "stripe",
+                "transaction_id": f"settled-{booking.pk}", "date_paid_gmt": timezone.now().isoformat(),
+            })
+
     def test_public_routes(self):
         for path in [
             "/",
@@ -155,7 +168,138 @@ class PlatformTests(TestCase):
         self.client.force_login(self.owner)
         self.client.post(f"/appointments/{obj.pk}/confirmed/")
         obj.refresh_from_db()
+        self.assertEqual(obj.status, "pending")
+        self.settle_appointment(obj)
+        obj.refresh_from_db()
         self.assertEqual(obj.status, "confirmed")
+
+    @override_settings(
+        WOO_STORE_URL="https://store.example.invalid", WOO_KEY="test-key", WOO_SECRET="test-secret",
+        WOO_WEBHOOK_SECRET="test-webhook", WOO_PAYMENT_METHODS={"stripe"}, WOO_APPOINTMENT_PRODUCT_ID="77",
+    )
+    def test_appointment_review_and_verified_checkout(self):
+        import base64
+        import hashlib
+        import hmac
+        import json
+        from unittest.mock import patch
+
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        book = self.doctor.get_absolute_url() + "book/"
+        choice = {
+            "chamber": self.chamber.pk, "date": self.start.date().isoformat(),
+            "time": self.start.strftime("%H:%M"),
+        }
+        self.assertEqual(self.client.get(book).context["step"], 1)
+        self.assertEqual(self.client.get(book, {"chamber": self.chamber.pk}).context["step"], 2)
+        self.assertEqual(self.client.get(book, {"chamber": self.chamber.pk, "date": choice["date"]}).context["step"], 3)
+        self.assertEqual(self.client.get(book, choice).context["step"], 4)
+        self.client.get("/language/en/")
+        data = {
+            "chamber": self.chamber.pk, "start": self.start.isoformat(), "name": "Patient",
+            "phone": "01712345678", "email": self.patient.email, "message": "Routine consultation",
+            "consultation": "In-Clinic Visit", "visit": "New patient",
+        }
+        review = self.client.post(book, {**data, "action": "review"})
+        self.assertContains(review, "Review your appointment")
+        self.assertFalse(Appointment.objects.exists())
+        self.assertEqual(self.client.post(book, {**data, "action": "pay", "quote": "invalid"}).status_code, 200)
+        self.assertFalse(Appointment.objects.exists())
+        response = self.client.post(book, {**data, "action": "pay", "quote": review.context["quote"]})
+        checkout = response["Location"]
+        booking = Appointment.objects.get()
+        self.assertEqual(booking.status, "pending")
+        self.assertEqual(booking.email, data["email"])
+        self.assertEqual(self.client.get(checkout, {"success": "1"}).status_code, 200)
+        order = {
+            "id": 1000, "status": "pending", "currency": "BDT", "total": "100.00",
+            "payment_url": "https://store.example.invalid/checkout/order-pay/1000",
+        }
+        with patch("billing.woocommerce.request_order", return_value=order) as api:
+            self.assertEqual(self.client.post(checkout)["Location"], order["payment_url"])
+            self.assertEqual(self.client.post(checkout)["Location"], order["payment_url"])
+            self.assertEqual(api.call_count, 1)
+            self.assertNotIn("message", api.call_args.kwargs["payload"])
+        payload = json.dumps({"id": 1000}).encode()
+        signature = base64.b64encode(hmac.new(b"test-webhook", payload, hashlib.sha256).digest()).decode()
+        hook = "/payments/woocommerce/webhook/"
+        headers = {"HTTP_X_WC_WEBHOOK_TOPIC": "order.updated", "HTTP_X_WC_WEBHOOK_SIGNATURE": signature}
+        self.assertEqual(self.client.post(hook, payload, content_type="application/json").status_code, 403)
+        capture = {
+            **order, "status": "processing", "transaction_id": "appointment-test",
+            "date_paid_gmt": timezone.now().isoformat(), "payment_method": "stripe",
+        }
+        with patch("billing.woocommerce.request_order", return_value=capture):
+            for _ in range(2):
+                self.assertEqual(self.client.post(hook, payload, content_type="application/json", **headers).status_code, 204)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "confirmed")
+        self.assertEqual(booking.payment.transaction_id, "appointment-test")
+        self.assertEqual(booking.history.count(), 2)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/operations/payments/", {"source": "appointment"}), "appointment-test")
+        self.assertContains(self.client.get("/operations/payments/"), "appointment-test")
+        self.assertContains(self.client.get(f"/operations/appointments/{booking.pk}/"), "appointment-test")
+
+    def test_expired_payment_hold_releases_slot_without_confirming_late_payment(self):
+        from care.payments import record_appointment_order
+        from care.services import reserve
+
+        self.activate_plan()
+        data = {
+            "chamber": self.chamber, "start": self.start, "name": "Patient", "phone": "01700000000",
+            "consultation": "In-Clinic Visit", "visit": "New patient",
+        }
+        old = reserve(self.patient, data)
+        payment = old.payment
+        payment.order_id = 1234
+        payment.hold_until = timezone.now() - timedelta(seconds=1)
+        payment.save(update_fields=["order_id", "hold_until"])
+        new = reserve(self.patient, data)
+        with override_settings(WOO_PAYMENT_METHODS={"stripe"}):
+            record_appointment_order(1234, {
+                "id": 1234, "status": "processing", "total": str(payment.amount), "currency": "BDT",
+                "payment_method": "stripe", "transaction_id": "late-appointment",
+                "date_paid_gmt": timezone.now().isoformat(),
+            })
+        old.refresh_from_db()
+        new.refresh_from_db()
+        self.assertEqual(old.status, "cancelled")
+        self.assertEqual(old.payment.status, "refund_required")
+        self.assertEqual(new.status, "pending")
+
+    def test_chamber_editor_enforces_current_plan_capacity(self):
+        from billing.models import Payment, Plan, Subscription
+
+        self.client.force_login(self.owner)
+        data = {
+            "name": "Second Chamber", "hospital": self.hospital.pk, "address": "Second Street",
+            "location": self.loc.pk, "district": self.loc.district_id, "phone": "01712345678",
+            "fee": "250", "active": "on", "whatsapp_access": "disabled",
+            "schedules-TOTAL_FORMS": 1, "schedules-INITIAL_FORMS": 0,
+            "schedules-0-weekday": 0, "schedules-0-opens": "09:00", "schedules-0-closes": "11:00",
+            "closures-TOTAL_FORMS": 0, "closures-INITIAL_FORMS": 0,
+        }
+        path = "/dashboard/chambers/"
+        self.assertEqual(self.client.post(path, data).status_code, 200)
+        self.assertEqual(self.doctor.chambers.count(), 1)
+        now = timezone.now()
+        standard = Subscription.objects.create(
+            doctor=self.doctor, plan=Plan.objects.get(code="standard"),
+            starts=now - timedelta(days=1), expires=now + timedelta(days=1),
+        )
+        Payment.objects.create(subscription=standard, reference="standard-test", status="settled", amount=1000)
+        self.assertEqual(self.client.post(path, data).status_code, 302)
+        self.assertEqual(self.client.post(path, {**data, "name": "Third Chamber"}).status_code, 200)
+        self.assertEqual(self.doctor.chambers.count(), 2)
+        pro = Subscription.objects.create(
+            doctor=self.doctor, plan=Plan.objects.get(code="pro"),
+            starts=now - timedelta(minutes=1), expires=now + timedelta(days=2),
+        )
+        Payment.objects.create(subscription=pro, reference="pro-test", status="settled", amount=1500)
+        self.assertEqual(self.client.post(path, {**data, "name": "Third Chamber"}).status_code, 302)
+        self.assertEqual(self.doctor.chambers.count(), 3)
 
     def test_application_and_approval(self):
         data = {
@@ -556,8 +700,10 @@ class PlatformTests(TestCase):
         self.client.force_login(self.owner)
         booking = Appointment.objects.get()
         url = f"/api/v1/appointments/{booking.pk}/transition/"
+        self.assertEqual(self.client.post(url,{"status":"rescheduled","start":(self.start+timedelta(minutes=30)).isoformat()}).status_code,400)
+        self.settle_appointment(booking)
         self.assertEqual(self.client.post(url,{"status":"rescheduled","start":(self.start+timedelta(minutes=30)).isoformat()}).status_code,200)
-        self.assertEqual(booking.history.count(),2)
+        self.assertEqual(booking.history.count(),3)
         self.assertEqual(self.client.post(url,{"status":"no_show"}).status_code,400)
         self.client.force_login(self.patient)
         self.assertEqual(self.client.post("/api/v1/appointments/",data).status_code,201)

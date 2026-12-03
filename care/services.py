@@ -4,15 +4,17 @@ from accounts.activity import record_admin_action
 from accounts.rbac import is_admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from billing.patients import features
 from directory.models import Chamber, Doctor
-from .models import Appointment, AppointmentStatusHistory, Review
+from .models import Appointment, AppointmentPayment, AppointmentStatusHistory, Review
 from .notifications import notify
 
 SLOT = timedelta(minutes=30)
 RELEASED = ("cancelled", "rejected")
+PAYMENT_HOLD = timedelta(minutes=15)
 
 
 def within_schedule(chamber, start):
@@ -35,11 +37,32 @@ def within_schedule(chamber, start):
 
 
 def visible_appointments(user, rights):
-    from django.db.models import Q
     mine = Q(patient=user)
     if "history" not in rights:
-        mine &= Q(status__in=["pending","confirmed"])
+        mine &= Q(status__in=["pending","confirmed"]) | Q(payment__isnull=False)
     return Appointment.objects.filter(mine | Q(chamber__doctor__owner=user))
+
+
+def reserved_appointments():
+    return Appointment.objects.exclude(status__in=RELEASED).exclude(
+        status="pending", payment__hold_until__lte=timezone.now(),
+        payment__status__in=("pending", "failed", "on-hold")
+    )
+
+
+def expire_holds(doctor_id):
+    # The caller holds the doctor row lock, as do checkout, booking and payment updates.
+    holds = AppointmentPayment.objects.filter(
+        appointment__chamber__doctor_id=doctor_id, appointment__status="pending",
+        hold_until__lte=timezone.now(), status__in=("pending", "failed", "on-hold"),
+    ).select_related("appointment")
+    for payment in holds:
+        booking = payment.appointment
+        booking.status = "cancelled"
+        booking.save(update_fields=["status"])
+        payment.status = "expired"
+        payment.save(update_fields=["status"])
+        AppointmentStatusHistory.objects.create(appointment=booking, status=booking.status, start=booking.start)
 
 
 def validate_slot(chamber, start, exclude=None):
@@ -48,7 +71,7 @@ def validate_slot(chamber, start, exclude=None):
         raise ValidationError("Choose a future half-hour slot.")
     if not within_schedule(chamber, start):
         raise ValidationError("The full appointment must fit inside an open chamber session.")
-    busy = Appointment.objects.filter(chamber__doctor_id=chamber.doctor_id, start__gt=start-SLOT, start__lt=start+SLOT).exclude(status__in=RELEASED)
+    busy = reserved_appointments().filter(chamber__doctor_id=chamber.doctor_id, start__gt=start-SLOT, start__lt=start+SLOT)
     if busy.exclude(pk=exclude).exists():
         raise ValidationError("The doctor is already booked during this time.")
 
@@ -64,7 +87,7 @@ def record(booking, actor):
 
 
 @transaction.atomic
-def reserve(user, data):
+def reserve(user, data, *, expected_fee=None):
     rights = features(user)
     if "booking" not in rights:
         raise PermissionDenied("An active appointment booking plan is required.")
@@ -74,10 +97,23 @@ def reserve(user, data):
     chamber = Chamber.objects.filter(pk=data["chamber"].pk, doctor=doctor).first()
     if not chamber:
         raise ValidationError("This chamber is no longer available.")
+    fee = chamber.consultation_fee
+    if fee is None:
+        raise ValidationError("This chamber has no published consultation fee.")
+    if expected_fee is not None and expected_fee != fee:
+        raise ValidationError("The consultation fee changed. Review the updated price before booking.")
+    expire_holds(doctor.pk)
     validate_slot(chamber, data["start"])
     try:
         with transaction.atomic():
-            booking = Appointment.objects.create(**{**data, "chamber": chamber}, patient=user, fee=chamber.fee, priority="priority" in rights)
+            booking = Appointment.objects.create(
+                **{**data, "chamber": chamber, "email": data.get("email") or user.email},
+                patient=user, fee=fee, priority="priority" in rights, status="pending" if fee else "confirmed",
+            )
+            if fee:
+                AppointmentPayment.objects.create(
+                    appointment=booking, amount=fee, hold_until=min(timezone.now() + PAYMENT_HOLD, booking.start),
+                )
     except IntegrityError as exc:
         raise ValidationError("This time has already been reserved.") from exc
     record(booking, user)
@@ -86,6 +122,9 @@ def reserve(user, data):
 
 @transaction.atomic
 def update_booking(booking_id, actor, status, start=None):
+    doctor_id = Appointment.objects.values_list("chamber__doctor_id", flat=True).get(pk=booking_id)
+    doctor = Doctor.objects.select_for_update().get(pk=doctor_id)
+    expire_holds(doctor.pk)
     booking = Appointment.objects.select_for_update(of=("self",)).select_related("chamber__doctor").get(pk=booking_id)
     admin_action = is_admin(actor) and actor.has_perm("care.change_appointment")
     manager = actor.pk == booking.chamber.doctor.owner_id or admin_action
@@ -93,11 +132,13 @@ def update_booking(booking_id, actor, status, start=None):
         raise PermissionDenied
     if booking.status not in ("pending","confirmed"):
         raise ValidationError("This appointment is closed.")
+    payment = getattr(booking, "payment", None)
+    if payment and payment.status != "settled" and status in ("confirmed", "rescheduled"):
+        raise ValidationError("Payment must be verified before confirming or rescheduling this appointment.")
     if status == "cancelled":
         if not manager and booking.start <= timezone.now() + timedelta(hours=settings.CANCELLATION_HOURS):
             raise ValidationError("The patient cancellation window has closed.")
     elif status == "rescheduled":
-        Doctor.objects.select_for_update().get(pk=booking.chamber.doctor_id)
         validate_slot(booking.chamber, start, exclude=booking.pk)
         booking.start, booking.reminder_sent = start, False
         status = "confirmed"
@@ -107,6 +148,9 @@ def update_booking(booking_id, actor, status, start=None):
         raise ValidationError("The appointment has not started yet.")
     booking.status = status
     booking.save(update_fields=["start","status","reminder_sent"])
+    if payment and status in RELEASED:
+        payment.status = "refund_required" if payment.status == "settled" else "cancelled"
+        payment.save(update_fields=["status"])
     record(booking, actor)
     if admin_action:
         record_admin_action(actor, booking, "appointment_" + booking.status)

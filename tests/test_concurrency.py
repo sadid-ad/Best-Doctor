@@ -26,7 +26,7 @@ class ParallelBookings(TransactionTestCase):
             patient = User.objects.create_user(f"patient{i}",f"patient{i}@example.invalid")
             payment = submit_receipt(patient,plan,"Bank",f"TEST-{i}")
             reconcile_patient(payment.pk,staff,"settled",10)
-            chamber = Chamber.objects.create(doctor=doctor,name=f"Site {i}",address="Test")
+            chamber = Chamber.objects.create(doctor=doctor,name=f"Site {i}",address="Test",fee=100)
             Schedule.objects.create(chamber=chamber,weekday=start.weekday(),opens="09:00",closes="12:00")
             pairs.append((patient.pk,chamber.pk))
         barrier = Barrier(2)
