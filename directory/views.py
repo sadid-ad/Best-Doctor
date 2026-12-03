@@ -14,6 +14,7 @@ from care.forms import BookingForm
 from care.models import Appointment
 from accounts.views import Signup, _attach_dev_activation_hint, send_activation
 from accounts.onboarding import listing_plans, needs_onboarding
+from billing.models import PlanRequest
 from care.channels import SMSClient
 from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
@@ -130,9 +131,10 @@ def apply(request):
     data = request.POST if request.method == "POST" else None
     selected_plan = request.session.get("listing_plan", "basic")
     if onboarding:
-        selected_plan = request.session.get("onboarding_plan")
-        if (SMSClient().is_configured() and not owner.phone_verified) or not listing_plans().filter(code=selected_plan).exists():
+        plan = listing_plans().filter(pk=owner.onboarding_plan_id, monthly_usd__isnull=False).first()
+        if (SMSClient().is_configured() and not owner.phone_verified) or not plan:
             return redirect("doctor-onboarding")
+        selected_plan = plan.code
         if data is not None:
             data = data.copy()
             data["requested_plan"] = selected_plan
@@ -159,6 +161,10 @@ def apply(request):
                     owner.role = "doctor"
                     owner.save(update_fields=["role"])
                 doctor = form.submit(owner)
+                if onboarding and plan.code != "basic":
+                    PlanRequest.objects.create(
+                        doctor=doctor, plan=plan, months=1, quoted_usd=plan.monthly_usd
+                    )
         except IntegrityError:
             form.add_error(
                 None,
@@ -167,7 +173,8 @@ def apply(request):
         else:
             request.session.pop("listing_plan", None)
             if onboarding:
-                request.session.pop("onboarding_plan", None)
+                if plan.code != "basic":
+                    return redirect("doctor-checkout")
             if wants_account:
                 sent, err = send_activation(owner, request=request)
                 if sent and "console" in settings.EMAIL_BACKEND:

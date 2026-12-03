@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · BEST DOCTORS{% endblock %}
 {% block body %}
+{% if has_doctor_checkout %}
+<div class="wrap"><a class="btn btn-outline" href="{% url 'doctor-checkout' %}">{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %}</a></div>
+{% endif %}
 
 <!-- Dashboard header — different for free vs premium patient -->
 {% if user.role == "patient" %}

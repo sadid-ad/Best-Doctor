@@ -10,7 +10,7 @@ class ReconciliationForm(forms.Form):
         max_length=120, required=False, label="Merchant transaction reference"
     )
     amount = forms.DecimalField(
-        min_value=0, decimal_places=2, required=False, label="Settled amount in BDT"
+        min_value=0, decimal_places=2, required=False, label="Settled amount in the request currency"
     )
     verified = forms.BooleanField(
         required=False, label="I checked the settled payment in the merchant records."

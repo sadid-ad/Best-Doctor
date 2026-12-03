@@ -13,6 +13,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 from accounts.models import User
 from accounts.onboarding import needs_onboarding
+from billing.models import PlanRequest
 from billing.models import PatientPayment, PatientSubscription, Subscription
 from care.models import Appointment, Favorite, Notification, Review
 from care.models import ConsultationSession
@@ -52,6 +53,9 @@ def dashboard(request):
         else [],
         "upcoming": appointments.filter(status__in=["pending","confirmed"], start__gt=now).order_by("-priority","start")[:20],
         "doctor": doctor,
+        "has_doctor_checkout": bool(doctor and PlanRequest.objects.filter(
+            doctor=doctor, quoted_usd__isnull=False
+        ).exists()),
         "appointments": appointments,
         "favorites": Favorite.objects.filter(
             patient=user, doctor__status="approved", doctor__active=True

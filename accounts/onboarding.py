@@ -16,6 +16,25 @@ from .models import User
 from .verification import normalize_phone
 
 
+PLAN_COPY = {
+    "basic": {
+        "en": ("Basic", ("1 Chamber", "Standard Listing")),
+        "bn": ("বেসিক", ("১টি চেম্বার", "সাধারণ তালিকাভুক্তি")),
+        "icon": "bi-hospital",
+    },
+    "standard": {
+        "en": ("Standard", ("2 Chambers", "Own Phone Number", "Website", "SEO", "Tags", "Verified Badge")),
+        "bn": ("স্ট্যান্ডার্ড", ("২টি চেম্বার", "নিজস্ব ফোন নম্বর", "ওয়েবসাইট", "সার্চ ইঞ্জিন অপটিমাইজেশন", "ট্যাগ", "যাচাইকৃত ব্যাজ")),
+        "icon": "bi-patch-check",
+    },
+    "pro": {
+        "en": ("Pro", ("Unlimited Chambers", "Top Placement", "Email Alerts", "WhatsApp Alerts", "SMS Alerts")),
+        "bn": ("প্রো", ("সীমাহীন চেম্বার", "তালিকার শীর্ষে স্থান", "ইমেইল বিজ্ঞপ্তি", "হোয়াটসঅ্যাপ বিজ্ঞপ্তি", "এসএমএস বিজ্ঞপ্তি")),
+        "icon": "bi-stars",
+    },
+}
+
+
 def needs_onboarding(user):
     return (
         user.is_authenticated and user.is_active and user.email_verified
@@ -24,7 +43,10 @@ def needs_onboarding(user):
 
 
 def listing_plans():
-    return Plan.objects.filter(code__in=("basic", "standard", "pro")).order_by("pk")
+    return Plan.objects.filter(
+        Q(code="basic", monthly_usd=0)
+        | Q(code__in=("standard", "pro"), monthly_usd__gt=0)
+    ).order_by("code")
 
 
 class DoctorJoinForm(forms.Form):
@@ -137,16 +159,28 @@ def doctor_onboarding(request):
 
     phone_required = SMSClient().is_configured() and not request.user.phone_verified
     plans = listing_plans()
-    selected = request.session.get("onboarding_plan", "")
+    selected = request.user.onboarding_plan_id
     invalid_plan = False
     if request.method == "POST" and not phone_required:
         code = request.POST.get("plan", "")
-        if plans.filter(code=code).exists():
-            request.session["onboarding_plan"] = code
+        plan = plans.filter(code=code, monthly_usd__isnull=False).first()
+        if plan:
+            request.user.onboarding_plan = plan
+            request.user.save(update_fields=["onboarding_plan"])
             return redirect("apply")
         invalid_plan = True
+    cards = []
+    if not phone_required:
+        language = get_lang(request)
+        for plan in plans:
+            title, benefits = PLAN_COPY[plan.code][language]
+            cards.append({
+                "plan": plan, "title": title, "benefits": benefits,
+                "icon": PLAN_COPY[plan.code]["icon"],
+                "price": f"{plan.monthly_usd:,.2f}" if plan.monthly_usd is not None else "",
+            })
     return render(request, "registration/doctor_onboarding.html", {
-        "plans": plans,
+        "cards": cards,
         "selected": selected,
         "phone_required": phone_required,
         "invalid_plan": invalid_plan,

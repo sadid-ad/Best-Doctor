@@ -188,3 +188,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {"TITLE": "Best Doctor API", "VERSION": "1.0.0"}
 
 CANCELLATION_HOURS = int(os.getenv("CANCELLATION_HOURS", "0"))
+DOCTOR_PAYMENT_URLS = {
+    code: os.getenv(f"DOCTOR_{code.upper()}_PAYMENT_URL", "").strip()
+    for code in ("standard", "pro")
+}

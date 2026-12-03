@@ -2,6 +2,7 @@
 <section class="wrap narrow section panel">
   <h1>Review billing request</h1>
   <p>{{ record.doctor }} · {{ record.plan }} · {{ record.months }} month(s) · {{ record.get_status_display }}</p>
+  {% if record.quoted_usd != None %}<p>Quoted total: USD {{ record.quoted_usd }}{% if record.checkout_reference %} · Submitted reference: {{ record.checkout_reference }}{% endif %}</p>{% endif %}
   {% if record.status == "pending" %}
   <p>Paid terms require a settled merchant receipt. The new term begins when the current granted term ends.</p>
   <form method="post">{% csrf_token %}{{ form.as_p }}<button>Record decision</button></form>

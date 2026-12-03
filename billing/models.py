@@ -8,6 +8,7 @@ class Plan(models.Model):
     code = models.SlugField(unique=True)
     label = models.CharField(max_length=100)
     chamber_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    monthly_usd = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     monthly_bdt = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
@@ -37,6 +38,7 @@ class Payment(models.Model):
     subscription = models.ForeignKey(Subscription, on_delete=models.PROTECT)
     reference = models.CharField(max_length=120, unique=True)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="BDT")
     status = models.CharField(
         max_length=20,
         choices=[(x, x) for x in ("pending", "settled", "failed")],
@@ -45,6 +47,8 @@ class Payment(models.Model):
 
 
 class PlanRequest(models.Model):
+    quoted_usd = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    checkout_reference = models.CharField(max_length=120, blank=True)
     subscription = models.OneToOneField(
         Subscription, on_delete=models.PROTECT, null=True, blank=True
     )

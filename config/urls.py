@@ -18,7 +18,7 @@ from publishing.models import Article
 from . import dashboard
 from .api import router
 from .operations import operations
-from billing.views import review_request
+from billing.views import doctor_checkout, review_request
 from care.availability import slots
 from directory.claims import claim, decide
 from billing.catalog import cart, catalog, checkout
@@ -132,6 +132,7 @@ urlpatterns = [
     path("accounts/register/doctor/", accounts.doctor_signup, name="doctor-signup"),
     path("accounts/join/doctor/", join_doctor, name="doctor-join"),
     path("dashboard/onboarding/", doctor_onboarding, name="doctor-onboarding"),
+    path("dashboard/doctor-checkout/", doctor_checkout, name="doctor-checkout"),
     path("accounts/password-reset/", auth_views.PasswordResetView.as_view(), name="password-reset"),
     path("accounts/profile/", accounts.profile),
     path("accounts/phone/verify/", accounts.phone_verify, name="phone-verify"),

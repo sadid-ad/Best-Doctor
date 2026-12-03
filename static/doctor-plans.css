@@ -1,0 +1,35 @@
+.doctor-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  border: 0;
+  margin: 1.5rem 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.doctor-plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+  padding: 1.35rem;
+  border: 2px solid var(--border);
+  border-radius: 1rem;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.doctor-plan-recommended { border-color: var(--teal); }
+.doctor-plan-card:has(input:checked) { box-shadow: 0 0 0 2px var(--teal); }
+.doctor-plan-card:focus-within { outline: 2px solid var(--teal); outline-offset: 4px; }
+.doctor-plan-top, .doctor-plan-benefits > span { display: flex; align-items: center; gap: .6rem; }
+.doctor-plan-top input { margin-inline-start: auto; accent-color: var(--teal); }
+.doctor-plan-top > i { color: var(--teal); font-size: 1.6rem; }
+.doctor-plan-name { font-weight: 700; font-size: 1.25rem; }
+.doctor-plan-price strong { font-size: clamp(1.35rem, 2.4vw, 2rem); }
+.doctor-plan-benefits { display: grid; gap: .55rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.doctor-plan-benefits i { color: var(--teal); }
+
+@media (max-width: 760px) {
+  .doctor-plan-grid { grid-template-columns: 1fr; }
+}

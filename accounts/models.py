@@ -7,6 +7,9 @@ from django.utils import timezone
 
 
 class User(AbstractUser):
+    onboarding_plan = models.ForeignKey(
+        "billing.Plan", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     class Meta(AbstractUser.Meta):
         permissions = [
             (

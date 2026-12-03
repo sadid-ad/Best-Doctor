@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %} · BEST DOCTORS{% endblock %}
+{% block body %}
+<section class="wrap section narrow">
+  <div class="panel">
+    <h1>{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %}</h1>
+    <p><strong>{% if lang == "bn" %}{% if record.plan.code == "standard" %}স্ট্যান্ডার্ড{% else %}প্রো{% endif %}{% else %}{{ record.plan.label }}{% endif %}</strong> · ${{ record.quoted_usd|floatformat:"2g" }}
+      {% if record.months == 1 %}{% if lang == "bn" %}/ মাস{% else %}/ Month{% endif %}
+      {% else %}{% if lang == "bn" %} / {{ record.months }} মাস{% else %} / {{ record.months }} months{% endif %}{% endif %}
+    </p>
+    {% if record.status == "pending" %}
+      {% if checkout_url %}
+        <a class="btn btn-primary" href="{{ checkout_url }}">{% if lang == "bn" %}পেমেন্ট করুন{% else %}Continue to payment{% endif %}</a>
+      {% else %}
+        <p><a href="{% url 'contact' %}">{% if lang == "bn" %}পেমেন্টের নির্দেশনার জন্য যোগাযোগ করুন{% else %}Contact us for payment instructions{% endif %}</a></p>
+      {% endif %}
+      <p>{% if lang == "bn" %}পেমেন্টের পর লেনদেন নম্বর জমা দিন। প্রোফাইল অনুমোদন ও পেমেন্ট যাচাইয়ের পর প্ল্যান চালু হবে।{% else %}After payment, submit the transaction reference. Your plan starts after profile approval and payment verification.{% endif %}</p>
+      {% if record.checkout_reference %}<p role="status">{% if lang == "bn" %}যাচাইয়ের জন্য জমা দেওয়া হয়েছে{% else %}Submitted for verification{% endif %} · {{ record.checkout_reference }}</p>{% endif %}
+      {% if reference_invalid %}<p role="alert">{% if lang == "bn" %}সঠিক লেনদেন নম্বর লিখুন।{% else %}Enter a valid transaction reference.{% endif %}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="id_reference">{% if lang == "bn" %}লেনদেন নম্বর{% else %}Transaction reference{% endif %}</label>
+          <input id="id_reference" name="reference" maxlength="120" required value="{{ record.checkout_reference }}">
+        </div>
+        <button class="btn btn-primary" type="submit">{% if lang == "bn" %}যাচাইয়ের জন্য জমা দিন{% else %}Submit for verification{% endif %}</button>
+      </form>
+    {% elif record.subscription %}
+      <p>{% if lang == "bn" %}পেমেন্ট যাচাই করা হয়েছে।{% else %}Payment verified.{% endif %}</p>
+      <p>{% if lang == "bn" %}শুরুর তারিখ{% else %}Start date{% endif %} · {{ record.subscription.starts|date }}</p>
+      <p>{% if lang == "bn" %}নবায়নের তারিখ{% else %}Renewal date{% endif %} · {{ record.subscription.expires|date }}</p>
+    {% else %}
+      <p>{% if lang == "bn" %}পেমেন্টের অনুরোধটি প্রত্যাখ্যান করা হয়েছে।{% else %}The payment request was declined.{% endif %}</p>
+    {% endif %}
+    <p><a href="{% url 'dashboard' %}">{{ ui.dashboard }}</a></p>
+  </div>
+</section>
+{% endblock %}

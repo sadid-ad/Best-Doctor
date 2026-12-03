@@ -37,15 +37,22 @@ def reconcile(request_id, actor, data):
                 "The doctor currently has more chambers than this plan allows."
             )
         paid = plan.code != "basic"
-        if paid and (plan.monthly_bdt is None or plan.monthly_bdt <= 0):
-            raise ValidationError("Configure the approved BDT price first.")
+        usd = request.quoted_usd is not None
+        expected_amount = request.quoted_usd if usd else (
+            plan.monthly_bdt * request.months if plan.monthly_bdt is not None else None
+        )
+        if usd and doctor.status != "approved":
+            raise ValidationError("Approve the doctor profile before granting a paid term.")
+        if paid and (expected_amount is None or expected_amount <= 0):
+            raise ValidationError("Configure the approved price first.")
         if paid and (
             not data.get("verified")
             or not data.get("reference")
-            or data.get("amount") != plan.monthly_bdt * request.months
+            or data.get("amount") != expected_amount
+            or (request.checkout_reference and data["reference"] != request.checkout_reference)
         ):
             raise ValidationError(
-                "Verify the merchant receipt, exact BDT amount and unique transaction reference."
+                "Verify the merchant receipt, exact quoted amount and unique transaction reference."
             )
         now = timezone.now()
         last = (
@@ -68,6 +75,7 @@ def reconcile(request_id, actor, data):
                         subscription=subscription,
                         reference=data["reference"],
                         amount=data["amount"],
+                        currency="USD" if usd else "BDT",
                         status="settled",
                     )
             except IntegrityError as exc:
