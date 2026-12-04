@@ -18,6 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from directory.models import Doctor
+from care.notifications import payment_notice
 from .models import Payment, PlanRequest, WooDoctorOrder
 from .reconciliation import reconcile
 
@@ -136,6 +137,7 @@ def checkout_url(order, doctor):
     })
     order.order_id, order.payment_url = payable_order(remote, order.request.quoted_usd, "USD")
     order.save(update_fields=["order_id", "payment_url"])
+    payment_notice("doctor", order.request_id, "payment_new")
     return order.payment_url
 
 
@@ -151,6 +153,8 @@ def record_order(woo_id, remote):
     record = PlanRequest.objects.select_for_update().get(pk=request_id)
     order = WooDoctorOrder.objects.select_for_update().get(request=record)
     if not matches_quote(record, remote):
+        if verified_capture(remote):
+            payment_notice("doctor", record.pk, "payment_failed")
         return
     status = remote.get("status")
     if status == "refunded" or remote.get("refunds"):
@@ -170,6 +174,7 @@ def record_order(woo_id, remote):
         order.amount = record.quoted_usd
         order.transaction_id, order.payment_method, order.paid_at = capture
         order.save(update_fields=["status", "transaction_id", "amount", "payment_method", "paid_at"])
+        payment_notice("doctor", record.pk, "payment_success", doctor.owner)
         if doctor.status == "inactive":
             doctor.status = "pending"
             doctor.save(update_fields=["status"])
@@ -181,6 +186,8 @@ def record_order(woo_id, remote):
     elif status in ("failed", "pending", "on-hold", "cancelled"):
         order.status = status
         order.save(update_fields=["status"])
+        if status == "failed":
+            payment_notice("doctor", record.pk, "payment_failed", doctor.owner)
 
 
 @csrf_exempt

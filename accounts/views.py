@@ -498,6 +498,7 @@ def patient_signup(request):
 
 
 def doctor_signup(request):
+    from care.notifications import notify, notify_admins
     """Dedicated doctor registration creating user + pending Doctor profile."""
     form = DoctorSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -509,6 +510,12 @@ def doctor_signup(request):
                 "A matching username, email, or BMDC registration number already exists.",
             )
         else:
+            values = {"event": "doctor_registered", "key": f"doctor-registered:{user.pk}", "reference": user.pk}
+            notify(user, **values)
+            notify_admins(**values)
+            values = {"event": "profile_submitted", "key": f"doctor-profile:{_doctor.pk}", "reference": _doctor.pk}
+            notify(user, **values)
+            notify_admins(**values)
             messages.success(
                 request,
                 "Doctor account and profile submitted! You can sign in once an administrator approves your profile.",

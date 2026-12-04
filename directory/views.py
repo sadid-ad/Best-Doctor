@@ -125,6 +125,7 @@ def detail(request, slug):
 
 
 def apply(request):
+    from care.notifications import notify, notify_admins
     owner = request.user if request.user.is_authenticated else None
     if owner and Doctor.objects.filter(owner=owner).exists():
         return redirect("dashboard")
@@ -151,6 +152,14 @@ def apply(request):
                     owner.role = "doctor"
                     owner.save(update_fields=["role"])
                 doctor = form.submit(owner)
+                values = {"event": "profile_submitted", "key": f"doctor-profile:{doctor.pk}", "reference": doctor.pk}
+                notify_admins(**values)
+                if owner:
+                    notify(owner, **values)
+                if wants_account:
+                    values = {"event": "doctor_registered", "key": f"doctor-registered:{owner.pk}", "reference": owner.pk}
+                    notify(owner, **values)
+                    notify_admins(**values)
         except IntegrityError:
             form.add_error(
                 None,

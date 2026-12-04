@@ -71,6 +71,8 @@ def submit_receipt(user, plan, provider, reference):
             raise ValidationError("This receipt has already been submitted.")
         payment = PatientPayment.objects.create(patient=user, plan=plan, provider=provider, reference=reference, amount=plan.price_bdt, days=plan.days)
         PaymentTransaction.objects.create(payment=payment,status="pending",actor=user)
+        from care.notifications import payment_notice
+        payment_notice("patient", payment.pk, "payment_new")
         return payment
 
 
@@ -94,12 +96,13 @@ def reconcile_patient(pk, actor, decision, verified_amount=None):
         last = PatientSubscription.objects.filter(payment__patient=payment.patient, payment__status="settled", expires__gt=now).order_by("-expires").first()
         starts = last.expires if last else now
         PatientSubscription.objects.create(payment=payment, starts=starts, expires=starts + timedelta(days=payment.days))
-        message = f"Payment confirmed. Your {payment.plan} subscription runs from {timezone.localdate(starts)} to {timezone.localdate(starts + timedelta(days=payment.days))}."
-    else:
-        message = f"Your payment was marked {decision}."
-    from care.notifications import notify
+
+    from care.notifications import notify, payment_notice
     PaymentTransaction.objects.create(payment=payment,status=decision,actor=actor)
-    notify(payment.patient, message)
+    if decision in ("settled", "failed"):
+        payment_notice("patient", payment.pk, "payment_success" if decision == "settled" else "payment_failed", payment.patient)
+    else:
+        notify(payment.patient, f"Your payment was marked {decision}.")
 
 
 class SettlementForm(forms.Form):
@@ -187,11 +190,14 @@ def initiate_gateway(request):
             days=plan.days,
         )
         PaymentTransaction.objects.create(payment=payment, status="pending", actor=request.user)
+        from care.notifications import payment_notice
+        payment_notice("patient", payment.pk, "payment_new")
     callback_url = request.build_absolute_uri(reverse("gateway-callback", args=[provider]))
     cancel_url = request.build_absolute_uri(reverse("patient-plans"))
     try:
         result = gateway.initiate(payment, callback_url, cancel_url)
     except GatewayError as exc:
+        payment_notice("patient-init", payment.pk, "payment_failed")
         messages.error(request, str(exc))
         return redirect("patient-plans")
     return redirect(result.redirect_url)
@@ -236,10 +242,6 @@ def gateway_callback(request, provider):
         PaymentTransaction.objects.create(
             payment=payment, status="settled", actor=payment.patient
         )
-        from care.notifications import notify
-
-        notify(
-            payment.patient,
-            f"Payment confirmed via {provider}. Your {payment.plan} subscription is active until {timezone.localdate(starts + timedelta(days=payment.days))}.",
-        )
+        from care.notifications import payment_notice
+        payment_notice("patient", payment.pk, "payment_success", payment.patient)
     return JsonResponse({"status": "settled"})

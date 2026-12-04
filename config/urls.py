@@ -23,6 +23,7 @@ from .operations import operations
 from billing.views import doctor_checkout, review_request
 from billing.woocommerce import order_webhook
 from care.availability import slots
+from care import inbox
 from care.booking import book
 from care.payments import checkout as appointment_checkout
 from directory.claims import claim, decide
@@ -107,6 +108,14 @@ urlpatterns = [
     ),
     path("doctor/<str:slug>/claim/", claim),
     path("dashboard/claims/<int:pk>/<slug:decision>/", decide),
+    path("notifications/", inbox.inbox, name="notification-inbox"),
+    path("notifications/read/", inbox.mark_read, name="notification-read-all"),
+    path("notifications/<int:pk>/read/", inbox.mark_read, name="notification-read"),
+    path("notifications/preferences/", inbox.preferences, name="notification-preferences"),
+    path("operations/notifications/", inbox.admin_inbox, name="notification-admin"),
+    path("operations/notifications/<int:pk>/read/", inbox.admin_read, name="notification-admin-read"),
+    path("operations/notifications/preferences/<int:pk>/", inbox.admin_preferences, name="notification-admin-preferences"),
+    path("operations/notifications/templates/", inbox.templates, name="notification-templates"),
     path("operations/", operations),
     path("operations/doctors/", doctor_admin.doctors, name="admin-doctors"),
     path("operations/doctors/<int:pk>/", doctor_admin.doctor_detail, name="admin-doctor-detail"),

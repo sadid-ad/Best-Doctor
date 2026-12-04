@@ -10,6 +10,7 @@ from .models import PlanRequest, Subscription, WooDoctorOrder
 from .woocommerce import checkout_url as woo_checkout_url, WooCommerceError
 from accounts.activity import record_admin_action
 from accounts.rbac import admin_required
+from care.notifications import payment_notice
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from .forms import ReconciliationForm
@@ -54,12 +55,14 @@ def doctor_checkout(request):
                 return redirect(woo_checkout_url(order, record.doctor))
             except WooCommerceError:
                 checkout_error = True
+                payment_notice("doctor-init", record.pk, "payment_failed")
         return render(request, "doctor-checkout.html", {
             "record": record, "woo_order": order, "checkout_error": checkout_error,
         })
     form = forms.Form(request.POST if request.method == "POST" else None)
     form.fields["reference"] = forms.CharField(max_length=120)
     if record.status == "pending" and form.is_valid():
+        payment_notice("doctor", record.pk, "payment_new")
         record.checkout_reference = form.cleaned_data["reference"]
         record.save(update_fields=["checkout_reference"])
         return redirect("doctor-checkout")

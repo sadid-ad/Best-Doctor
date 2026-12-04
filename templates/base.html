@@ -57,6 +57,7 @@
       <!-- Unified Auth / Dashboard -->
       <div class="nav-auth" style="margin-left:.35rem">
         {% if user.is_authenticated %}
+          <a href="{% url 'notification-inbox' %}" aria-label="{% if lang == 'bn' %}বিজ্ঞপ্তি{% else %}Notifications{% endif %}"><i class="bi bi-bell" aria-hidden="true"></i></a>
           {% if patient_tier == "premium" %}
             <span class="premium-badge">⭐ Premium</span>
           {% endif %}

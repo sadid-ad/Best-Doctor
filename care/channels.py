@@ -34,6 +34,20 @@ class WhatsAppBusinessClient:
         return bool(self.token and self.phone_number_id)
 
     def send_text(self, to_phone: str, body: str) -> ChannelResult:
+        return self._send(to_phone, {"type": "text", "text": {"body": body[:1024]}})
+
+    def send_notification(self, to_phone: str, body: str, language: str) -> ChannelResult:
+        from django.conf import settings
+
+        name = settings.WHATSAPP_NOTIFICATION_TEMPLATES.get(language)
+        if not name:
+            return self.send_text(to_phone, body)
+        return self._send(to_phone, {"type": "template", "template": {
+            "name": name, "language": {"code": language},
+            "components": [{"type": "body", "parameters": [{"type": "text", "text": body[:500]}]}],
+        }})
+
+    def _send(self, to_phone, content) -> ChannelResult:
         if not self.is_configured():
             return ChannelResult(
                 sent=False,
@@ -52,8 +66,7 @@ class WhatsAppBusinessClient:
             {
                 "messaging_product": "whatsapp",
                 "to": digits,
-                "type": "text",
-                "text": {"body": body[:1024]},
+                **content,
             }
         ).encode("utf-8")
         req = urlrequest.Request(
@@ -68,8 +81,8 @@ class WhatsAppBusinessClient:
         try:
             with urlrequest.urlopen(req, timeout=8) as resp:
                 return ChannelResult(sent=200 <= resp.status < 300, provider="whatsapp_business")
-        except URLError as exc:
-            return ChannelResult(sent=False, provider="whatsapp_business", reason=str(exc))
+        except URLError:
+            return ChannelResult(sent=False, provider="whatsapp_business", reason="WhatsApp delivery failed.")
 
 
 class SMSClient:
@@ -112,8 +125,8 @@ class SMSClient:
         try:
             with urlrequest.urlopen(req, timeout=8) as resp:
                 return ChannelResult(sent=200 <= resp.status < 300, provider="sms")
-        except URLError as exc:
-            return ChannelResult(sent=False, provider="sms", reason=str(exc))
+        except URLError:
+            return ChannelResult(sent=False, provider="sms", reason="SMS delivery failed.")
 
 
 def dispatch_external_notification(user, message: str) -> list[ChannelResult]:

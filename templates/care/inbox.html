@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static admin_copy %}
+{% block title %}{{ "Notifications"|ops_label:lang }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'admin-workspace.css' %}">{% endblock %}
+{% block body %}
+{% if operations %}{% include "admin_workspace/nav.html" %}{% endif %}
+<section class="wrap section admin-workspace">
+  <div class="admin-heading">
+    <h1>{{ "Notifications"|ops_label:lang }}</h1>
+    <div class="admin-actions">
+      {% if operations %}
+        {% if perms.care.change_notification %}
+          <a class="btn btn-outline" href="{% url 'notification-templates' %}">{% if lang == "bn" %}বার্তার টেমপ্লেট{% else %}Message templates{% endif %}</a>
+        {% endif %}
+        {% if perms.care.add_notification %}
+          <a class="btn btn-outline" href="/operations/notifications/new/">{% if lang == "bn" %}বিজ্ঞপ্তি লিখুন{% else %}Compose notification{% endif %}</a>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-outline" href="{% url 'notification-preferences' %}">{% if lang == "bn" %}বিজ্ঞপ্তির পছন্দ{% else %}Preferences{% endif %}</a>
+        <form method="post" action="{% url 'notification-read-all' %}">{% csrf_token %}
+          <button class="btn btn-outline">{% if lang == "bn" %}সব পড়া হয়েছে চিহ্নিত করুন{% else %}Mark all as read{% endif %}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if operations %}
+    <form method="get" class="panel admin-filters">
+      <label>{{ "Type"|ops_label:lang }}
+        <select name="event"><option value="">{{ "All"|ops_label:lang }}</option>
+          {% for key in events %}<option value="{{ key }}" {% if request.GET.event == key %}selected{% endif %}>{{ key|notification_event:lang }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ "Status"|ops_label:lang }}
+        <select name="state"><option value="">{{ "All"|ops_label:lang }}</option>
+          {% for state in states %}<option value="{{ state }}" {% if request.GET.state == state %}selected{% endif %}>{{ state|ops_label:lang }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="btn btn-primary">{{ "Search"|ops_label:lang }}</button>
+    </form>
+  {% endif %}
+  {% for notification in page %}
+    <article class="panel">
+      <div class="admin-heading">
+        <div>
+          {% if operations %}<strong>{{ notification.user }}</strong> · {{ notification.event|notification_event:lang }} · {% endif %}
+          <time datetime="{{ notification.created|date:'c' }}">{{ notification.created|date:"DATETIME_FORMAT" }}</time>
+          {% if not notification.read_at %}<span class="pill">{{ "unread"|ops_label:lang }}</span>{% endif %}
+        </div>
+        {% if not notification.read_at and not operations or not notification.read_at and perms.care.change_notification %}
+          <form method="post" action="{% if operations %}{% url 'notification-admin-read' notification.pk %}{% else %}{% url 'notification-read' notification.pk %}{% endif %}">{% csrf_token %}
+            <button class="btn btn-outline btn-sm">{% if lang == "bn" %}পড়া হয়েছে চিহ্নিত করুন{% else %}Mark as read{% endif %}</button>
+          </form>
+        {% endif %}
+      </div>
+      <p>{% if lang == "bn" %}{{ notification.message_bn|default:notification.message }}{% else %}{{ notification.message }}{% endif %}</p>
+      {% if operations %}
+        <ul>
+          {% for delivery in notification.deliveries.all %}
+            <li>{{ delivery.channel|title }} · {{ delivery.status|ops_label:lang }}{% if delivery.error %} · {{ delivery.error }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% if perms.care.change_notification %}<a href="{% url 'notification-admin-preferences' notification.user_id %}">{% if lang == "bn" %}প্রাপকের পছন্দ{% else %}Recipient preferences{% endif %}</a>{% endif %}
+      {% endif %}
+    </article>
+  {% empty %}<p>{{ "No records yet."|ops_label:lang }}</p>{% endfor %}
+  {% include "admin_workspace/pagination.html" %}
+</section>
+{% endblock %}

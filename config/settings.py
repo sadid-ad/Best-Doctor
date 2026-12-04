@@ -198,6 +198,10 @@ WOO_KEY = os.getenv("WOO_CONSUMER_KEY", "").strip()
 WOO_SECRET = os.getenv("WOO_CONSUMER_SECRET", "").strip()
 WOO_WEBHOOK_SECRET = os.getenv("WOO_WEBHOOK_SECRET", "").strip()
 WOO_APPOINTMENT_PRODUCT_ID = os.getenv("WOO_APPOINTMENT_PRODUCT_ID", "").strip()
+WHATSAPP_NOTIFICATION_TEMPLATES = {
+    language: os.getenv(f"WHATSAPP_NOTIFICATION_TEMPLATE_{language.upper()}", "").strip()
+    for language in ("en", "bn")
+}
 WOO_DOCTOR_PRODUCTS = {
     code: os.getenv(f"WOO_DOCTOR_{code.upper()}_PRODUCT_ID", "").strip()
     for code in ("standard", "pro")

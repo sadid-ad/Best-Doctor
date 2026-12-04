@@ -359,7 +359,7 @@ class FavoriteViewSet(mixins.CreateModelMixin, mixins.DestroyModelMixin, Private
 class NotificationViewSet(PrivateRows):
     owner_field = "user_id"
     queryset = Notification.objects.none()
-    serializer_class = public_resource(Notification, ["id","message","created"]).serializer_class
+    serializer_class = public_resource(Notification, ["id", "event", "message", "message_bn", "created", "read_at"]).serializer_class
 
 
 class MembershipViewSet(PrivateRows):

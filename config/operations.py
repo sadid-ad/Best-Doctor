@@ -228,12 +228,16 @@ def operations(request, resource=None, pk=None, new=False):
                 and {"status", "verified", "active"}.intersection(form.changed_data)
                 and not is_admin(request.user)):
             raise PermissionDenied
-        obj = form.save()
+        if resource == "notifications" and new:
+            from care.notifications import notify
+            obj = notify(form.cleaned_data["user"], form.cleaned_data["message"])
+        else:
+            obj = form.save()
         if resource == "doctors" and hasattr(obj, "profile_completion") and (
             obj.status != old_doctor_status and obj.status in ("approved", "rejected")
         ):
             finish_review(obj, request.user)
-        LogEntry.objects.create(
+        entry = LogEntry.objects.create(
             user=request.user,
             content_type=ContentType.objects.get_for_model(model),
             object_id=str(obj.pk),
@@ -241,6 +245,9 @@ def operations(request, resource=None, pk=None, new=False):
             action_flag=ADDITION if new else CHANGE,
             change_message=", ".join(form.changed_data),
         )
+        if resource == "accounts":
+            from care.notifications import notify_admins
+            notify_admins("account_activity", key=f"admin-log:{entry.pk}", reference=entry.pk)
         return redirect("ops-list", resource)
     with override(lang):
         return render(request, "admin_workspace/operation_form.html", {"form": form, "resource": resource})

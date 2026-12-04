@@ -6,7 +6,7 @@ from django.utils import timezone
 from accounts.models import User
 from billing.models import Plan, PlanRequest, Subscription
 from billing.reconciliation import add_months, reconcile
-from care.views import alert
+from care.notifications import notify
 
 
 @transaction.atomic
@@ -53,7 +53,8 @@ def finish_review(doctor, actor=None):
         User.objects.filter(pk=doctor.owner_id).update(is_active=False)
     message = f"Profile review status: {doctor.status}."
     if doctor.owner_id:
-        transaction.on_commit(lambda: alert(doctor.owner, message))
+        event = f"profile_{doctor.status}" if doctor.status in ("approved", "rejected") else "account_activity"
+        notify(doctor.owner, event=event, reference=doctor.pk)
     elif doctor.review_email:
         transaction.on_commit(
             lambda: send_mail(

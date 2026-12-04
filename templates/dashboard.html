@@ -220,11 +220,11 @@
 
   <!-- ===== NOTIFICATIONS ===== -->
   <div class="panel">
-    <h2>🔔 Notifications</h2>
+    <h2><a href="{% url 'notification-inbox' %}">{% if lang == "bn" %}বিজ্ঞপ্তি{% else %}Notifications{% endif %}</a></h2>
     {% for n in notifications %}
     <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
       <small style="color:var(--ink-soft)">{{ n.created|timesince }} ago</small><br>
-      {{ n.message }}
+      {% if lang == "bn" %}{{ n.message_bn|default:n.message }}{% else %}{{ n.message }}{% endif %}
     </div>
     {% empty %}
     <p style="color:var(--ink-soft)">No notifications.</p>

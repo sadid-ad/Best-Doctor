@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from .models import Article, Contact, Subscriber
 from directory.models import Doctor
 from directory.search import listing_cards
@@ -27,8 +28,13 @@ class ContactForm(forms.ModelForm):
 def set_language(request, code):
     lang = code if code in ("en", "bn") else "en"
     request.session["lang"] = lang
+    if request.user.is_authenticated:
+        from care.models import NotificationPreference
+        NotificationPreference.objects.get_or_create(user=request.user, defaults={"language": lang})
     next_url = request.GET.get("next") or request.META.get("HTTP_REFERER") or "/"
-    if not next_url.startswith("/"):
+    if not next_url.startswith("/") or not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         next_url = "/"
     response = redirect(next_url)
     response.set_cookie("bd_lang", lang, max_age=60 * 60 * 24 * 365, samesite="Lax")

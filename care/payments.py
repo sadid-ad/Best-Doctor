@@ -11,6 +11,7 @@ from billing import woocommerce
 from directory.models import Doctor
 from publishing.i18n import get_lang
 from .models import Appointment, AppointmentPayment
+from .notifications import payment_notice
 from .services import expire_holds, record, validate_slot
 
 
@@ -54,6 +55,7 @@ def checkout(request, pk):
             return redirect(payment_url(payment, booking))
         except woocommerce.WooCommerceError:
             error = True
+            payment_notice("appointment-init", payment.pk, "payment_failed")
     with override(get_lang(request)):
         return render(request, "care/checkout.html", {
             "booking": booking, "payment": payment, "error": error,
@@ -110,6 +112,7 @@ def record_appointment_order(order_id, remote):
         payment.save(update_fields=[
             "transaction_id", "method", "paid_at", "received_amount", "received_currency", "status",
         ])
+        payment_notice("appointment", payment.pk, "payment_success" if can_confirm else "payment_failed", booking.patient)
         if can_confirm or booking.status == "pending":
             booking.status = "confirmed" if can_confirm else "cancelled"
             booking.save(update_fields=["status"])
@@ -117,6 +120,8 @@ def record_appointment_order(order_id, remote):
     elif booking.status == "pending" and status in ("pending", "failed", "on-hold", "cancelled"):
         payment.status = status
         payment.save(update_fields=["status"])
+        if status == "failed":
+            payment_notice("appointment", payment.pk, "payment_failed", booking.patient)
         if status == "cancelled":
             booking.status = "cancelled"
             booking.save(update_fields=["status"])

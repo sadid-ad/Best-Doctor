@@ -101,6 +101,42 @@ class Notification(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     message = models.TextField()
     created = models.DateTimeField(auto_now_add=True)
+    event = models.CharField(max_length=40, default="general", db_index=True)
+    message_bn = models.TextField(blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    event_key = models.CharField(max_length=120, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "event_key"], name="unique_notification_event"),
+        ]
+
+
+class NotificationDelivery(models.Model):
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="deliveries")
+    channel = models.CharField(max_length=10)
+    status = models.CharField(max_length=12, default="queued", db_index=True)
+    error = models.CharField(max_length=200, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["notification", "channel"], name="unique_notification_channel"),
+        ]
+
+
+class NotificationPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    email = models.BooleanField(default=True)
+    whatsapp = models.BooleanField(default=True)
+    sms = models.BooleanField(default=True)
+    language = models.CharField(max_length=2, choices=[("bn", "বাংলা"), ("en", "English")], default="bn")
+
+
+class NotificationTemplate(models.Model):
+    event = models.CharField(max_length=40, unique=True)
+    message = models.TextField()
+    message_bn = models.TextField()
 
 
 class ConsultationSession(models.Model):

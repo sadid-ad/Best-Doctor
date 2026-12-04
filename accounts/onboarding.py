@@ -128,6 +128,7 @@ class DoctorJoinForm(forms.Form):
 
 def join_doctor(request):
     from .views import send_activation
+    from care.notifications import notify, notify_admins
 
     if request.user.is_authenticated:
         return redirect("doctor-onboarding" if needs_onboarding(request.user) else "dashboard")
@@ -146,6 +147,9 @@ def join_doctor(request):
                     "এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে।",
                 ))
             else:
+                values = {"event": "doctor_registered", "key": f"doctor-registered:{user.pk}", "reference": user.pk}
+                notify(user, **values)
+                notify_admins(**values)
                 sent, _ = send_activation(user, request=request)
                 request.session["doctor_activation_sent"] = sent
                 return redirect("doctor-onboarding")

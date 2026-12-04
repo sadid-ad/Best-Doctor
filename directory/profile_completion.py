@@ -52,6 +52,7 @@ def save_step(draft, key, form):
 
 
 def submit_profile(draft, plan, validated):
+    from care.notifications import notify, notify_admins, payment_notice
     person, professional, address, practice = (
         validated[key].cleaned_data for key in ("personal", "professional", "address", "practice")
     )
@@ -80,6 +81,10 @@ def submit_profile(draft, plan, validated):
     if paid:
         record = PlanRequest.objects.create(doctor=doctor, plan=plan, months=1, quoted_usd=plan.monthly_usd)
         WooDoctorOrder.objects.create(request=record)
+        payment_notice("doctor", record.pk, "payment_new")
+    values = {"event": "profile_submitted", "key": f"doctor-profile:{doctor.pk}", "reference": doctor.pk}
+    notify(draft.owner, **values)
+    notify_admins(**values)
     return redirect("doctor-checkout" if paid else "dashboard")
 
 

@@ -5,6 +5,7 @@ from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 from directory.models import Doctor
+from care.notifications import payment_notice
 from .models import Payment, PlanRequest, Subscription, WooDoctorOrder
 
 
@@ -96,6 +97,10 @@ def reconcile(request_id, actor, data, *, verified_woo=False):
                 ) from exc
         request.subscription = subscription
         request.status = "processed"
+        if paid:
+            payment_notice("doctor", request.pk, "payment_success", doctor.owner)
     request.reviewed_by = actor
     request.reviewed_at = timezone.now()
     request.save(update_fields=["status", "subscription", "reviewed_by", "reviewed_at"])
+    if request.status == "declined" and request.plan.code != "basic":
+        payment_notice("doctor", request.pk, "payment_failed")

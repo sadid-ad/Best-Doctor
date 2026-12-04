@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static admin_copy %}
+{% block head %}<link rel="stylesheet" href="{% static 'admin-workspace.css' %}">{% endblock %}
+{% block body %}
+{% if operations %}{% include "admin_workspace/nav.html" %}{% endif %}
+<section class="wrap section admin-workspace">
+  <a href="{% if operations %}{% url 'notification-admin' %}{% else %}{% url 'notification-inbox' %}{% endif %}">{{ "Notifications"|ops_label:lang }}</a>
+  {% if events %}
+    <h1>{% if lang == "bn" %}বার্তার টেমপ্লেট{% else %}Message templates{% endif %}</h1>
+    <form method="get" class="admin-filters">
+      <label>{{ "Type"|ops_label:lang }}
+        <select name="event">{% for key in events %}<option value="{{ key }}" {% if key == event %}selected{% endif %}>{{ key|notification_event:lang }}</option>{% endfor %}</select>
+      </label>
+      <button class="btn btn-outline">{{ "Details"|ops_label:lang }}</button>
+    </form>
+    <p>{% if lang == "bn" %}বার্তায় ব্যবহার করা যাবে{% else %}Available placeholders{% endif %} <code>$reference</code> <code>$when</code>.</p>
+  {% else %}
+    <h1>{% if lang == "bn" %}বিজ্ঞপ্তির পছন্দ{% else %}Notification preferences{% endif %}{% if operations %} · {{ recipient }}{% endif %}</h1>
+  {% endif %}
+  <form method="post" class="panel admin-form">{% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">{{ "Save"|ops_label:lang }}</button>
+  </form>
+</section>
+{% endblock %}

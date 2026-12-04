@@ -63,4 +63,10 @@ Use a persistent, non-public `PRIVATE_UPLOAD_ROOT` for profile drafts and certif
 
 Set `WOO_APPOINTMENT_PRODUCT_ID` to a WooCommerce virtual product that can be paid in BDT using the configured online gateway. The Django consultation fee sets the order total. Reuse the **Order updated** webhook above. A positive-fee booking holds the time for up to 15 minutes. The webhook confirms the booking only after checking the WooCommerce order and exact amount. Admin can review late or cancelled payments under Operations → Payments and issue refunds in WooCommerce.
 
-Configure CANCELLATION_HOURS for the patient cancellation deadline and schedule `python manage.py notify_patients` hourly in the deployment scheduler. Email uses the existing SMTP settings. /api/docs/ shows the versioned API and /api/v1/auth/token/ accepts credentials over HTTPS. The local repository has no live card checkout or merchant secrets.
+### Notifications
+
+Apply the Django migrations before using the notification inbox. Schedule `python manage.py notify_patients` hourly. The command queues reminders for confirmed appointments within 24 hours, sends expiry reminders for active patient and doctor subscriptions within seven days, records patient subscription expiry, and processes up to 200 external deliveries per run. The website inbox updates immediately when an event is recorded. Admin → Notifications shows preferences, English and Bangla templates, and each channel's delivery state. “Sent” means the provider accepted the message. An interrupted delivery with no provider acknowledgment is marked “Unknown” for review.
+
+Configure the existing SMTP, SMS and WhatsApp variables in `.env.example`. For WhatsApp notifications outside an open conversation, configure approved English and Bangla utility templates with one body text parameter via `WHATSAPP_NOTIFICATION_TEMPLATE_EN` and `WHATSAPP_NOTIFICATION_TEMPLATE_BN`. SMS and WhatsApp delivery require a verified phone number.
+
+Configure CANCELLATION_HOURS for the patient cancellation deadline. /api/docs/ shows the versioned API and /api/v1/auth/token/ accepts credentials over HTTPS. The local repository has no live card checkout or merchant secrets.

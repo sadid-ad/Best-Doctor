@@ -10,7 +10,7 @@ from django.utils import timezone
 from billing.patients import features
 from directory.models import Chamber, Doctor
 from .models import Appointment, AppointmentPayment, AppointmentStatusHistory, Review
-from .notifications import notify
+from .notifications import notify, notify_admins, payment_notice
 
 SLOT = timedelta(minutes=30)
 RELEASED = ("cancelled", "rejected")
@@ -62,7 +62,7 @@ def expire_holds(doctor_id):
         booking.save(update_fields=["status"])
         payment.status = "expired"
         payment.save(update_fields=["status"])
-        AppointmentStatusHistory.objects.create(appointment=booking, status=booking.status, start=booking.start)
+        record(booking, None)
 
 
 def validate_slot(chamber, start, exclude=None):
@@ -77,13 +77,18 @@ def validate_slot(chamber, start, exclude=None):
 
 
 def record(booking, actor):
-    AppointmentStatusHistory.objects.create(appointment=booking, actor=actor, status=booking.status, start=booking.start)
-    recipients = {booking.patient_id: booking.patient}
+    history = AppointmentStatusHistory.objects.create(appointment=booking, actor=actor, status=booking.status, start=booking.start)
+    event = {
+        "pending": "appointment_booked", "confirmed": "appointment_confirmed", "cancelled": "appointment_cancelled",
+    }.get(booking.status, "appointment_updated")
+    values = {"key": f"appointment-history:{history.pk}", "reference": booking.pk,
+              "when": timezone.localtime(booking.start).strftime("%d %b %Y %H:%M")}
+    notify(booking.patient, event=event, **values)
     owner = booking.chamber.doctor.owner
     if owner:
-        recipients[owner.pk] = owner
-    for user in recipients.values():
-        notify(user, f"Appointment #{booking.pk} · {booking.status} · {timezone.localtime(booking.start):%Y-%m-%d %H:%M}.")
+        notify(owner, event=event, **values)
+    if event == "appointment_cancelled" and actor and actor.role == "doctor":
+        notify_admins("doctor_cancelled", **values)
 
 
 @transaction.atomic
@@ -111,12 +116,18 @@ def reserve(user, data, *, expected_fee=None):
                 patient=user, fee=fee, priority="priority" in rights, status="pending" if fee else "confirmed",
             )
             if fee:
-                AppointmentPayment.objects.create(
+                payment = AppointmentPayment.objects.create(
                     appointment=booking, amount=fee, hold_until=min(timezone.now() + PAYMENT_HOLD, booking.start),
                 )
+                payment_notice("appointment", payment.pk, "payment_new")
     except IntegrityError as exc:
         raise ValidationError("This time has already been reserved.") from exc
     record(booking, user)
+    values = {"key": f"new-appointment:{booking.pk}", "reference": booking.pk,
+              "when": timezone.localtime(booking.start).strftime("%d %b %Y %H:%M")}
+    if booking.status == "confirmed":
+        notify(booking.patient, event="appointment_booked", **values)
+    notify_admins("appointment_booked", **values)
     return booking
 
 

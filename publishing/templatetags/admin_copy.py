@@ -16,6 +16,8 @@ BANGLA = {
     "Plan catalogue": "প্ল্যান তালিকা",
     "Billing requests": "বিলিং অনুরোধ",
     "Notifications": "বিজ্ঞপ্তি",
+    "queued": "সারিতে", "sending": "পাঠানো হচ্ছে", "sent": "পাঠানো হয়েছে",
+    "skipped": "এড়িয়ে যাওয়া হয়েছে", "unknown": "অজানা", "read": "পড়া হয়েছে", "unread": "অপঠিত",
     "Admin activity": "অ্যাডমিন কার্যক্রম",
     "Reports": "প্রতিবেদন",
     "Approved doctors": "অনুমোদিত ডাক্তার",
@@ -186,6 +188,8 @@ BANGLA = {
 }
 
 ENGLISH = {
+    "queued": "Queued", "sending": "Sending", "sent": "Sent", "skipped": "Skipped",
+    "unknown": "Unknown", "read": "Read", "unread": "Unread",
     "pending": "Pending", "approved": "Approved", "rejected": "Rejected",
     "suspended": "Suspended", "inactive": "Inactive", "onboarding": "In onboarding",
     "settled": "Settled", "failed": "Failed", "refunded": "Refunded",
@@ -224,6 +228,21 @@ ACTIVITY = {
 @register.filter
 def ops_label(value, lang):
     return (BANGLA if lang == "bn" else ENGLISH).get(value, value)
+
+
+@register.filter
+def notification_event(value, lang):
+    labels = {
+        "general": "সাধারণ", "doctor_registered": "ডাক্তার নিবন্ধন", "profile_submitted": "প্রোফাইল জমা",
+        "profile_approved": "প্রোফাইল অনুমোদন", "profile_rejected": "প্রোফাইল প্রত্যাখ্যান",
+        "account_activity": "অ্যাকাউন্ট কার্যক্রম", "appointment_booked": "অ্যাপয়েন্টমেন্ট বুকিং",
+        "appointment_confirmed": "অ্যাপয়েন্টমেন্ট নিশ্চিতকরণ", "appointment_cancelled": "অ্যাপয়েন্টমেন্ট বাতিল",
+        "doctor_cancelled": "ডাক্তারের বাতিল করা অ্যাপয়েন্টমেন্ট", "appointment_updated": "অ্যাপয়েন্টমেন্ট পরিবর্তন",
+        "appointment_reminder": "অ্যাপয়েন্টমেন্ট স্মরণিকা", "payment_new": "নতুন পেমেন্ট",
+        "payment_success": "পেমেন্ট নিশ্চিতকরণ", "payment_failed": "পেমেন্ট সমস্যা",
+        "subscription_expiring": "সাবস্ক্রিপশন নবায়নের স্মরণিকা", "subscription_expired": "সাবস্ক্রিপশনের মেয়াদ শেষ",
+    }
+    return labels.get(value, value) if lang == "bn" else value.replace("_", " ").capitalize()
 
 
 @register.filter
