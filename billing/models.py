@@ -13,6 +13,14 @@ class Plan(models.Model):
     monthly_bdt = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
+    benefits_en = models.TextField(
+        "Benefits (English)", blank=True,
+        help_text="One benefit per line. Leave blank to use the defaults. The chamber limit is shown separately.",
+    )
+    benefits_bn = models.TextField(
+        "Benefits (Bangla)", blank=True,
+        help_text="One benefit per line. Leave blank to use the defaults. The chamber limit is shown separately.",
+    )
 
     def __str__(self):
         return self.label

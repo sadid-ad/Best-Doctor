@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.rbac import admin_required
 from .models import Notification, NotificationPreference, NotificationTemplate
-from .notifications import DEFAULTS
+from .notifications import CHANNELS, DEFAULTS
 
 
 DELIVERY_STATES = ("queued", "sending", "sent", "failed", "skipped", "unknown")
@@ -32,15 +32,21 @@ def admin_inbox(request):
     rows = Notification.objects.select_related("user").prefetch_related("deliveries").order_by("-created", "-pk")
     event = request.GET.get("event")
     state = request.GET.get("state")
+    channel = request.GET.get("channel")
     if event in DEFAULTS:
         rows = rows.filter(event=event)
+    delivery_filters = {}
     if state in DELIVERY_STATES:
-        rows = rows.filter(deliveries__status=state).distinct()
+        delivery_filters["deliveries__status"] = state
     elif state in ("read", "unread"):
         rows = rows.filter(read_at__isnull=state == "unread")
+    if channel in CHANNELS:
+        delivery_filters["deliveries__channel"] = channel
+    if delivery_filters:
+        rows = rows.filter(**delivery_filters).distinct()
     return render(request, "care/inbox.html", {
         "page": Paginator(rows, 30).get_page(request.GET.get("page")), "operations": True,
-        "events": DEFAULTS, "states": ("read", "unread", *DELIVERY_STATES),
+        "events": DEFAULTS, "channels": CHANNELS, "states": ("read", "unread", *DELIVERY_STATES),
     })
 
 
@@ -58,7 +64,7 @@ def mark_read(request, pk=None):
     return redirect("notification-inbox")
 
 
-@admin_required("care.change_notification")
+@admin_required("care.view_notification", "care.change_notification")
 @require_POST
 def admin_read(request, pk):
     mark_rows_read(Notification.objects.all(), pk)
@@ -88,7 +94,7 @@ def preferences(request):
     return edit_preferences(request, request.user, False)
 
 
-@admin_required("care.change_notification")
+@admin_required("care.view_notification", "care.change_notification")
 @never_cache
 def admin_preferences(request, pk):
     return edit_preferences(request, get_object_or_404(get_user_model(), pk=pk), True)
@@ -109,7 +115,7 @@ class TemplateForm(forms.ModelForm):
         return values
 
 
-@admin_required("care.change_notification")
+@admin_required("care.view_notification", "care.change_notification")
 @never_cache
 def templates(request):
     from django.http import Http404

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Patient Registration · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}রোগী নিবন্ধন{% else %}Patient Registration{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <div class="auth-layout">
   <!-- Decorative panel -->
@@ -8,27 +8,26 @@
       <div class="auth-brand">
         <div class="cross-icon">✚</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">Join thousands of patients finding the right care</p>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}সঠিক চিকিৎসাসেবা খুঁজে পেতে রোগীদের সঙ্গে যুক্ত হোন{% else %}Find the care that is right for you{% endif %}</p>
       </div>
-      <h2>Your health, simplified.</h2>
-      <p>Create your free patient account and start searching for the right specialist today.</p>
+      <h2>{% if lang == 'bn' %}স্বাস্থ্যসেবা খুঁজুন সহজে{% else %}Your health, simplified.{% endif %}</h2>
+      <p>{% if lang == 'bn' %}বিনামূল্যে রোগী অ্যাকাউন্ট তৈরি করে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Create your free patient account and search for the right specialist today.{% endif %}</p>
       <ul>
-        <li>Free access to all doctor profiles</li>
-        <li>Disease and symptom search</li>
-        <li>Chamber schedules &amp; fees</li>
-        <li>Doctor ratings &amp; reviews</li>
-        <li>Upgrade to Premium for appointments</li>
+        <li>{% if lang == 'bn' %}সব ডাক্তার প্রোফাইল বিনামূল্যে দেখুন{% else %}Free access to all doctor profiles{% endif %}</li>
+        <li>{% if lang == 'bn' %}রোগ ও লক্ষণ দিয়ে খুঁজুন{% else %}Disease and symptom search{% endif %}</li>
+        <li>{% if lang == 'bn' %}চেম্বারের সময়সূচি ও ফি দেখুন{% else %}Chamber schedules &amp; fees{% endif %}</li>
+        <li>{% if lang == 'bn' %}ডাক্তারদের রেটিং ও রিভিউ দেখুন{% else %}Doctor ratings &amp; reviews{% endif %}</li>
+        <li>{% if lang == 'bn' %}ওয়েবসাইটে অ্যাপয়েন্টমেন্ট বুক করুন{% else %}Book appointments on the website{% endif %}</li>
       </ul>
       <div style="margin-top:1.8rem;padding:1rem;background:rgba(255,255,255,.1);border-radius:12px;text-align:left">
         <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem">
           <span style="font-size:1.2rem">⭐</span>
-          <strong style="color:#ffd166">Premium Benefits</strong>
+          <strong style="color:#ffd166">{% if lang == 'bn' %}প্রিমিয়াম সুবিধা{% else %}Premium Benefits{% endif %}</strong>
         </div>
         <ul style="font-size:.82rem;opacity:.85">
-          <li>Online appointment booking</li>
-          <li>Priority appointment requests</li>
-          <li>Next available slot information</li>
-          <li>WhatsApp direct contact</li>
+          <li>{% if lang == 'bn' %}অগ্রাধিকারভিত্তিক অ্যাপয়েন্টমেন্ট অনুরোধ{% else %}Priority appointment requests{% endif %}</li>
+          <li>{% if lang == 'bn' %}পরবর্তী উপলভ্য সময় দেখুন{% else %}Next available slot information{% endif %}</li>
+          <li>{% if lang == 'bn' %}হোয়াটসঅ্যাপে সরাসরি যোগাযোগ{% else %}Direct WhatsApp contact{% endif %}</li>
         </ul>
       </div>
     </div>
@@ -41,11 +40,11 @@
         <span class="cross">✚</span>
         <span class="wordmark">BEST <span>DOCTORS</span></span>
       </div>
-      <h2>Create Patient Account</h2>
-      <p class="sub">Register as a patient — it's free and takes 60 seconds.</p>
+      <h2>{% if lang == 'bn' %}রোগী অ্যাকাউন্ট তৈরি করুন{% else %}Create Patient Account{% endif %}</h2>
+      <p class="sub">{% if lang == 'bn' %}বিনামূল্যে রোগী হিসেবে নিবন্ধন করুন।{% else %}Register as a patient. It's free and takes a minute.{% endif %}</p>
 
       <div class="auth-tabs" role="tablist">
-        <span class="auth-tab active" role="tab" aria-selected="true">🩺 Patient</span>
+        <span class="auth-tab active" role="tab" aria-selected="true">🩺 {% if lang == 'bn' %}রোগী{% else %}Patient{% endif %}</span>
         <a class="auth-tab" href="{% url 'doctor-join' %}" role="tab" aria-selected="false">{% if lang == 'bn' %}ডাক্তার{% else %}Doctor{% endif %}</a>
       </div>
 
@@ -57,23 +56,23 @@
         {% endif %}
 
         <div class="form-group">
-          <label for="id_full_name">Full Name *</label>
+          <label for="id_full_name">{% if lang == 'bn' %}পুরো নাম *{% else %}Full Name *{% endif %}</label>
           <input id="id_full_name" type="text" name="full_name" autocomplete="name" autofocus required
-            placeholder="Your full name"
+            placeholder="{% if lang == 'bn' %}আপনার পুরো নাম{% else %}Your full name{% endif %}"
             value="{{ form.full_name.value|default:'' }}">
           {% if form.full_name.errors %}<ul class="errorlist">{% for e in form.full_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
         </div>
 
         <div class="form-group">
-          <label for="id_username">Username *</label>
+          <label for="id_username">{% if lang == 'bn' %}ইউজারনেম *{% else %}Username *{% endif %}</label>
           <input id="id_username" type="text" name="username" autocomplete="username" required
-            placeholder="Choose a unique username"
+            placeholder="{% if lang == 'bn' %}একটি ইউজারনেম বেছে নিন{% else %}Choose a unique username{% endif %}"
             value="{{ form.username.value|default:'' }}">
           {% if form.username.errors %}<ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
         </div>
 
         <div class="form-group">
-          <label for="id_email">Email Address *</label>
+          <label for="id_email">{% if lang == 'bn' %}ইমেইল ঠিকানা *{% else %}Email Address *{% endif %}</label>
           <input id="id_email" type="email" name="email" autocomplete="email" required
             placeholder="your@email.com"
             value="{{ form.email.value|default:'' }}">
@@ -82,21 +81,21 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="id_phone">Phone Number *</label>
+          <label for="id_phone">{% if lang == 'bn' %}ফোন নম্বর *{% else %}Phone Number *{% endif %}</label>
             <input id="id_phone" type="tel" name="phone" autocomplete="tel" required
               placeholder="+880 1XXXXXXXXX"
               value="{{ form.phone.value|default:'' }}">
             {% if form.phone.errors %}<ul class="errorlist">{% for e in form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           </div>
           <div class="form-group">
-            <label for="id_gender">Gender</label>
+            <label for="id_gender">{% if lang == 'bn' %}লিঙ্গ{% else %}Gender{% endif %}</label>
             {{ form.gender }}
             {% if form.gender.errors %}<ul class="errorlist">{% for e in form.gender.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           </div>
         </div>
 
         <div class="form-group">
-          <label for="id_date_of_birth">Date of Birth <span style="font-weight:400;font-size:.82rem;opacity:.6">(optional)</span></label>
+          <label for="id_date_of_birth">{% if lang == 'bn' %}জন্মতারিখ{% else %}Date of Birth{% endif %} <span style="font-weight:400;font-size:.82rem;opacity:.6">{% if lang == 'bn' %}(ঐচ্ছিক){% else %}(optional){% endif %}</span></label>
           <input id="id_date_of_birth" type="date" name="date_of_birth"
             value="{{ form.date_of_birth.value|default:'' }}">
           {% if form.date_of_birth.errors %}<ul class="errorlist">{% for e in form.date_of_birth.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
@@ -104,22 +103,22 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="id_password1">Password *</label>
+            <label for="id_password1">{% if lang == 'bn' %}পাসওয়ার্ড *{% else %}Password *{% endif %}</label>
             <div class="pw-wrap">
               <input id="id_password1" type="password" name="password1" autocomplete="new-password" required
-                placeholder="Min 8 characters">
-              <button type="button" class="pw-toggle" onclick="togglePw('id_password1',this)" aria-label="Show/hide password">
+                placeholder="{% if lang == 'bn' %}অন্তত ৮টি অক্ষর{% else %}Min 8 characters{% endif %}">
+              <button type="button" class="pw-toggle" onclick="togglePw('id_password1',this)" aria-label="{% if lang == 'bn' %}পাসওয়ার্ড দেখান বা লুকান{% else %}Show or hide password{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
             {% if form.password1.errors %}<ul class="errorlist">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           </div>
           <div class="form-group">
-            <label for="id_password2">Confirm Password *</label>
+            <label for="id_password2">{% if lang == 'bn' %}পাসওয়ার্ড নিশ্চিত করুন *{% else %}Confirm Password *{% endif %}</label>
             <div class="pw-wrap">
               <input id="id_password2" type="password" name="password2" autocomplete="new-password" required
-                placeholder="Repeat password">
-              <button type="button" class="pw-toggle" onclick="togglePw('id_password2',this)" aria-label="Show/hide password">
+                placeholder="{% if lang == 'bn' %}পাসওয়ার্ড আবার লিখুন{% else %}Repeat password{% endif %}">
+              <button type="button" class="pw-toggle" onclick="togglePw('id_password2',this)" aria-label="{% if lang == 'bn' %}পাসওয়ার্ড দেখান বা লুকান{% else %}Show or hide password{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
@@ -130,13 +129,13 @@
         <div class="form-group" style="display:flex;align-items:flex-start;gap:.5rem">
           <input id="id_terms" type="checkbox" name="terms" required style="margin-top:.25rem">
           <label for="id_terms" style="font-weight:400;font-size:.85rem;cursor:pointer">
-            I agree to the <a href="/about/" target="_blank">Terms and Conditions</a> and consent to data processing for healthcare services.
+            {% if lang == 'bn' %}<a href="/about/" target="_blank">শর্তাবলিতে</a> সম্মতি দিচ্ছি এবং স্বাস্থ্যসেবার জন্য আমার তথ্য ব্যবহারে সম্মত আছি।{% else %}I agree to the <a href="/about/" target="_blank">Terms and Conditions</a> and consent to data processing for healthcare services.{% endif %}
           </label>
           {% if form.terms.errors %}<ul class="errorlist">{% for e in form.terms.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" id="signup-btn">
-          <i class="bi bi-person-plus-fill"></i> Create Free Patient Account
+          <i class="bi bi-person-plus-fill"></i> {% if lang == 'bn' %}বিনামূল্যে রোগী অ্যাকাউন্ট তৈরি করুন{% else %}Create Free Patient Account{% endif %}
         </button>
       </form>
       {% elif legacy_form %}
@@ -144,13 +143,13 @@
       <form method="post" novalidate>
         {% csrf_token %}
         {{ legacy_form.as_p }}
-        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        <button type="submit" class="btn btn-primary btn-block">{% if lang == 'bn' %}অ্যাকাউন্ট তৈরি করুন{% else %}Create Account{% endif %}</button>
       </form>
       {% endif %}
 
       <div class="auth-links">
-        Already have an account? <a href="/accounts/login/">Sign in</a>
-        &nbsp;·&nbsp; <a href="/accounts/resend/">Resend activation</a>
+        {% if lang == 'bn' %}অ্যাকাউন্ট আছে? <a href="/accounts/login/">লগইন করুন</a>{% else %}Already have an account? <a href="/accounts/login/">Sign in</a>{% endif %}
+        &nbsp;·&nbsp; <a href="/accounts/resend/">{% if lang == 'bn' %}সক্রিয়করণ ইমেইল আবার পাঠান{% else %}Resend activation{% endif %}</a>
       </div>
     </div>
   </div>

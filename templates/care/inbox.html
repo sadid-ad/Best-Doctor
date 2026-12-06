@@ -35,6 +35,11 @@
           {% for state in states %}<option value="{{ state }}" {% if request.GET.state == state %}selected{% endif %}>{{ state|ops_label:lang }}</option>{% endfor %}
         </select>
       </label>
+      <label>{% if lang == "bn" %}বার্তা পাঠানোর মাধ্যম{% else %}Delivery channel{% endif %}
+        <select name="channel"><option value="">{{ "All"|ops_label:lang }}</option>
+          {% for channel in channels %}<option value="{{ channel }}" {% if request.GET.channel == channel %}selected{% endif %}>{% if channel == "whatsapp" %}{% if lang == "bn" %}হোয়াটসঅ্যাপ{% else %}WhatsApp{% endif %}{% else %}{{ channel|ops_label:lang|capfirst }}{% endif %}</option>{% endfor %}
+        </select>
+      </label>
       <button class="btn btn-primary">{{ "Search"|ops_label:lang }}</button>
     </form>
   {% endif %}

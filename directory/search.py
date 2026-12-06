@@ -33,6 +33,9 @@ def listing_cards(doctors):
         fee=Coalesce("min_fee", Subquery(chambers.filter(fee__isnull=False).order_by("fee").values("fee")[:1])),
         open_now=Exists(open_schedules),
         has_schedule=Exists(chambers.filter(schedules__isnull=False)),
+        has_bookable_chamber=Exists(chambers.filter(
+            Q(fee__isnull=False) | Q(doctor__min_fee__isnull=False), schedules__isnull=False,
+        )),
         paid_featured=Exists(Subscription.active().filter(doctor_id=OuterRef("pk"), plan__code="pro")),
     ).prefetch_related(Prefetch(
         "chambers", queryset=Chamber.objects.filter(active=True).select_related("hospital").order_by("pk"),
@@ -55,14 +58,16 @@ def search(params, mapped=None):
             "tags", "services", "degrees", "designation", "hospital__name", "hospital__name_bn",
             "hospital__location__name", "hospital__location__name_bn",
             "hospital__location__district__name", "hospital__location__district__name_bn",
+            "hospital__location__district__division__name", "hospital__location__district__division__name_bn",
             "location__name", "location__name_bn", "location__district__name",
             "location__district__name_bn", "location__district__division__name",
             "location__district__division__name_bn",
         )
         chamber_fields = (
-            "name", "address", "hospital__name", "hospital__name_bn", "location__name",
+            "name", "clinic_name", "address", "hospital__name", "hospital__name_bn", "location__name",
             "hospital__location__name", "hospital__location__name_bn",
             "hospital__location__district__name", "hospital__location__district__name_bn",
+            "hospital__location__district__division__name", "hospital__location__district__division__name_bn",
             "location__name_bn", "location__district__name", "location__district__name_bn",
             "location__district__division__name", "location__district__division__name_bn",
             "area__name", "area__name_bn",

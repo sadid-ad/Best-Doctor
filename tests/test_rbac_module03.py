@@ -1,15 +1,21 @@
 from datetime import timedelta
+from django.contrib.admin.models import LogEntry
+from django.contrib.auth.models import Permission
+from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
+from unittest.mock import patch
 
 from accounts.models import PatientProfile, User
 from accounts.rbac import ALLOWED_ROLES
-from billing.models import PatientPlan, PatientSubscription
+from billing.models import PatientPlan, PatientSubscription, Plan, PlanRequest, Subscription
 from billing.patients import features, is_premium_patient, reconcile_patient, submit_receipt
 from care.models import Appointment
-from directory.models import Chamber, Doctor, Schedule, Specialty
+from directory.models import Chamber, Doctor, DoctorProfileCompletion, Schedule, Specialty
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -85,6 +91,112 @@ class Module03RBACTests(TestCase):
         self.assertEqual(self.client.get("/operations/").status_code, 302)
         self.assertEqual(self.client.get("/admin/").status_code, 302)
 
+    def test_admin_doctor_workspace_permissions_and_drafts(self):
+        profile_url = reverse("admin-doctor-detail", args=[self.doc_a.pk])
+        account = User.objects.create_user(
+            "draft-reg", "draft-reg@example.invalid", role="doctor", email_verified=True,
+            phone="+8801712345678", onboarding_plan=Plan.objects.get(code="standard"),
+        )
+        account_url = reverse("admin-doctor-account", args=[account.pk])
+        directory_url = reverse("admin-doctors")
+        audit_url = reverse("admin-activity")
+        actions = (
+            reverse("admin-doctor-edit", args=[self.doc_a.pk]),
+            reverse("admin-doctor-plan", args=[self.doc_a.pk]),
+            reverse("admin-delete-doctor", args=[self.doc_a.pk]),
+            reverse("admin-doctor-moderate", args=[self.doc_a.pk, "suspend"]),
+            reverse("admin-doctor-account-action", args=[account.pk, "deactivate"]),
+        )
+        self.assertEqual(self.client.get(directory_url).status_code, 302)
+        for user in (self.patient_a, self.doc_user_a):
+            self.client.force_login(user)
+            for url in (directory_url, account_url, profile_url, audit_url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+            for url in actions:
+                self.assertEqual(self.client.post(url).status_code, 403)
+
+        reader = User.objects.create_user("admin-reader", "reader@example.invalid", role="admin", is_staff=True)
+        reader.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="directory", codename__in=("view_doctor", "delete_doctor"),
+        ))
+        self.client.force_login(reader)
+        self.assertNotContains(self.client.get(directory_url), account.email)
+        self.assertEqual(self.client.get(profile_url).status_code, 200)
+        self.assertEqual(self.client.get(account_url).status_code, 403)
+        self.assertEqual(self.client.get(audit_url).status_code, 403)
+        for url in actions:
+            self.assertEqual(self.client.post(url).status_code, 403)
+
+        draft = DoctorProfileCompletion(owner=account, details={
+            "address": {"present_address": "Present draft address", "permanent_address": "Permanent draft address"},
+            "professional": {"bmdc": "DRAFT-BMDC", "degrees": "Draft degree"},
+        })
+        with patch.object(DoctorProfileCompletion._meta.get_field("certificate"), "storage", InMemoryStorage()):
+            draft.certificate.save("certificate.pdf", ContentFile(b"private document"))
+            download = reverse("doctor-profile-upload", args=[draft.pk, "certificate"])
+            self.assertEqual(self.client.get(download).status_code, 403)
+            self.client.force_login(self.admin_user)
+            page = self.client.get(account_url)
+            for value in (account.email, account.phone, "Present draft address", "Permanent draft address", "DRAFT-BMDC", download):
+                self.assertContains(page, value)
+            self.assertEqual(self.client.get(download)["Cache-Control"], "private, no-store")
+            self.assertContains(self.client.get(directory_url, {"plan": "standard", "status": "onboarding"}), account.email)
+
+        for action in ("deactivate", "reactivate", "delete"):
+            url = reverse("admin-doctor-account-action", args=[account.pk, action])
+            self.assertEqual(self.client.post(url).status_code, 302)
+            if action != "delete":
+                account.refresh_from_db()
+                self.assertEqual(account.is_active, action == "reactivate")
+        self.assertFalse(User.objects.filter(pk=account.pk).exists())
+        self.assertTrue(LogEntry.objects.filter(user=self.admin_user, change_message="doctor_deleted", object_id=account.pk).exists())
+
+    def test_admin_doctor_lifecycle_subscription_filters_and_audit(self):
+        Doctor.objects.filter(pk=self.doc_a.pk).update(status="pending")
+        self.client.force_login(self.admin_user)
+        self.client.get("/language/en/")
+        directory_url = reverse("admin-doctors")
+        detail_url = reverse("admin-doctor-detail", args=[self.doc_a.pk])
+        self.assertContains(self.client.get(directory_url, {"status": "pending", "plan": "basic"}), self.doc_a.name)
+        approve_url = reverse("admin-doctor-moderate", args=[self.doc_a.pk, "approve"])
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.admin_user)
+        self.assertEqual(csrf_client.post(approve_url).status_code, 403)
+        self.assertEqual(self.client.get(approve_url).status_code, 405)
+        for action, status, public, verified in (
+            ("approve", "approved", True, True), ("unverify", "approved", True, False),
+            ("verify", "approved", True, True), ("suspend", "suspended", False, True),
+            ("reactivate", "approved", True, True),
+        ):
+            url = reverse("admin-doctor-moderate", args=[self.doc_a.pk, action])
+            self.assertRedirects(self.client.post(url, {"return_to": "doctor"}), detail_url)
+            self.doc_a.refresh_from_db()
+            self.assertEqual((self.doc_a.status, self.doc_a.verified), (status, verified))
+            self.assertEqual(Doctor.public().filter(pk=self.doc_a.pk).exists(), public)
+            self.assertContains(self.client.get(directory_url, {"status": status}), self.doc_a.name)
+
+        edit = reverse("admin-doctor-edit", args=[self.doc_a.pk])
+        self.assertRedirects(self.client.post(edit, {"name": "Updated Alpha", "specialty": self.spec.pk}), detail_url)
+        self.assertContains(self.client.get(detail_url), "Updated Alpha")
+        plan_url = reverse("admin-doctor-plan", args=[self.doc_a.pk])
+        self.assertRedirects(self.client.post(plan_url, {"plan": Plan.objects.get(code="basic").pk, "months": 1}), detail_url)
+        request = PlanRequest.objects.get(doctor=self.doc_a, status="pending")
+        self.assertEqual(self.client.post(f"/operations/billing-requests/{request.pk}/", {"decision": "process"}).status_code, 302)
+        self.assertTrue(Subscription.active().filter(doctor=self.doc_a, plan__code="basic").exists())
+        self.assertContains(self.client.get(detail_url), "Requested a doctor plan change")
+        self.assertContains(self.client.get(detail_url), "Settled a billing request")
+
+        Doctor.objects.filter(pk=self.doc_b.pk).update(status="pending", requested_plan="pro")
+        reject = reverse("admin-doctor-moderate", args=[self.doc_b.pk, "reject"])
+        self.assertEqual(self.client.post(reject).status_code, 302)
+        self.assertContains(self.client.get(directory_url, {"status": "rejected", "plan": "pro"}), self.doc_b.name)
+        self.assertFalse(Doctor.public().filter(pk=self.doc_b.pk).exists())
+        delete = reverse("admin-delete-doctor", args=[self.doc_b.pk])
+        self.assertEqual(self.client.post(delete).status_code, 302)
+        self.assertFalse(Doctor.objects.filter(pk=self.doc_b.pk).exists())
+        self.assertContains(self.client.get(reverse("admin-activity")), "Deleted a doctor")
+        self.assertTrue(LogEntry.objects.filter(user=self.admin_user, change_message="billing_request_process").exists())
+
     def test_doctor_ownership_and_no_subscription_required(self):
         self.client.force_login(self.doc_user_a)
         self.assertEqual(self.client.get("/dashboard/chambers/").status_code, 200)
@@ -102,9 +214,10 @@ class Module03RBACTests(TestCase):
         self.assertEqual(features(self.patient_a), set())
 
         self.client.force_login(self.patient_a)
-        self.assertEqual(
-            self.client.get(f"/doctor/{self.doc_a.slug}/book/").status_code, 403
-        )
+        booking_url = f"/doctor/{self.doc_a.slug}/book/"
+        slots_url = f"/chambers/{self.chamber_a.pk}/slots/?date={self.slot.date().isoformat()}"
+        self.assertEqual(self.client.get(booking_url).status_code, 200)
+        self.assertEqual(self.client.get(slots_url).status_code, 403)
 
         plan = PatientPlan.objects.create(
             label="Gold 30d", price_bdt=300, days=30, instructions="bKash"
@@ -114,18 +227,17 @@ class Module03RBACTests(TestCase):
 
         self.assertTrue(is_premium_patient(self.patient_a))
         self.assertIn("booking", features(self.patient_a))
-        self.assertEqual(
-            self.client.get(f"/doctor/{self.doc_a.slug}/book/").status_code, 200
-        )
+        self.assertEqual(self.client.get(booking_url).status_code, 200)
+        self.assertEqual(self.client.get(slots_url).status_code, 200)
 
         # Expired subscription loses Premium access automatically
         PatientSubscription.objects.filter(payment=pay).update(
             expires=timezone.now() - timedelta(minutes=1)
         )
         self.assertFalse(is_premium_patient(self.patient_a))
-        self.assertEqual(
-            self.client.get(f"/doctor/{self.doc_a.slug}/book/").status_code, 403
-        )
+        self.assertEqual(features(self.patient_a), set())
+        self.assertEqual(self.client.get(booking_url).status_code, 200)
+        self.assertEqual(self.client.get(slots_url).status_code, 403)
 
     def test_appointment_and_review_object_ownership(self):
         appt = Appointment.objects.create(

@@ -24,7 +24,7 @@
       <div class="identity-info">
         <h1 class="profile-title">{{ doctor|directory_name:lang }}</h1>
         <p>{{ doctor.degrees }}</p>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
           <span class="pill pill-aqua">{{ doctor.specialty|directory_name:lang }}</span>
           {% if doctor.verified %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
           {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5</span>{% endif %}
@@ -54,13 +54,14 @@
         {% if doctor.about %}{{ doctor.about|linebreaks }}{% endif %}
         <dl class="info-list" style="margin-top:.8rem">
           <dt>{{ "Specialization"|appointment_label:lang }}</dt><dd>{{ doctor.specialty|directory_name:lang }}{% for s in doctor.additional_specialties.all %}, <a href="/specialties/{{ s.slug }}/">{{ s|directory_name:lang }}</a>{% endfor %}</dd>
+          {% if doctor.department %}<dt>{% if lang == "bn" %}বিভাগ{% else %}Department{% endif %}</dt><dd>{{ doctor.department|directory_name:lang }}</dd>{% endif %}
           {% if doctor.designation %}<dt>{% if lang == "bn" %}পদবি{% else %}Designation{% endif %}</dt><dd>{{ doctor.designation }}</dd>{% endif %}
-          <dt>{% if lang == "bn" %}পরামর্শ{% else %}Consultation{% endif %}</dt><dd>{{ doctor.consultation_types|join:", "|default:"—" }}</dd>
+          <dt>{% if lang == "bn" %}পরামর্শ{% else %}Consultation{% endif %}</dt><dd>{% for consultation in doctor.consultation_types %}{{ consultation|appointment_label:lang }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
           <dt>{{ "Consultation fee"|appointment_label:lang }}</dt>
           <dd>{% if doctor.min_fee != None %}৳{{ doctor.min_fee }}{% if doctor.max_fee %} – ৳{{ doctor.max_fee }}{% endif %}{% else %}{{ "Contact for fee"|appointment_label:lang }}{% endif %}</dd>
           {% if doctor.languages %}<dt>{% if lang == "bn" %}ভাষা{% else %}Languages{% endif %}</dt><dd>{{ doctor.languages }}</dd>{% endif %}
-          {% if doctor.hospital %}<dt>{% if lang == "bn" %}হাসপাতাল{% else %}Hospital{% endif %}</dt><dd>{{ doctor.hospital }}</dd>{% endif %}
-          {% if doctor.location %}<dt>{% if lang == "bn" %}অবস্থান{% else %}Location{% endif %}</dt><dd>{{ doctor.location }}, {{ doctor.location.district }}, {{ doctor.location.district.division }}</dd>{% endif %}
+          {% if doctor.hospital %}<dt>{% if lang == "bn" %}হাসপাতাল{% else %}Hospital{% endif %}</dt><dd>{{ doctor.hospital|directory_name:lang }}</dd>{% endif %}
+          {% if doctor.location %}<dt>{% if lang == "bn" %}অবস্থান{% else %}Location{% endif %}</dt><dd>{{ doctor.location|directory_name:lang }}, {{ doctor.location.district|directory_name:lang }}, {{ doctor.location.district.division|directory_name:lang }}</dd>{% endif %}
         </dl>
       </div>
 
@@ -95,7 +96,7 @@
             <h3>{{ c }}</h3>
             {% if c.open_now %}<span class="open-pill">{{ ui.open_now }}</span>{% else %}<span class="closed-pill">{{ ui.closed }}</span>{% endif %}
           </div>
-          <p style="font-size:.85rem;color:var(--ink-soft)"><i class="bi bi-hospital"></i> {{ c.facility_name }}</p>
+          <p style="font-size:.85rem;color:var(--ink-soft)"><i class="bi bi-hospital"></i> {% if c.clinic_name %}{{ c.clinic_name }}{% elif c.hospital %}{{ c.hospital|directory_name:lang }}{% else %}{{ c.name }}{% endif %}</p>
           <p style="font-size:.88rem">{{ c.address }}</p>
           {% with location=c.effective_location %}{% if location %}<p><i class="bi bi-geo-alt"></i> {{ location|directory_name:lang }}, {{ location.district|directory_name:lang }}{% if c.area %}, {{ c.area|directory_name:lang }}{% endif %}</p>{% endif %}{% endwith %}
           {% if c.consultation_fee != None %}<p><strong>৳{{ c.consultation_fee }}</strong> · {{ "Consultation fee"|appointment_label:lang }}</p>{% endif %}
@@ -104,11 +105,12 @@
           <div style="margin:.5rem 0">
             {% for schedule in c.schedules.all %}
               <span class="pill pill-aqua">{{ schedule.weekday|weekday_label:lang }} · {{ schedule.opens|time:"H:i" }}–{{ schedule.closes|time:"H:i" }}</span>
-            {% endfor %}
+            {% empty %}<span>{% if lang == "bn" %}সাক্ষাতের সময়সূচি প্রকাশিত হয়নি।{% else %}Visiting hours have not been published.{% endif %}</span>{% endfor %}
           </div>
           {% if c.next_opening %}<p><strong>{{ "Next available"|appointment_label:lang }}</strong> · {{ c.next_opening }}</p>{% endif %}
 
           <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+            {% if c.bookable %}<a href="{% url 'book-appointment' doctor.slug %}?chamber={{ c.pk|stringformat:'d' }}" class="btn btn-primary btn-sm">{{ ui.book_appointment }}</a>{% endif %}
             {% if c.phone %}<a href="tel:{{ c.phone }}" class="btn btn-outline btn-sm"><i class="bi bi-telephone"></i> {{ c.phone }}</a>{% endif %}
             {% if c.map_url %}<a href="{{ c.map_url }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> {{ "Map"|appointment_label:lang }}</a>{% elif c.address %}<a href="https://www.google.com/maps/search/?api=1&query={{ c.address|urlencode }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> {{ "Map"|appointment_label:lang }}</a>{% endif %}
             {% if c.chat_url %}<a href="{{ c.chat_url }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
@@ -152,10 +154,10 @@
           <p style="margin:0;font-size:.9rem">{{ r.body }}</p>
           {% if r.communication or r.professionalism or r.waiting_time %}
           <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem;font-size:.75rem;color:var(--ink-soft)">
-            {% if r.communication %}<span>Communication {{ r.communication }}/5</span>{% endif %}
-            {% if r.professionalism %}<span>Professionalism {{ r.professionalism }}/5</span>{% endif %}
-            {% if r.waiting_time %}<span>Wait {{ r.waiting_time }}/5</span>{% endif %}
-            {% if r.visit_cost %}<span>Cost {{ r.visit_cost }}/5</span>{% endif %}
+            {% if r.communication %}<span>{% if lang == "bn" %}যোগাযোগ{% else %}Communication{% endif %} {{ r.communication }}/5</span>{% endif %}
+            {% if r.professionalism %}<span>{% if lang == "bn" %}পেশাদারিত্ব{% else %}Professionalism{% endif %} {{ r.professionalism }}/5</span>{% endif %}
+            {% if r.waiting_time %}<span>{% if lang == "bn" %}অপেক্ষার সময়{% else %}Wait{% endif %} {{ r.waiting_time }}/5</span>{% endif %}
+            {% if r.visit_cost %}<span>{% if lang == "bn" %}খরচ{% else %}Cost{% endif %} {{ r.visit_cost }}/5</span>{% endif %}
           </div>
           {% endif %}
           <form method="post" action="/reviews/{{ r.pk }}/report/" style="margin-top:.3rem">{% csrf_token %}
@@ -187,22 +189,14 @@
         <h2>{{ "Book an appointment"|appointment_label:lang }}</h2>
         {% if can_book %}
           {% url "book-appointment" doctor.slug as booking_path %}
-          {% if 'booking' in rights %}
-            <a href="{{ booking_path }}" class="btn btn-primary btn-block">{{ ui.book_appointment }}</a>
-          {% elif user.is_authenticated %}
-            <p>{{ "Online booking requires a Premium patient plan."|appointment_label:lang }}</p>
-            <a href="/plans/" class="btn btn-gold btn-block">{{ "View plans"|appointment_label:lang }}</a>
-          {% else %}
-            <a href="/accounts/login/?next={{ booking_path|urlencode }}" class="btn btn-primary btn-block">{{ "Sign in to book"|appointment_label:lang }}</a>
-            <a href="/accounts/register/patient/" class="btn btn-outline btn-block">{{ ui.register_patient }}</a>
-          {% endif %}
+          <a href="{{ booking_path }}" class="btn btn-primary btn-block">{{ ui.book_appointment }}</a>
         {% else %}
           <p>{{ "Online booking is unavailable for this profile."|appointment_label:lang }}</p>
         {% endif %}
 
         <!-- Contact options -->
         <div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">
-          {% if doctor.phone %}<a href="tel:{{ doctor.phone }}" class="btn btn-outline btn-block"><i class="bi bi-telephone"></i> Call Now</a>{% endif %}
+          {% if doctor.phone %}<a href="tel:{{ doctor.phone }}" class="btn btn-outline btn-block"><i class="bi bi-telephone"></i> {% if lang == "bn" %}এখনই কল করুন{% else %}Call Now{% endif %}</a>{% endif %}
           {% if doctor_chat %}<a href="{{ doctor_chat }}" class="btn btn-whatsapp btn-block" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
         </div>
       </div>
@@ -211,7 +205,7 @@
       <div class="panel">
         <h2>{% if lang == "bn" %}যাচাইকরণ{% else %}Verification{% endif %}</h2>
         {% if doctor.verified %}
-        <p><span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> Verified</span></p>
+        <p><span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span></p>
         <p style="font-size:.88rem">{% if lang == "bn" %}বেস্ট ডক্টর্সের দল এই প্রোফাইলটি যাচাই করেছে।{% else %}Profile verified by the BEST DOCTORS directory team.{% endif %}</p>
         {% else %}
         <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == "bn" %}এই প্রোফাইলের যাচাইয়ের তথ্য নেই।{% else %}Verification has not been recorded for this profile.{% endif %}</p>

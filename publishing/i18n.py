@@ -40,6 +40,21 @@ TRANSLATIONS = {
         "register_doctor": "Register as Doctor",
         "login_patient": "Login as Patient",
         "login_doctor": "Login as Doctor",
+        "previous": "Previous",
+        "next": "Next",
+        "search_name": "Search by name…",
+        "all_divisions": "All divisions",
+        "all_districts": "All districts",
+        "all_upazilas": "All upazilas / thanas",
+        "all_specialties": "All specialties",
+        "no_results": "No matching entries found.",
+        "hospital_category": "Hospital category",
+        "all_categories": "All categories",
+        "about": "About",
+        "qualifications": "Qualifications",
+        "search_label": "Search",
+        "return_home": "Return to home",
+        "pagination": "Page navigation",
     },
     "bn": {
         "brand": "BEST DOCTORS",
@@ -82,10 +97,25 @@ TRANSLATIONS = {
         "register_doctor": "ডাক্তার হিসেবে নিবন্ধন",
         "login_patient": "রোগী লগইন",
         "login_doctor": "ডাক্তার লগইন",
+        "previous": "আগের",
+        "next": "পরবর্তী",
+        "search_name": "নাম দিয়ে খুঁজুন…",
+        "all_divisions": "সব বিভাগ",
+        "all_districts": "সব জেলা",
+        "all_upazilas": "সব উপজেলা / থানা",
+        "all_specialties": "সব বিশেষজ্ঞতা",
+        "no_results": "মিলে যাওয়া কোনো তথ্য পাওয়া যায়নি।",
+        "hospital_category": "হাসপাতালের ধরন",
+        "all_categories": "সব ধরন",
+        "about": "পরিচিতি",
+        "qualifications": "যোগ্যতা",
+        "search_label": "খুঁজুন",
+        "return_home": "হোমে ফিরে যান",
+        "pagination": "পৃষ্ঠা নির্বাচন",
     },
 }
 
 
 def get_lang(request):
     lang = request.session.get("lang") or request.COOKIES.get("bd_lang") or "bn"
-    return lang if lang in ("en", "bn") else "en"
+    return lang if lang in ("en", "bn") else "bn"

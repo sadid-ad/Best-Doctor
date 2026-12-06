@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from directory.models import Doctor
@@ -18,7 +19,10 @@ from .models import Appointment, Favorite, Review, Notification
 def appointment_directory(request):
     doctors = (
         Doctor.public()
-        .filter(chambers__active=True, chambers__schedules__isnull=False)
+        .filter(
+            Q(chambers__fee__isnull=False) | Q(min_fee__isnull=False),
+            chambers__active=True, chambers__schedules__isnull=False,
+        )
         .exclude(consultation_types=[])
         .distinct()
     )

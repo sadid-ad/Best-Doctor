@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Phone Verification · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}ফোন নম্বর যাচাই{% else %}Phone Verification{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <div class="wrap section narrow">
   <div class="panel">
-    <h1>Phone Number Verification</h1>
+    <h1>{% if lang == 'bn' %}ফোন নম্বর যাচাই{% else %}Phone Number Verification{% endif %}</h1>
     <p class="sub" style="color:var(--ink-soft);margin-bottom:1rem">
-      Status:
+      {% if lang == 'bn' %}অবস্থা{% else %}Status{% endif %}:
       {% if user.phone_verified %}
-        <span class="pill" style="background:#d1fae5;color:#065f46">Verified ({{ user.phone }})</span>
+        <span class="pill" style="background:#d1fae5;color:#065f46">{% if lang == 'bn' %}যাচাইকৃত{% else %}Verified{% endif %} ({{ user.phone }})</span>
       {% else %}
-        <span class="pill">Unverified</span>
+        <span class="pill">{% if lang == 'bn' %}যাচাই করা হয়নি{% else %}Unverified{% endif %}</span>
       {% endif %}
     </p>
 
     {% if not sms_configured %}
     <div class="alert alert-warn" role="status">
-      <strong>SMS Gateway NOT CONFIGURED:</strong> Set <code>SMS_GATEWAY_URL</code> and <code>SMS_API_KEY</code> in <code>.env</code> to enable live SMS OTP delivery.
+      {% if lang == 'bn' %}<strong>এসএমএস ব্যবস্থা কনফিগার করা নেই:</strong> এসএমএসের মাধ্যমে ওটিপি পেতে <code>SMS_GATEWAY_URL</code> এবং <code>SMS_API_KEY</code> কনফিগার করুন।{% else %}<strong>SMS Gateway NOT CONFIGURED:</strong> Set <code>SMS_GATEWAY_URL</code> and <code>SMS_API_KEY</code> to enable SMS OTP delivery.{% endif %}
     </div>
     {% endif %}
 
@@ -23,10 +23,10 @@
       {% csrf_token %}
       <input type="hidden" name="action" value="send">
       <div class="form-group">
-        <label for="id_phone">Bangladesh / International Phone Number</label>
+        <label for="id_phone">{% if lang == 'bn' %}বাংলাদেশি / আন্তর্জাতিক ফোন নম্বর{% else %}Bangladesh / International Phone Number{% endif %}</label>
         <input id="id_phone" type="tel" name="phone" required value="{{ phone|default:'' }}" placeholder="+8801XXXXXXXXX or 01XXXXXXXXX">
       </div>
-      <button type="submit" class="btn btn-outline">Send OTP Code</button>
+      <button type="submit" class="btn btn-outline">{% if lang == 'bn' %}ওটিপি কোড পাঠান{% else %}Send OTP Code{% endif %}</button>
     </form>
 
     <form method="post">
@@ -34,17 +34,17 @@
       <input type="hidden" name="action" value="verify">
       <input type="hidden" name="phone" value="{{ phone|default:'' }}">
       <div class="form-group">
-        <label for="id_code">6-Digit OTP Code</label>
-        <input id="id_code" type="text" name="code" maxlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit code">
+        <label for="id_code">{% if lang == 'bn' %}৬ সংখ্যার ওটিপি কোড{% else %}6-Digit OTP Code{% endif %}</label>
+        <input id="id_code" type="text" name="code" maxlength="6" pattern="[0-9]{6}" required placeholder="{% if lang == 'bn' %}৬ সংখ্যার কোড লিখুন{% else %}Enter 6-digit code{% endif %}">
       </div>
-      <button type="submit" class="btn btn-primary">Verify Phone Number</button>
+      <button type="submit" class="btn btn-primary">{% if lang == 'bn' %}ফোন নম্বর যাচাই করুন{% else %}Verify Phone Number{% endif %}</button>
     </form>
 
     <div class="auth-links" style="margin-top:1rem">
       {% if doctor_onboarding %}
         <a href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}পরবর্তী ধাপে ফিরুন{% else %}Return to onboarding{% endif %}</a>
       {% else %}
-        <a href="/dashboard/">Back to Dashboard</a>
+        <a href="/dashboard/">{% if lang == 'bn' %}ড্যাশবোর্ডে ফিরুন{% else %}Back to Dashboard{% endif %}</a>
       {% endif %}
     </div>
   </div>

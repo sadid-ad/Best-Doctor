@@ -2,11 +2,12 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.models import ADDITION, DELETION
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth.password_validation import validate_password
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from directory.moderation import finish_review
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.forms.models import model_to_dict
 from django.http import FileResponse, Http404
@@ -19,7 +20,7 @@ from accounts.rbac import admin_required, is_admin
 from accounts.activity import record_admin_action
 from billing.models import PlanRequest
 from billing.models import PatientPayment, PatientSubscription, Subscription
-from care.models import Appointment, Favorite, Notification, Review
+from care.models import Appointment, AppointmentStatusHistory, Favorite, Notification, Review
 from care.models import ConsultationSession
 from directory.models import Chamber, Department, Doctor, Hospital, OwnershipClaim, ProfileChange, Specialty, Upazila
 from care.views import alert
@@ -31,17 +32,21 @@ def dashboard(request):
     user = request.user
     if is_admin(user):
         return admin_dashboard(request)
-    if needs_onboarding(user):
-        return redirect(onboarding_route(user))
     doctor = Doctor.objects.filter(owner=user).first()
+    if user.role == "doctor" and doctor is None and (user.awaiting_activation or needs_onboarding(user)):
+        return render(request, "dashboard.html", {"doctor_next_step": onboarding_route(user)})
     from billing.patients import features
     from care.services import visible_appointments
     rights = features(user)
     appointments = (
-        visible_appointments(user, rights)
+        visible_appointments(user, rights, include_history=True)
         .select_related("chamber__doctor", "payment")
         .order_by("-start")
     )
+    if "history" in rights:
+        appointments = appointments.prefetch_related(
+            Prefetch("history", queryset=AppointmentStatusHistory.objects.order_by("created", "pk"))
+        )
     from django.utils import timezone
     now = timezone.now()
     active_membership = (
@@ -94,6 +99,9 @@ def admin_dashboard(request):
     context = {"metrics": {}}
     metrics = context["metrics"]
     if user.has_perm("directory.view_doctor"):
+        registrations = User.objects.filter(role="doctor", doctor__isnull=True)
+        if user.has_perm("accounts.view_user"):
+            context["doctor_registrations"] = registrations.order_by("-date_joined", "-pk")[:12]
         pending = Doctor.objects.filter(status="pending")
         context["pending_count"] = pending.count()
         context["applications"] = pending.order_by("-created")[:12]
@@ -103,7 +111,7 @@ def admin_dashboard(request):
             rejected=Count("pk", filter=Q(status="rejected")),
         )
         metrics.update({
-            "Total doctors": totals["total"] + User.objects.filter(role="doctor", doctor__isnull=True).count(),
+            "Total doctors": totals["total"] + registrations.count(),
             "Approved doctors": totals["approved"], "Rejected doctors": totals["rejected"],
         })
     if user.has_perm("accounts.view_user"):
@@ -161,7 +169,10 @@ def moderate(request, pk, action):
                 raise Http404
             if action == "reactivate" and (
                 doctor.awaiting_woo_payment()
-                or not (doctor.status == "suspended" or (doctor.status == "approved" and not doctor.active))
+                or not (
+                    doctor.status == "suspended" or doctor.status == "approved"
+                    and (not doctor.active or doctor.owner_id and not doctor.owner.is_active)
+                )
             ):
                 raise Http404
             doctor.status = "suspended" if action == "suspend" else "approved"
@@ -372,11 +383,14 @@ def delete_doctor(request, pk):
     doctor = get_object_or_404(Doctor.objects.select_for_update(), pk=pk)
     doc_name = doctor.name
     owner = doctor.owner
+    delete_owner = owner and owner.role == "doctor" and not owner.is_staff and not owner.is_superuser
+    if delete_owner and not request.user.has_perm("accounts.delete_user"):
+        raise PermissionDenied
     try:
         with transaction.atomic():
             record_admin_action(request.user, doctor, "doctor_deleted", flag=DELETION)
             doctor.delete()
-            if owner and owner.role == "doctor" and not owner.is_staff:
+            if delete_owner:
                 owner.delete()
         messages.success(request, f"Doctor '{doc_name}' has been deleted.")
     except ProtectedError:

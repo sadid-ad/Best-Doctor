@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Account Activation · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}অ্যাকাউন্ট সক্রিয়করণ{% else %}Account Activation{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <div class="wrap section narrow">
   <div class="panel" style="text-align:center;padding:2rem">
     {% if activated %}
       <div style="font-size:2.5rem;margin-bottom:.6rem">✅</div>
-      <h1>Account Activated</h1>
+      <h1>{% if lang == 'bn' %}অ্যাকাউন্ট সক্রিয় হয়েছে{% else %}Account Activated{% endif %}</h1>
       <p style="margin:.8rem 0 1.4rem;color:var(--ink-soft)">{{ message }}</p>
       <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
-        <a href="/accounts/login/" class="btn btn-primary">Patient Sign In</a>
-        <a href="/accounts/login/doctor/" class="btn btn-outline">Doctor Sign In</a>
+        <a href="/accounts/login/" class="btn btn-primary">{{ ui.login_patient }}</a>
+        <a href="/accounts/login/doctor/" class="btn btn-outline">{{ ui.login_doctor }}</a>
       </div>
     {% else %}
       <div style="font-size:2.5rem;margin-bottom:.6rem">⚠️</div>
-      <h1>Activation Link Invalid</h1>
+      <h1>{% if lang == 'bn' %}সক্রিয়করণ লিংকটি সঠিক নয়{% else %}Activation Link Invalid{% endif %}</h1>
       <p style="margin:.8rem 0 1.4rem;color:var(--ink-soft)">{{ message }}</p>
       <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
-        <a href="/accounts/resend/" class="btn btn-primary">Resend Activation Link</a>
-        <a href="/accounts/login/" class="btn btn-outline">Back to Sign In</a>
+        <a href="/accounts/resend/" class="btn btn-primary">{% if lang == 'bn' %}সক্রিয়করণ লিংক আবার পাঠান{% else %}Resend Activation Link{% endif %}</a>
+        <a href="/accounts/login/" class="btn btn-outline">{% if lang == 'bn' %}লগইন পাতায় ফিরুন{% else %}Back to Sign In{% endif %}</a>
       </div>
     {% endif %}
   </div>

@@ -1,5 +1,5 @@
 {% load admin_copy %}
-<nav class="admin-nav" aria-label="{{ 'Admin dashboard'|ops_label:lang }}">
+<nav class="admin-nav" aria-label="{{ 'Admin dashboard'|ops_label:lang }}" lang="{{ lang }}">
   <div class="wrap">
     <a href="{% url 'dashboard' %}">{{ "Admin dashboard"|ops_label:lang }}</a>
     {% if perms.directory.view_doctor %}<a href="{% url 'admin-doctors' %}">{{ "Doctor management"|ops_label:lang }}</a>{% endif %}
@@ -8,6 +8,6 @@
     {% if perms.billing.view_payment or perms.billing.view_patientpayment or perms.care.view_appointment %}<a href="{% url 'admin-payments' %}">{{ "Payments"|ops_label:lang }}</a>{% endif %}
     {% if perms.care.view_notification %}<a href="{% url 'notification-admin' %}">{{ "Notifications"|ops_label:lang }}</a>{% endif %}
     <a href="/operations/">{{ "Operations"|ops_label:lang }}</a>
-    <a href="{% url 'admin-activity' %}">{{ "Admin activity"|ops_label:lang }}</a>
+    {% if perms.admin.view_logentry %}<a href="{% url 'admin-activity' %}">{{ "Admin activity"|ops_label:lang }}</a>{% endif %}
   </div>
 </nav>

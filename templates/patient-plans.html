@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Patient Membership Plans · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}রোগীর সদস্যতা প্ল্যান{% else %}Patient Membership Plans{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 
 <section class="dash-header{% if patient_tier == 'premium' %} premium{% endif %}">
   <div class="wrap">
-    <h1>{% if patient_tier == 'premium' %}⭐ Premium Patient Membership{% else %}Patient Membership Plans{% endif %}</h1>
+    <h1>{% if patient_tier == 'premium' %}⭐ {% if lang == 'bn' %}প্রিমিয়াম রোগী সদস্যতা{% else %}Premium Patient Membership{% endif %}{% else %}{% if lang == 'bn' %}রোগীর সদস্যতা প্ল্যান{% else %}Patient Membership Plans{% endif %}{% endif %}</h1>
     <p>
       {% if active_membership %}
-        Active Plan: <strong>{{ active_membership.payment.plan }}</strong> · Valid until <strong>{{ active_membership.expires|date }}</strong>
+        {% if lang == 'bn' %}সক্রিয় প্ল্যান:{% else %}Active Plan:{% endif %} <strong>{{ active_membership.payment.plan }}</strong> · {% if lang == 'bn' %}মেয়াদ শেষ{% else %}Valid until{% endif %} <strong>{{ active_membership.expires|date }}</strong>
       {% else %}
-        Doctors are 100% free. Patients can upgrade to Premium for online appointment booking, full schedules, priority requests, and direct WhatsApp access.
+        {% if lang == 'bn' %}ডাক্তারদের জন্য সেবা সম্পূর্ণ বিনামূল্যে। রোগীরা পূর্ণ সময়সূচি, অগ্রাধিকার অনুরোধ এবং সরাসরি হোয়াটসঅ্যাপ যোগাযোগের জন্য প্রিমিয়াম নিতে পারেন।{% else %}Doctors are 100% free. Patients can upgrade to Premium for full schedules, priority requests, and direct WhatsApp access.{% endif %}
       {% endif %}
     </p>
   </div>
@@ -20,21 +20,22 @@
     <!-- Free Tier -->
     <article class="panel membership-free" style="margin-bottom:0;display:flex;flex-direction:column">
       <div class="line" style="margin-bottom:.6rem">
-        <h2 style="margin:0">Free Patient</h2>
-        <span class="pill badge-free">Free Forever</span>
+        <h2 style="margin:0">{% if lang == 'bn' %}বিনামূল্যের রোগী{% else %}Free Patient{% endif %}</h2>
+        <span class="pill badge-free">{% if lang == 'bn' %}সবসময় বিনামূল্যে{% else %}Free Forever{% endif %}</span>
       </div>
-      <p style="font-size:1.4rem;font-weight:800;color:var(--teal)">৳0 <small style="font-size:.8rem;font-weight:400">/ forever</small></p>
+      <p style="font-size:1.4rem;font-weight:800;color:var(--teal)">৳0 <small style="font-size:.8rem;font-weight:400">{% if lang == 'bn' %}/ সবসময়{% else %}/ forever{% endif %}</small></p>
       <ul style="margin:.8rem 0 1.2rem;font-size:.9rem;flex:1">
-        <li>Doctor, disease &amp; symptom search</li>
-        <li>Full doctor profiles &amp; chamber locations</li>
-        <li>Consultation fee &amp; hospital info</li>
-        <li>Verified patient ratings &amp; reviews</li>
-        <li>Save favorite doctors</li>
+        <li>{% if lang == 'bn' %}ডাক্তার, রোগ ও লক্ষণ দিয়ে খোঁজা{% else %}Doctor, disease &amp; symptom search{% endif %}</li>
+        <li>{% if lang == 'bn' %}ডাক্তারের পূর্ণ প্রোফাইল ও চেম্বারের ঠিকানা{% else %}Full doctor profiles &amp; chamber locations{% endif %}</li>
+        <li>{% if lang == 'bn' %}পরামর্শ ফি ও হাসপাতালের তথ্য{% else %}Consultation fee &amp; hospital info{% endif %}</li>
+        <li>{% if lang == 'bn' %}যাচাইকৃত রোগীর রেটিং ও পর্যালোচনা{% else %}Verified patient ratings &amp; reviews{% endif %}</li>
+        <li>{% if lang == 'bn' %}পছন্দের ডাক্তার সংরক্ষণ{% else %}Save favorite doctors{% endif %}</li>
+        <li>{% if lang == 'bn' %}ওয়েবসাইটে অ্যাপয়েন্টমেন্ট বুকিং{% else %}Book appointments on the website{% endif %}</li>
       </ul>
       {% if not user.is_authenticated %}
-      <a href="/accounts/register/patient/" class="btn btn-outline btn-block">Register Free</a>
+      <a href="/accounts/register/patient/" class="btn btn-outline btn-block">{% if lang == 'bn' %}বিনামূল্যে নিবন্ধন{% else %}Register Free{% endif %}</a>
       {% elif patient_tier == 'free' %}
-      <span class="btn btn-outline btn-block" style="cursor:default">Current Plan</span>
+      <span class="btn btn-outline btn-block" style="cursor:default">{% if lang == 'bn' %}বর্তমান প্ল্যান{% else %}Current Plan{% endif %}</span>
       {% endif %}
     </article>
 
@@ -43,18 +44,17 @@
     <article class="panel membership-premium" style="margin-bottom:0;display:flex;flex-direction:column">
       <div class="line" style="margin-bottom:.6rem">
         <h2 style="margin:0">⭐ {{ plan.label }}</h2>
-        <span class="pill pill-gold">Premium</span>
+        <span class="pill pill-gold">{% if lang == 'bn' %}প্রিমিয়াম{% else %}Premium{% endif %}</span>
       </div>
       <p style="font-size:1.5rem;font-weight:800;color:var(--gold-dark)">৳{{ plan.price_bdt }} <small style="font-size:.8rem;font-weight:400">/ {{ plan.days }} days</small></p>
       <ul style="margin:.8rem 0 1rem;font-size:.9rem;flex:1">
-        <li>All Free Patient features</li>
-        {% if plan.booking %}<li>Online appointment booking</li>{% endif %}
-        {% if plan.availability %}<li>Full chamber schedules &amp; next open slots</li>{% endif %}
-        {% if plan.direct_contact %}<li>Direct doctor &amp; chamber WhatsApp</li>{% endif %}
-        {% if plan.priority %}<li>Priority appointment requests</li>{% endif %}
-        {% if plan.enhanced_profile %}<li>Enhanced doctor education &amp; career details</li>{% endif %}
-        {% if plan.history %}<li>Complete appointment history &amp; tracking</li>{% endif %}
-        {% if plan.support %}<li>Dedicated Premium patient support</li>{% endif %}
+        <li>{% if lang == 'bn' %}বিনামূল্যের রোগী প্ল্যানের সব সুবিধা{% else %}All Free Patient features{% endif %}</li>
+        {% if plan.availability %}<li>{% if lang == 'bn' %}পূর্ণ চেম্বার সময়সূচি ও পরবর্তী সময়{% else %}Full chamber schedules &amp; next open slots{% endif %}</li>{% endif %}
+        {% if plan.direct_contact %}<li>{% if lang == 'bn' %}ডাক্তার ও চেম্বারে সরাসরি হোয়াটসঅ্যাপ{% else %}Direct doctor &amp; chamber WhatsApp{% endif %}</li>{% endif %}
+        {% if plan.priority %}<li>{% if lang == 'bn' %}অগ্রাধিকার অ্যাপয়েন্টমেন্ট অনুরোধ{% else %}Priority appointment requests{% endif %}</li>{% endif %}
+        {% if plan.enhanced_profile %}<li>{% if lang == 'bn' %}ডাক্তারের শিক্ষা ও কর্মজীবনের বিস্তারিত তথ্য{% else %}Enhanced doctor education &amp; career details{% endif %}</li>{% endif %}
+        {% if plan.history %}<li>{% if lang == 'bn' %}সম্পূর্ণ অ্যাপয়েন্টমেন্টের ইতিহাস ও অগ্রগতি{% else %}Complete appointment history &amp; tracking{% endif %}</li>{% endif %}
+        {% if plan.support %}<li>{% if lang == 'bn' %}প্রিমিয়াম রোগীদের জন্য বিশেষ সহায়তা{% else %}Dedicated Premium patient support{% endif %}</li>{% endif %}
       </ul>
       <div style="font-size:.82rem;color:var(--ink-mid);background:rgba(255,255,255,.65);padding:.7rem;border-radius:var(--r-sm);margin-bottom:.8rem">
         {{ plan.instructions|linebreaksbr }}
@@ -63,26 +63,26 @@
       <form method="post" action="/payments/initiate/" style="display:flex;gap:.4rem;flex-wrap:wrap">
         {% csrf_token %}
         <input type="hidden" name="plan" value="{{ plan.pk }}">
-        <select name="provider" aria-label="Payment gateway" style="flex:1;min-width:120px;padding:.45rem">
+        <select name="provider" aria-label="{% if lang == 'bn' %}পেমেন্ট মাধ্যম{% else %}Payment gateway{% endif %}" style="flex:1;min-width:120px;padding:.45rem">
           <option value="bKash">bKash</option>
           <option value="Nagad">Nagad</option>
           <option value="SSLCommerz">SSLCommerz</option>
           <option value="Stripe">Stripe</option>
         </select>
-        <button type="submit" class="btn btn-gold btn-sm">Pay Online</button>
+        <button type="submit" class="btn btn-gold btn-sm">{% if lang == 'bn' %}অনলাইনে পেমেন্ট করুন{% else %}Pay Online{% endif %}</button>
       </form>
       {% endif %}
     </article>
     {% empty %}
-    <article class="panel"><p>No paid plans are currently published. Contact support for details.</p></article>
+    <article class="panel"><p>{% if lang == 'bn' %}এখন কোনো পেইড প্ল্যান প্রকাশিত নেই। বিস্তারিত জানতে যোগাযোগ করুন।{% else %}No paid plans are currently published. Contact support for details.{% endif %}</p></article>
     {% endfor %}
   </div>
 
   {% if user.is_authenticated and user.role == "patient" %}
     {% if plans %}
     <section class="panel">
-      <h2>Submit Manual Payment Receipt</h2>
-      <p style="font-size:.9rem;color:var(--ink-soft)">Paid via Bank, bKash, or Nagad using the merchant instructions above? Submit your transaction reference below for verification.</p>
+      <h2>{% if lang == 'bn' %}ম্যানুয়াল পেমেন্টের রসিদ জমা দিন{% else %}Submit Manual Payment Receipt{% endif %}</h2>
+      <p style="font-size:.9rem;color:var(--ink-soft)">{% if lang == 'bn' %}ব্যাংক, বিকাশ বা নগদে পেমেন্ট করেছেন? যাচাইয়ের জন্য নিচে লেনদেন নম্বর জমা দিন।{% else %}Paid via Bank, bKash, or Nagad using the merchant instructions above? Submit your transaction reference below for verification.{% endif %}</p>
       <form method="post">
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
@@ -91,13 +91,13 @@
           <div class="form-group">{{ form.provider.label_tag }}{{ form.provider }}{{ form.provider.errors }}</div>
         </div>
         <div class="form-group">{{ form.reference.label_tag }}{{ form.reference }}{{ form.reference.errors }}</div>
-        <button type="submit" class="btn btn-primary">Submit Receipt for Verification</button>
+        <button type="submit" class="btn btn-primary">{% if lang == 'bn' %}যাচাইয়ের জন্য রসিদ জমা দিন{% else %}Submit Receipt for Verification{% endif %}</button>
       </form>
     </section>
     {% endif %}
 
     <section class="panel">
-      <h2>Payment &amp; Subscription History</h2>
+      <h2>{% if lang == 'bn' %}পেমেন্ট ও সদস্যতার ইতিহাস{% else %}Payment &amp; Subscription History{% endif %}</h2>
       {% for p in payments %}
       <div style="padding:.6rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:.9rem">
         <span><strong>{{ p.plan }}</strong> · {{ p.provider }} ({{ p.reference }}) · ৳{{ p.amount }} · {{ p.created|date }}</span>
@@ -109,14 +109,14 @@
         </span>
       </div>
       {% empty %}
-      <p style="color:var(--ink-soft)">No payment records yet.</p>
+      <p style="color:var(--ink-soft)">{% if lang == 'bn' %}এখনও কোনো পেমেন্ট রেকর্ড নেই।{% else %}No payment records yet.{% endif %}</p>
       {% endfor %}
     </section>
   {% elif not user.is_authenticated %}
     <div class="panel" style="text-align:center">
-      <p>Sign in with your patient account to upgrade or manage your subscription.</p>
-      <a href="/accounts/login/?next=/plans/" class="btn btn-primary">Sign In</a>
-      <a href="/accounts/register/patient/" class="btn btn-outline" style="margin-left:.5rem">Register as Patient</a>
+      <p>{% if lang == 'bn' %}সদস্যতা নিতে বা পরিচালনা করতে রোগী অ্যাকাউন্টে লগইন করুন।{% else %}Sign in with your patient account to upgrade or manage your subscription.{% endif %}</p>
+      <a href="/accounts/login/?next=/plans/" class="btn btn-primary">{{ ui.login }}</a>
+      <a href="/accounts/register/patient/" class="btn btn-outline" style="margin-left:.5rem">{{ ui.register_patient }}</a>
     </div>
   {% endif %}
 </div>

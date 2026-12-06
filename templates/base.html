@@ -37,7 +37,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
     </button>
 
-    <!-- Single-language, non-duplicated Navigation -->
+    <!-- Navigation -->
     <nav id="main-menu">
       <a href="/" {% if request.path == '/' %}class="active"{% endif %}>{{ ui.home }}</a>
       <a href="/doctors/" {% if request.path == '/doctors/' %}class="active"{% endif %}>{{ ui.doctors }}</a>
@@ -46,9 +46,10 @@
       <a href="/services/" {% if '/services/' in request.path %}class="active"{% endif %}>{{ ui.services }}</a>
       <a href="/blog/" {% if '/blog/' in request.path %}class="active"{% endif %}>{{ ui.blog }}</a>
       <a href="/contact/" {% if '/contact/' in request.path %}class="active"{% endif %}>{{ ui.contact }}</a>
+      {% for link in header_menus %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
 
       <!-- Language Switcher -->
-      <div class="lang-switch" role="group" aria-label="Language switcher" style="display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);overflow:hidden;margin-left:.3rem">
+      <div class="lang-switch" role="group" aria-label="{% if lang == 'bn' %}ভাষা নির্বাচন{% else %}Language selector{% endif %}" style="display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);overflow:hidden;margin-left:.3rem">
         <a href="/language/bn/?next={{ request.get_full_path|urlencode }}" lang="bn" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang == 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">বাংলা</a>
         <span aria-hidden="true">|</span>
         <a href="/language/en/?next={{ request.get_full_path|urlencode }}" lang="en" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang != 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">English</a>
@@ -59,16 +60,14 @@
         {% if user.is_authenticated %}
           <a href="{% url 'notification-inbox' %}" aria-label="{% if lang == 'bn' %}বিজ্ঞপ্তি{% else %}Notifications{% endif %}"><i class="bi bi-bell" aria-hidden="true"></i></a>
           {% if patient_tier == "premium" %}
-            <span class="premium-badge">⭐ Premium</span>
+            <span class="premium-badge">⭐ {% if lang == 'bn' %}প্রিমিয়াম{% else %}Premium{% endif %}</span>
           {% endif %}
           <a href="/dashboard/" class="nav-dashboard">
             <i class="bi bi-person-circle"></i>
             {{ user.first_name|default:user.username }}
           </a>
-        {% else %}
-          <a href="{% url 'login' %}">{{ ui.login_patient }}</a>
-          <a href="{% url 'doctor-join' %}" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>
         {% endif %}
+        <a href="{% url 'doctor-join' %}" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>
       </div>
     </nav>
   </div>
@@ -104,18 +103,17 @@
       <a href="/specialties/">{{ ui.specialists }}</a>
       <a href="/hospitals/">{{ ui.hospitals }}</a>
       <a href="/services/">{{ ui.services }}</a>
-      <a href="/plans/">Patient Membership</a>
+      <a href="/plans/">{% if lang == 'bn' %}রোগীর সদস্যতা{% else %}Patient Membership{% endif %}</a>
       <a href="/contact/">{{ ui.contact }}</a>
-      {% for link in menus.footer %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
+      {% for link in footer_menus %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
     </section>
     <section>
       <h2>{{ ui.newsletter }}</h2>
       <form class="newsletter-form" action="/newsletter/" method="post">{% csrf_token %}
-        <input type="email" name="email" placeholder="{{ ui.email_placeholder }}" required aria-label="Email for newsletter">
+        <input type="email" name="email" placeholder="{{ ui.email_placeholder }}" required aria-label="{% if lang == 'bn' %}নিউজলেটারের ইমেইল{% else %}Email for newsletter{% endif %}">
         <button type="submit">{{ ui.subscribe }}</button>
       </form>
       <div style="margin-top:1rem">
-        <a href="/accounts/register/patient/" style="color:rgba(255,255,255,.8);font-size:.85rem">{{ ui.register_patient }}</a><br>
         <a href="{% url 'doctor-join' %}" style="color:rgba(255,255,255,.8);font-size:.85rem">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>
       </div>
     </section>

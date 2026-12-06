@@ -15,7 +15,7 @@ from directory.models import (
     Upazila,
 )
 from directory.forms import ApplicationForm
-from publishing.models import Article
+from publishing.models import Article, NavigationLink
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -117,6 +117,35 @@ class PlatformTests(TestCase):
                 self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get("/doctor/hidden/").status_code, 404)
 
+    def test_public_header_footer_language_and_patient_access(self):
+        for placement in ("header", "footer"):
+            NavigationLink.objects.create(
+                label="Patient Registration",
+                path="/accounts/register/patient/",
+                placement=placement,
+            )
+            NavigationLink.objects.create(
+                label="Patient Login",
+                path="/accounts/login/",
+                placement=placement,
+            )
+
+        for lang, join_label in (("bn", "ডাক্তার হিসেবে যোগ দিন"), ("en", "Join as a Doctor")):
+            if lang == "en":
+                self.client.get("/language/en/?next=/")
+            response = self.client.get("/")
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, f'<html lang="{lang}">', html=False)
+            self.assertContains(response, join_label)
+            self.assertNotContains(response, "/accounts/register/patient/")
+            self.assertNotContains(response, "Patient Login")
+            self.assertNotContains(response, "Patient Registration")
+
+        self.assertEqual(self.client.get("/accounts/login/").status_code, 200)
+        self.assertEqual(self.client.get("/accounts/register/patient/").status_code, 200)
+        self.assertEqual(self.client.get("/diseases/").status_code, 200)
+        self.assertEqual(self.client.get(self.doctor.get_absolute_url()).status_code, 200)
+
     def test_search_and_filters(self):
         for q in ["পরীক্ষা", "Medicine", "মেডিসিন", "Mirpur", "Test hospital"]:
             r = self.client.get(
@@ -131,6 +160,46 @@ class PlatformTests(TestCase):
             self.assertEqual(
                 self.client.get("/", params).context["page"].paginator.count, 0
             )
+
+    def test_bilingual_directory_search_and_admin_mapping(self):
+        from directory.models import Disease
+
+        for slug, terms in (
+            ("neurology", ("Headache", "মাথাব্যথা")),
+            ("general-medicine", ("Fever", "জ্বর", "Medicine Specialist")),
+            ("cardiology", ("Heart Problem", "হার্টের সমস্যা")),
+            ("dermatology", ("Skin Problem", "ত্বকের সমস্যা")),
+        ):
+            specialty = Specialty.objects.get(slug=slug)
+            clinician = Doctor.objects.create(
+                name=f"Mapped {slug}", slug=f"mapped-{slug}", specialty=specialty, status="approved",
+            )
+            for term in terms:
+                for path in ("/doctors/", "/diseases/"):
+                    with self.subTest(term=term, path=path):
+                        page = self.client.get(path, {"q": term}).context["page"]
+                        self.assertIn(clinician.pk, {doctor.pk for doctor in page})
+
+        Chamber.objects.filter(pk=self.chamber.pk).update(clinic_name="River Clinic")
+        self.doctor.department = Specialty.objects.get(slug="neurology").department
+        self.doctor.save(update_fields=["department"])
+        for term in ("Test doctor", "পরীক্ষা", "Medicine", "মেডিসিন", "Neurosciences", "স্নায়ুরোগ বিভাগ",
+                     "Test hospital", "River Clinic", "Mirpur", "Dhaka"):
+            page = self.client.get("/doctors/", {"q": term}).context["page"]
+            self.assertIn(self.doctor.pk, {doctor.pk for doctor in page})
+
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/dashboard/"), "/operations/diseases/")
+        disease = Disease.objects.get(slug="heart-problems")
+        self.assertEqual(self.client.post(f"/operations/diseases/{disease.pk}/", {
+            "name": disease.name, "name_bn": disease.name_bn, "slug": disease.slug,
+            "synonyms": disease.synonyms, "specialties": [self.spec.pk],
+        }).status_code, 302)
+        self.client.logout()
+        mapped = self.client.get("/diseases/", {"q": "Heart Problem"}).context["page"]
+        ids = {doctor.pk for doctor in mapped}
+        self.assertIn(self.doctor.pk, ids)
+        self.assertNotIn(Doctor.objects.get(slug="mapped-cardiology").pk, ids)
 
     def test_schedules(self):
         self.assertTrue(self.chamber.available(self.start))
@@ -184,9 +253,12 @@ class PlatformTests(TestCase):
         import json
         from unittest.mock import patch
 
-        self.activate_plan()
-        self.client.force_login(self.patient)
         book = self.doctor.get_absolute_url() + "book/"
+        self.client.get("/language/en/")
+        profile = self.client.get(self.doctor.get_absolute_url())
+        self.assertContains(profile, f"{book}?chamber={self.chamber.pk}")
+        self.assertContains(profile, "Next available")
+        self.client.force_login(self.patient)
         choice = {
             "chamber": self.chamber.pk, "date": self.start.date().isoformat(),
             "time": self.start.strftime("%H:%M"),
@@ -212,6 +284,8 @@ class PlatformTests(TestCase):
         self.assertEqual(booking.status, "pending")
         self.assertEqual(booking.email, data["email"])
         self.assertEqual(self.client.get(checkout, {"success": "1"}).status_code, 200)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "pending")
         order = {
             "id": 1000, "status": "pending", "currency": "BDT", "total": "100.00",
             "payment_url": "https://store.example.invalid/checkout/order-pay/1000",
@@ -230,13 +304,21 @@ class PlatformTests(TestCase):
             **order, "status": "processing", "transaction_id": "appointment-test",
             "date_paid_gmt": timezone.now().isoformat(), "payment_method": "stripe",
         }
-        with patch("billing.woocommerce.request_order", return_value=capture):
+        with patch("billing.woocommerce.request_order", return_value=capture) as api:
+            self.assertRedirects(self.client.post(checkout, {"action": "check-status"}), checkout)
+            api.assert_called_once_with(order_id=1000)
             for _ in range(2):
                 self.assertEqual(self.client.post(hook, payload, content_type="application/json", **headers).status_code, 204)
         booking.refresh_from_db()
         self.assertEqual(booking.status, "confirmed")
         self.assertEqual(booking.payment.transaction_id, "appointment-test")
         self.assertEqual(booking.history.count(), 2)
+        self.assertContains(self.client.get(checkout), "Your appointment is confirmed.")
+        self.assertContains(self.client.get("/dashboard/"), "Routine consultation")
+        self.assertContains(self.client.get("/dashboard/"), f"#{booking.pk}")
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get("/dashboard/"), "Routine consultation")
+        self.assertEqual(self.client.get(checkout).status_code, 404)
         self.client.force_login(self.staff)
         self.assertContains(self.client.get("/operations/payments/", {"source": "appointment"}), "appointment-test")
         self.assertContains(self.client.get("/operations/payments/"), "appointment-test")
@@ -632,6 +714,7 @@ class PlatformTests(TestCase):
         self.client.force_login(self.owner)
         self.client.post("/checkout/")
         self.assertEqual(PlanRequest.objects.get().plan.code, "standard")
+        self.client.get("/language/en/?next=/cart/")
         self.assertContains(self.client.get("/cart/"), "empty")
 
     def test_free_patient_cannot_book_or_view_slots(self):
@@ -641,6 +724,62 @@ class PlatformTests(TestCase):
         self.assertEqual(self.client.get(f"/chambers/{self.chamber.pk}/slots/", {"date": self.start.date()}).status_code, 403)
         self.assertEqual(self.client.post(self.doctor.get_absolute_url()+"review/", {"rating":5,"body":"x"}).status_code, 403)
         self.assertEqual(self.client.post("/api/v1/reviews/", {"doctor":self.doctor.pk,"rating":5,"body":"x"}).status_code, 400)
+
+    def test_patient_authentication_resumes_booking(self):
+        from django.test import Client
+
+        url = self.doctor.get_absolute_url() + "book/"
+        self.assertContains(self.client.get(url), "নতুন রোগীর নিবন্ধন")
+        existing_email = self.patient.email
+        for register in (False, True):
+            with self.subTest(register=register):
+                client = Client()
+                client.get("/language/en/")
+                start = self.start + timedelta(minutes=30 if register else 0)
+                choice = {"chamber": self.chamber.pk, "date": start.date().isoformat(), "time": start.strftime("%H:%M")}
+                gate = client.get(url, choice)
+                self.assertContains(gate, "Existing Patient Login")
+                self.assertContains(gate, "New Patient Registration")
+                self.assertEqual(gate.context["fee"], 100)
+                target = gate.context["booking_next"]
+                expected_fee = 125 if register else 100
+                if register:
+                    Chamber.objects.filter(pk=self.chamber.pk).update(fee=expected_fee)
+                email = "booking-patient@example.invalid" if register else existing_email
+                if register:
+                    signup = "/accounts/register/patient/"
+                    data = {"next": target, "full_name": "New Patient", "email": email,
+                            "phone": "01712345678", "password1": "Strong-booking-pass-573",
+                            "password2": "Strong-booking-pass-573"}
+                    form = client.get(signup, {"next": target}).context["form"]
+                    self.assertEqual(list(form.fields), ["full_name", "email", "phone", "password1", "password2"])
+                    duplicate = client.post(signup, {**data, "email": existing_email.upper()})
+                    self.assertFormError(duplicate.context["form"], "email", "This email already has an account.")
+                    self.assertEqual(Appointment.objects.count(), 1)
+                    result = client.post(signup, data)
+                else:
+                    result = client.post("/accounts/login/", {
+                        "next": target, "username": email, "password": "Long-patient-pass-293",
+                    })
+                self.assertRedirects(result, target)
+                resumed = client.get(target)
+                self.assertEqual(resumed.context["form"].initial["chamber"], self.chamber.pk)
+                self.assertEqual(resumed.context["form"].initial["start"], start.replace(tzinfo=None))
+                self.assertEqual(resumed.context["fee"], expected_fee)
+                if register:
+                    self.assertContains(resumed, "The consultation fee changed.")
+                data = {"chamber": self.chamber.pk, "start": start.isoformat(), "name": "Test Patient",
+                        "email": email, "phone": "01712345678", "message": "Follow up",
+                        "consultation": "In-Clinic Visit", "visit": "New patient"}
+                review = client.post(url, {**data, "action": "review"})
+                submit = {**data, "action": "pay", "quote": review.context["quote"]}
+                booking = client.post(url, submit)
+                self.assertEqual(booking.status_code, 302)
+                self.assertTrue(Appointment.objects.filter(patient__email=email, start=start, fee=expected_fee).exists())
+                self.assertEqual(client.post(url, submit).status_code, 200)
+                self.assertEqual(Appointment.objects.filter(start=start).count(), 1)
+                self.assertContains(client.get(target), "This time is no longer available.")
+        self.assertEqual(User.objects.filter(email=existing_email).count(), 1)
 
     def test_payment_review_expiry_and_history_privacy(self):
         from billing.models import PatientPlan, PatientSubscription
@@ -857,6 +996,9 @@ class PlatformTests(TestCase):
 
         doc_login = self.client.get("/accounts/login/doctor/")
         self.assertEqual(doc_login.status_code, 200)
+        self.assertContains(doc_login, "ডাক্তার লগইন")
+        self.client.get("/language/en/?next=/accounts/login/doctor/")
+        doc_login = self.client.get("/accounts/login/doctor/")
         self.assertContains(doc_login, "Doctor Sign In")
 
     def test_multi_symptom_search_suggest_and_patient_tier_branding(self):
@@ -871,6 +1013,9 @@ class PlatformTests(TestCase):
 
         urgent_res = self.client.get("/diseases/", {"q": "severe chest pain"})
         self.assertEqual(urgent_res.status_code, 200)
+        self.assertContains(urgent_res, "জরুরি সতর্কতা")
+        self.client.get("/language/en/?next=/diseases/")
+        urgent_res = self.client.get("/diseases/", {"q": "severe chest pain"})
         self.assertContains(urgent_res, "Emergency Warning")
 
         suggest = self.client.get("/api/v1/search/suggest/", {"q": "Fev"})
@@ -878,13 +1023,21 @@ class PlatformTests(TestCase):
         self.assertTrue(any(s["label"] == "Fever" for s in suggest.json()["suggestions"]))
 
         self.client.force_login(self.patient)
+        self.client.get("/language/bn/?next=/dashboard/")
         free_dash = self.client.get("/dashboard/")
         self.assertEqual(free_dash.context["patient_tier"], "free")
+        self.assertContains(free_dash, "বিনামূল্যের সদস্য")
+        self.client.get("/language/en/?next=/dashboard/")
+        free_dash = self.client.get("/dashboard/")
         self.assertContains(free_dash, "Free Member")
 
         self.activate_plan()
+        self.client.get("/language/bn/?next=/dashboard/")
         prem_dash = self.client.get("/dashboard/")
         self.assertEqual(prem_dash.context["patient_tier"], "premium")
+        self.assertContains(prem_dash, "প্রিমিয়াম সদস্য")
+        self.client.get("/language/en/?next=/dashboard/")
+        prem_dash = self.client.get("/dashboard/")
         self.assertContains(prem_dash, "Premium Member")
 
 

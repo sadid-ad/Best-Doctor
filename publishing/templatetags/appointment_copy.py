@@ -3,6 +3,10 @@ from django import template
 register = template.Library()
 
 COPY = {
+    "About": "পরিচিতি", "Qualifications": "যোগ্যতা", "Specialization": "বিশেষজ্ঞতা",
+    "Designation": "পদবি", "Consultation": "পরামর্শ", "Languages": "ভাষা",
+    "Hospital": "হাসপাতাল", "Location": "অবস্থান", "Website": "ওয়েবসাইট",
+    "Saved": "সংরক্ষিত", "Save": "সংরক্ষণ করুন", "Verified": "যাচাইকৃত",
     "In-Clinic Visit": "চেম্বারে সাক্ষাৎ", "In clinic": "চেম্বারে সাক্ষাৎ",
     "Telehealth": "দূরবর্তী পরামর্শ", "Online Video": "ভিডিও পরামর্শ",
     "New patient": "নতুন রোগী", "Follow up": "ফলোআপ", "Report show": "রিপোর্ট দেখানো",
@@ -63,9 +67,11 @@ COPY = {
     "Find a doctor": "ডাক্তার খুঁজুন", "Cancel": "বাতিল করুন", "Reject": "প্রত্যাখ্যান করুন",
     "Confirm": "নিশ্চিত করুন", "Complete": "সম্পন্ন করুন", "No show": "অনুপস্থিত", "Reschedule": "সময় পরিবর্তন করুন",
     "pending": "অপেক্ষমাণ", "confirmed": "নিশ্চিত", "completed": "সম্পন্ন", "cancelled": "বাতিল",
+    "Physical": "চেম্বারে", "Telehealth": "দূরবর্তী পরামর্শ", "Online Video": "ভিডিও পরামর্শ",
+    "In-Clinic Visit": "চেম্বারে সাক্ষাৎ", "In clinic": "চেম্বারে সাক্ষাৎ",
     "rejected": "প্রত্যাখ্যাত", "no_show": "অনুপস্থিত", "settled": "পরিশোধিত", "failed": "ব্যর্থ",
     "expired": "মেয়াদ শেষ", "refunded": "ফেরত দেওয়া হয়েছে", "refund_required": "অর্থ ফেরতের পর্যালোচনা প্রয়োজন",
-    "on-hold": "যাচাইয়ের অপেক্ষায়",
+    "on-hold": "যাচাইয়ের অপেক্ষায়", "Session": "সেশন",
 }
 
 

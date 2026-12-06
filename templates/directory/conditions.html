@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% load directory_tags %}
-{% block title %}Disease &amp; Symptom Search · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজুন{% else %}Disease &amp; Symptom Search{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 
 <!-- Hero search section -->
 <section class="disease-hero">
   <div class="wrap">
     <div style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border-radius:var(--r-pill);padding:.35rem 1rem;margin-bottom:.8rem;font-size:.82rem">
-      🔍 Symptom &amp; Disease Search
+      🔍 {% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজুন{% else %}Symptom &amp; Disease Search{% endif %}
     </div>
-    <h1>Find the Right Specialist</h1>
-    <p style="opacity:.88;max-width:600px;margin:.6rem auto 1.5rem;font-size:1.05rem">Search by disease, symptom, or everyday health problem. We'll suggest the right specialists — in English or Bengali.</p>
+    <h1>{% if lang == 'bn' %}সঠিক বিশেষজ্ঞ খুঁজুন{% else %}Find the Right Specialist{% endif %}</h1>
+    <p style="opacity:.88;max-width:600px;margin:.6rem auto 1.5rem;font-size:1.05rem">{% if lang == 'bn' %}রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Search by disease, symptom, or everyday health problem. We'll suggest the right specialists in English or Bengali.{% endif %}</p>
 
     <form method="get" style="max-width:580px;margin:0 auto">
       <div class="hero-search">
         <input type="search" id="condition-input" name="q" maxlength="150" value="{{ term }}"
-          placeholder="e.g. headache, fever, chest pain, diabetes…"
+          placeholder="{% if lang == 'bn' %}যেমন মাথাব্যথা, জ্বর, বুকে ব্যথা, ডায়াবেটিস…{% else %}e.g. headache, fever, chest pain, diabetes…{% endif %}"
           autocomplete="off" autofocus>
-        <button type="submit">Search</button>
+        <button type="submit">{{ ui.search }}</button>
       </div>
     </form>
 
@@ -38,9 +38,7 @@
   <div class="emergency-alert" role="alert">
     <span style="font-size:1.5rem;flex-shrink:0">🚨</span>
     <span>
-      <strong>Emergency Warning:</strong>
-      If you are experiencing severe chest pain, difficulty breathing, sudden numbness, or other serious symptoms — do not wait for an appointment.
-      <strong>Go to the nearest emergency department immediately.</strong>
+      {% if lang == 'bn' %}<strong>জরুরি সতর্কতা:</strong> তীব্র বুকে ব্যথা, শ্বাসকষ্ট বা হঠাৎ অসাড়তা দেখা দিলে অ্যাপয়েন্টমেন্টের জন্য অপেক্ষা করবেন না। <strong>অবিলম্বে নিকটস্থ জরুরি বিভাগে যান।</strong>{% else %}<strong>Emergency Warning:</strong> If you are experiencing severe chest pain, difficulty breathing, sudden numbness, or other serious symptoms, do not wait for an appointment. <strong>Go to the nearest emergency department immediately.</strong>{% endif %}
     </span>
   </div>
   {% endif %}
@@ -49,17 +47,17 @@
   {% if term %}
   <div class="alert alert-info" style="margin-bottom:1.5rem">
     <i class="bi bi-info-circle-fill"></i>
-    <strong>Informational Only:</strong> These results help you find relevant specialists. They are not a diagnosis. Always consult a qualified doctor for medical advice.
+    {% if lang == 'bn' %}<strong>শুধু তথ্যের জন্য:</strong> এই ফলাফল উপযুক্ত বিশেষজ্ঞ খুঁজতে সাহায্য করে, রোগ নির্ণয় করে না। চিকিৎসার পরামর্শের জন্য যোগ্য ডাক্তারের সঙ্গে কথা বলুন।{% else %}<strong>Informational Only:</strong> These results help you find relevant specialists. They are not a diagnosis. Always consult a qualified doctor for medical advice.{% endif %}
   </div>
 
   <!-- Matched specialties -->
   {% if specialties %}
   <div class="panel">
-    <h2>Recommended Specialties for <em>"{{ term }}"</em></h2>
+    <h2>{% if lang == 'bn' %}“{{ term }}”-এর জন্য প্রস্তাবিত বিশেষজ্ঞতা{% else %}Recommended Specialties for <em>"{{ term }}"</em>{% endif %}</h2>
     <div class="specialty-links">
       {% for s in specialties %}
       <a href="/specialties/{{ s.slug }}/" class="specialty-link">
-        <i class="bi bi-clipboard2-pulse"></i> {{ s }}
+        <i class="bi bi-clipboard2-pulse"></i> {{ s|directory_name:lang }}
       </a>
       {% endfor %}
     </div>
@@ -72,13 +70,13 @@
     {% if symptoms %}
     <h3>{% if lang == "bn" %}মিলে যাওয়া লক্ষণের শব্দ{% else %}Matched symptom terms{% endif %}</h3>
     <div class="tags" style="margin-bottom:.8rem">
-      {% for s in symptoms %}<span class="pill pill-aqua">{{ s }}</span>{% endfor %}
+      {% for s in symptoms %}<span class="pill pill-aqua">{{ s|directory_name:lang }}</span>{% endfor %}
     </div>
     {% endif %}
     {% if diseases %}
     <h3>{% if lang == "bn" %}মিলে যাওয়া রোগের শব্দ{% else %}Matched condition terms{% endif %}</h3>
     <div class="tags">
-      {% for d in diseases %}<span class="pill">{{ d }}</span>{% endfor %}
+      {% for d in diseases %}<span class="pill">{{ d|directory_name:lang }}</span>{% endfor %}
     </div>
     {% endif %}
   </div>
@@ -87,8 +85,8 @@
   <!-- Doctor results -->
   {% include "directory/suggested_departments.html" %}
   <h2 style="margin-bottom:1rem">
-    Available Doctors
-    <small style="font-size:.7em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }} found)</small>
+    {% if lang == 'bn' %}উপলভ্য ডাক্তার{% else %}Available Doctors{% endif %}
+    <small style="font-size:.7em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }} {% if lang == 'bn' %}জন{% else %}found{% endif %})</small>
   </h2>
 
   <div class="cards">
@@ -96,8 +94,8 @@
     {% include "directory/card.html" %}
     {% empty %}
     <div style="grid-column:1/-1;text-align:center;padding:2.5rem">
-      <p style="font-size:1.1rem">No published doctors found for "<strong>{{ term }}</strong>".</p>
-      <p>Try different terms, or <a href="/specialties/">browse by specialty</a>.</p>
+      <p style="font-size:1.1rem">{% if lang == 'bn' %}“<strong>{{ term }}</strong>”-এর জন্য কোনো ডাক্তার পাওয়া যায়নি।{% else %}No published doctors found for "<strong>{{ term }}</strong>".{% endif %}</p>
+      <p>{% if lang == 'bn' %}অন্য শব্দ দিয়ে খুঁজুন, অথবা <a href="/specialties/">বিশেষজ্ঞতা দেখুন</a>।{% else %}Try different terms, or <a href="/specialties/">browse by specialty</a>.{% endif %}</p>
     </div>
     {% endfor %}
   </div>
@@ -107,11 +105,11 @@
   <!-- No search term yet — show guide -->
   <div class="panel" style="text-align:center;padding:3rem 2rem">
     <div style="font-size:3rem;margin-bottom:1rem">🩺</div>
-    <h2>How to use Symptom Search</h2>
-    <p style="max-width:500px;margin:0 auto">Type a disease name, symptom, or everyday health problem above. The system will match it to medical specialties and show you relevant doctors.</p>
+    <h2>{% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজবেন যেভাবে{% else %}How to use Symptom Search{% endif %}</h2>
+    <p style="max-width:500px;margin:0 auto">{% if lang == 'bn' %}উপরে রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখুন। মিল থাকা বিশেষজ্ঞতা ও ডাক্তার দেখানো হবে।{% else %}Type a disease name, symptom, or everyday health problem above. The system will match it to medical specialties and show you relevant doctors.{% endif %}</p>
     <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;justify-content:center">
-      <a href="/specialties/" class="btn btn-outline">Browse Specialties</a>
-      <a href="/doctors/" class="btn btn-primary">Browse All Doctors</a>
+      <a href="/specialties/" class="btn btn-outline">{% if lang == 'bn' %}বিশেষজ্ঞতা দেখুন{% else %}Browse Specialties{% endif %}</a>
+      <a href="/doctors/" class="btn btn-primary">{% if lang == 'bn' %}সব ডাক্তার দেখুন{% else %}Browse All Doctors{% endif %}</a>
     </div>
   </div>
   {% endif %}

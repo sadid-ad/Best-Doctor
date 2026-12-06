@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from accounts.rbac import role_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, Exists, F, OuterRef, Q
+from django.db.models import Avg, Count, Exists, F, OuterRef, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -17,6 +17,7 @@ from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
 from .models import (
     Department,
+    Chamber,
     Doctor,
     HOSPITAL_CATEGORIES,
     Specialty,
@@ -80,7 +81,16 @@ def home(request):
 
 def detail(request, slug):
     doctor = get_object_or_404(
-        Doctor.public().prefetch_related("chambers__schedules", "chambers__closures", "leave_dates"),
+        Doctor.public().select_related("department", "location__district__division").prefetch_related(
+            Prefetch(
+                "chambers",
+                queryset=Chamber.objects.filter(active=True).select_related(
+                    "area", "location__district", "hospital__location__district",
+                ).prefetch_related("schedules", "closures"),
+                to_attr="public_chambers",
+            ),
+            "leave_dates",
+        ),
         slug=slug,
     )
     Doctor.objects.filter(pk=doctor.pk).update(views=F("views") + 1)
@@ -90,8 +100,13 @@ def detail(request, slug):
     from care.availability import next_openings
     from .contact import whatsapp_link
     rights = features(request.user)
-    chambers = [c for c in doctor.chambers.all() if c.active]
-    openings = next_openings(doctor, chambers) if "availability" in rights else {}
+    chambers = doctor.public_chambers
+    for chamber in chambers:
+        chamber.bookable = bool(
+            doctor.consultation_types and chamber.consultation_fee is not None and chamber.schedules.all()
+        )
+    bookable = [chamber for chamber in chambers if chamber.bookable]
+    openings = next_openings(doctor, bookable) if bookable else {}
     for chamber in chambers:
         chamber.next_opening = openings.get(chamber.pk)
         chamber.chat_url = whatsapp_link(chamber, rights)
@@ -106,9 +121,7 @@ def detail(request, slug):
             "reviews": reviews,
             "rights": rights,
             "chambers": chambers,
-            "can_book": bool(doctor.consultation_types and any(
-                chamber.consultation_fee is not None and chamber.schedules.all() for chamber in chambers
-            )),
+            "can_book": bool(bookable),
             "doctor_chat": whatsapp_link(doctor, rights),
             "can_review": request.user.is_authenticated and eligible_visits(request.user, doctor).exists(),
             "distribution": reviews.order_by().values("rating").annotate(total=Count("id")).order_by("-rating"),

@@ -58,6 +58,12 @@ def notify_admins(event, **values):
         notify(user, event=event, **values)
 
 
+def profile_submitted(doctor):
+    values = {"key": f"doctor-profile:{doctor.pk}", "reference": doctor.pk}
+    notify(doctor.owner, event="profile_submitted", **values)
+    notify_admins("profile_submitted", **values)
+
+
 def payment_notice(kind, record_id, event, user=None):
     values = {"key": f"{kind}:{record_id}:{event}", "reference": record_id}
     if user:
@@ -68,15 +74,16 @@ def payment_notice(kind, record_id, event, user=None):
 def deliver_one(row):
     notification = row.notification
     user = notification.user
-    if not user.is_active:
+    rejection_notice = notification.event == "profile_rejected" and user.role == "doctor"
+    if not user.is_active and not rejection_notice:
         return "skipped", "Recipient account is inactive."
     prefs = getattr(user, "notificationpreference", None) or NotificationPreference()
     if not getattr(prefs, row.channel):
         return "skipped", "Channel disabled in preferences."
     message = (notification.message_bn or notification.message) if prefs.language == "bn" else notification.message
     if row.channel == "email":
-        if not user.email:
-            return "skipped", "No email address."
+        if not user.email or (rejection_notice and not user.is_active and not user.email_verified):
+            return "skipped", "No eligible email address."
         if "console" in settings.EMAIL_BACKEND or "dummy" in settings.EMAIL_BACKEND:
             return "skipped", "Email backend does not deliver messages."
         subject = "বেস্ট ডক্টর্স বিজ্ঞপ্তি" if prefs.language == "bn" else "BEST DOCTORS notification"

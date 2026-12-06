@@ -1,8 +1,8 @@
 {% load directory_tags %}
 {% selected_filter name as selected %}
-<label>{{ label }}
+<label>{% if lang == 'bn' %}{% if name == 'division' or name == 'department' %}বিভাগ{% elif name == 'district' %}জেলা{% elif name == 'location' or name == 'upazila' %}উপজেলা / থানা{% elif name == 'specialty' %}বিশেষজ্ঞতা{% elif name == 'hospital' %}হাসপাতাল{% elif name == 'designation' %}পদবি{% elif name == 'gender' %}লিঙ্গ{% elif name == 'consultation' %}পরামর্শ{% else %}{{ label }}{% endif %}{% else %}{{ label }}{% endif %}
   <select name="{{ name }}">
-    <option value="">{% if lang == 'bn' %}সব{% else %}All{% endif %}</option>
+    <option value="">{% if lang == 'bn' %}{% if name == 'division' %}সব বিভাগ{% elif name == 'district' %}সব জেলা{% elif name == 'location' or name == 'upazila' %}সব উপজেলা / থানা{% elif name == 'specialty' %}সব বিশেষজ্ঞতা{% elif name == 'department' %}সব বিভাগ{% elif name == 'hospital' %}সব হাসপাতাল{% else %}সব{% endif %}{% else %}All {{ label }}s{% endif %}</option>
     {% for r in rows %}
       <option value="{{ r.pk }}"{% if selected == r.pk|stringformat:"s" %} selected{% endif %}>{{ r|directory_name:lang }}</option>
     {% endfor %}

@@ -15,8 +15,12 @@
       {% if checkout_error %}
         <p role="alert">{% if lang == "bn" %}এই মুহূর্তে পেমেন্ট পাতা খোলা যাচ্ছে না। আবার চেষ্টা করুন।{% else %}Checkout is currently unavailable. Please try again.{% endif %}</p>
       {% endif %}
+      {% if status_error %}
+        <p role="alert">{% if lang == "bn" %}এখন পেমেন্টের অবস্থা যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।{% else %}Payment status could not be checked. Try again shortly.{% endif %}</p>
+      {% endif %}
       {% if woo_order.status == "settled" %}
         <p>{% if lang == "bn" %}পেমেন্ট নিশ্চিত হয়েছে। আপনার প্রোফাইল পর্যালোচনার অপেক্ষায় রয়েছে।{% else %}Payment confirmed. Your profile is awaiting Admin review.{% endif %}</p>
+        <p>{{ woo_order.currency }} {{ woo_order.amount }} · {% if lang == "bn" %}লেনদেন নম্বর{% else %}Transaction ID{% endif %} {{ woo_order.transaction_id }}</p>
       {% elif woo_order.status == "on-hold" %}
         <p>{% if lang == "bn" %}পেমেন্ট নিশ্চিত হওয়ার অপেক্ষায় রয়েছে।{% else %}Payment is awaiting confirmation.{% endif %}</p>
       {% elif woo_order.status == "cancelled" %}
@@ -29,6 +33,12 @@
         <form method="post">
           {% csrf_token %}
           <button class="btn btn-primary" type="submit">{% if lang == "bn" %}পেমেন্ট পাতায় যান{% else %}Continue to WooCommerce{% endif %}</button>
+        </form>
+      {% endif %}
+      {% if woo_order.order_id and woo_order.status != "settled" and woo_order.status != "cancelled" %}
+        <form method="post">
+          {% csrf_token %}
+          <button class="btn btn-outline" name="action" value="check-status" type="submit">{% if lang == "bn" %}পেমেন্টের অবস্থা যাচাই করুন{% else %}Check payment status{% endif %}</button>
         </form>
       {% endif %}
     {% elif record.status == "pending" %}

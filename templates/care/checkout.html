@@ -9,6 +9,7 @@
   <div class="panel">
     {% include "care/booking_summary.html" with chamber=booking.chamber doctor=booking.chamber.doctor start=booking.start fee=booking.fee %}
     {% if error %}<p class="alert alert-danger" role="alert">{{ "Payment could not start. Please try again."|appointment_label:lang }}</p>{% endif %}
+    {% if status_error %}<p class="alert alert-danger" role="alert">{% if lang == "bn" %}এখন পেমেন্ট যাচাই করা যাচ্ছে না। আবার চেষ্টা করুন।{% else %}Payment status could not be checked. Please try again.{% endif %}</p>{% endif %}
     {% if payment.status == "refund_required" %}
       <p role="status">{{ "Payment was received and needs refund review."|appointment_label:lang }}</p>
     {% elif payment.status == "refunded" %}
@@ -27,11 +28,16 @@
       {% endif %}
     {% elif payment.status == "expired" or payment and booking.status == "pending" and not hold_open %}
       <p>{{ "This slot hold has expired. Choose a new appointment."|appointment_label:lang }}</p>
-      <a href="{{ booking.chamber.doctor.get_absolute_url }}#booking">{{ "Find another appointment"|appointment_label:lang }}</a>
+      <a href="{% url 'book-appointment' booking.chamber.doctor.slug %}?chamber={{ booking.chamber_id|stringformat:'d' }}">{{ "Find another appointment"|appointment_label:lang }}</a>
     {% else %}
       <p>{{ booking.status|appointment_label:lang }}</p>
     {% endif %}
     {% if payment.transaction_id %}<p>{{ "Transaction ID"|appointment_label:lang }} · {{ payment.transaction_id }}</p>{% endif %}
+    {% if can_check_payment %}
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-outline" name="action" value="check-status" type="submit">{% if lang == "bn" %}পেমেন্টের অবস্থা যাচাই করুন{% else %}Check payment status{% endif %}</button>
+      </form>
+    {% endif %}
   </div>
   <p><a href="{% url 'dashboard' %}">{{ ui.dashboard }}</a></p>
 </section>

@@ -15,6 +15,17 @@
         {% endfor %}
       </ol>
     </nav>
+    {% if step == "personal" %}
+      <p>{% if lang == "bn" %}অ্যাকাউন্টের ইমেইল ও ফোন নম্বর পর্যালোচনা ও পেমেন্টের জন্য ব্যবহৃত হবে।{% else %}Your account email and phone are used for review and payment.{% endif %}</p>
+    {% elif step == "documents" %}
+      <p>{% if lang == "bn" %}আপনার সনদ ও সহায়ক নথি শুধু আপনি ও অনুমোদিত পর্যালোচক দেখতে পারবেন।{% else %}Your certificates and supporting documents are visible to you and authorized reviewers.{% endif %}</p>
+    {% elif step == "review" %}
+      {% if plan.code == "basic" %}
+        <p>{% if lang == "bn" %}বেসিক প্ল্যানে কোনো পেমেন্ট লাগবে না। প্রোফাইলটি পর্যালোচনার জন্য জমা দিন।{% else %}Basic requires no payment. Submit your profile for Admin approval.{% endif %}</p>
+      {% else %}
+        <p>{% if lang == "bn" %}পেমেন্ট যাচাই হলে প্রোফাইলটি পর্যালোচনার জন্য জমা হবে।{% else %}Your profile will be submitted for Admin review after payment is verified.{% endif %} <strong>USD {{ plan.monthly_usd|floatformat:"2g" }}</strong></p>
+      {% endif %}
+    {% endif %}
   {% endif %}
   {% if sections %}
     {% for key, section_title, rows in sections %}
@@ -48,7 +59,10 @@
         </div>
       {% endfor %}
       {% if step == "review" %}
-        <button class="btn btn-primary" type="submit">{% if lang == "bn" %}প্রোফাইল জমা দিন{% else %}Submit profile{% endif %}</button>
+        <button class="btn btn-primary" type="submit">
+          {% if plan.code == "basic" %}{% if lang == "bn" %}অনুমোদনের জন্য জমা দিন{% else %}Submit for Admin Approval{% endif %}
+          {% else %}{% if lang == "bn" %}পেমেন্টে এগিয়ে যান{% else %}Proceed to Payment{% endif %}{% endif %}
+        </button>
       {% else %}
         <div class="profile-actions">
           <button class="btn btn-primary" name="action" value="next" type="submit">{% if lang == "bn" %}সংরক্ষণ করে এগিয়ে যান{% else %}Save and continue{% endif %}</button>

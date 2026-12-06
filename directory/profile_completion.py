@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
@@ -52,7 +53,7 @@ def save_step(draft, key, form):
 
 
 def submit_profile(draft, plan, validated):
-    from care.notifications import notify, notify_admins, payment_notice
+    from care.notifications import payment_notice, profile_submitted
     person, professional, address, practice = (
         validated[key].cleaned_data for key in ("personal", "professional", "address", "practice")
     )
@@ -60,7 +61,7 @@ def submit_profile(draft, plan, validated):
     paid = plan.code != "basic"
     doctor = Doctor.objects.create(
         owner=draft.owner, name=person["name"], slug=f"{slug}-{uuid4().hex[:8]}",
-        review_name=person["name"], review_email=person["email"], phone=person["phone"],
+        review_name=person["name"], review_email=person["email"],
         gender=person["gender"], registration_id=professional["registration_id"].upper(),
         degrees=professional["degrees"], qualifications=professional["qualifications"],
         specialty=professional["specialty"], department=professional["department"],
@@ -75,16 +76,15 @@ def submit_profile(draft, plan, validated):
     draft.details["consent"] = True
     draft.save(update_fields=["details", "doctor", "bmdc_number"])
     save_primary_chamber(
-        doctor, name=practice["clinic"], address=practice["clinic_address"], phone=person["phone"],
+        doctor, name=practice["clinic"], address=practice["clinic_address"], phone=practice["clinic_phone"],
         fee=practice["fee"], days=practice["days"], opens=practice["opens"], closes=practice["closes"],
     )
     if paid:
         record = PlanRequest.objects.create(doctor=doctor, plan=plan, months=1, quoted_usd=plan.monthly_usd)
         WooDoctorOrder.objects.create(request=record)
         payment_notice("doctor", record.pk, "payment_new")
-    values = {"event": "profile_submitted", "key": f"doctor-profile:{doctor.pk}", "reference": doctor.pk}
-    notify(draft.owner, **values)
-    notify_admins(**values)
+    else:
+        profile_submitted(doctor)
     return redirect("doctor-checkout" if paid else "dashboard")
 
 
@@ -115,6 +115,7 @@ def complete_profile(request, step=None):
         "step_number": list(steps).index(step) + 1, "step_count": len(steps),
         "uploads": [name for name in UPLOAD_FIELDS if getattr(draft, name)],
         "draft": draft if draft.pk else None,
+        "plan": plan,
     }
     is_post = request.method == "POST"
     with override(language):
@@ -143,12 +144,16 @@ def complete_profile(request, step=None):
             partial = is_post and request.POST.get("action") == "save"
             form = step_form(
                 draft, step, language, post=request.POST if is_post else None,
-                files=request.FILES, partial=partial,
+                files=request.FILES if is_post else None, partial=partial,
             )
             if is_post and form.is_valid():
                 next_step = step if partial else list(steps)[context["step_number"]]
                 draft.details["resume"] = next_step
                 save_step(draft, step, form)
+                if partial:
+                    messages.success(request, form.text(
+                        "Your progress has been saved.", "আপনার অগ্রগতি সংরক্ষণ করা হয়েছে।",
+                    ))
                 return redirect("doctor-profile-step", step=next_step)
             context["form"] = form
         return render(request, "directory/profile_completion.html", context)
@@ -159,8 +164,8 @@ def complete_profile(request, step=None):
 def review_profile(request, pk):
     if not is_admin(request.user) or not request.user.has_perm("directory.change_doctor"):
         raise PermissionDenied
-    draft = DoctorProfileCompletion.objects.filter(doctor_id=pk).first()
-    if not draft:
+    draft = DoctorProfileCompletion.objects.select_related("doctor").filter(doctor_id=pk).first()
+    if not draft or draft.doctor.awaiting_woo_payment():
         raise Http404
     language = get_lang(request)
     index = 1 if language == "bn" else 0

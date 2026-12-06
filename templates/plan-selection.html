@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}{{ heading }} · Best Doctor{% endblock %}
+{% load admin_copy %}
+{% block title %}{% if lang == 'bn' %}প্ল্যান নির্বাচন{% else %}Plan selection{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}<section class="wrap narrow section panel">
-  <h1>{{ heading }}</h1>
+  <h1>{% if lang == 'bn' %}{% if checkout %}নির্বাচিত প্ল্যান নিশ্চিত করুন{% else %}আপনার নির্বাচিত প্ল্যান{% endif %}{% else %}{{ heading }}{% endif %}</h1>
   {% if plan %}
     <h2>{{ plan.label }}</h2>
-    {% if plan.monthly_bdt != None %}<p>৳{{ plan.monthly_bdt }} per month</p>{% else %}<p>Pricing requires confirmation from the review team.</p>{% endif %}
+    {% if plan.monthly_bdt != None %}<p>৳{{ plan.monthly_bdt }} {% if lang == 'bn' %}প্রতি মাসে{% else %}per month{% endif %}</p>{% else %}<p>{% if lang == 'bn' %}মূল্য পর্যালোচনা দলের নিশ্চিতকরণ প্রয়োজন।{% else %}Pricing requires confirmation from the review team.{% endif %}</p>{% endif %}
     {% if checkout %}
-      <p>New listings require a doctor application. A paid listing starts after the review team verifies settlement.</p>
-      <form method="post">{% csrf_token %}<button>Continue with {{ plan.label }}</button></form>
+      <p>{% if lang == 'bn' %}নতুন তালিকাভুক্তির জন্য ডাক্তার আবেদন প্রয়োজন। পর্যালোচনা দল পেমেন্ট যাচাই করার পর পেইড তালিকা চালু হবে।{% else %}New listings require a doctor application. A paid listing starts after the review team verifies settlement.{% endif %}</p>
+      <form method="post">{% csrf_token %}<button>{% if lang == 'bn' %}{{ plan.label|ops_label:lang }} প্ল্যান নিন{% else %}Continue with {{ plan.label }}{% endif %}</button></form>
     {% else %}
-      <p><a class="button" href="/checkout/">Review request</a></p>
-      <form method="post">{% csrf_token %}<button name="remove" value="1">Remove selection</button></form>
+      <p><a class="button" href="/checkout/">{% if lang == 'bn' %}অনুরোধ পর্যালোচনা করুন{% else %}Review request{% endif %}</a></p>
+      <form method="post">{% csrf_token %}<button name="remove" value="1">{% if lang == 'bn' %}নির্বাচন সরান{% else %}Remove selection{% endif %}</button></form>
     {% endif %}
-  {% else %}<p>Your selection is empty.</p>{% endif %}
-  <a href="/shop/">Browse plans</a>
+  {% else %}<p>{% if lang == 'bn' %}কোনো প্ল্যান নির্বাচন করা হয়নি।{% else %}Your selection is empty.{% endif %}</p>{% endif %}
+  <a href="/shop/">{% if lang == 'bn' %}প্ল্যান দেখুন{% else %}Browse plans{% endif %}</a>
 </section>{% endblock %}

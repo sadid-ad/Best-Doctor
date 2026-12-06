@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Doctor Registration · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}ডাক্তার নিবন্ধন{% else %}Doctor Registration{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <div class="auth-layout">
   <!-- Decorative left panel -->
@@ -8,16 +8,16 @@
       <div class="auth-brand">
         <div class="cross-icon">🏥</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">100% Free for Doctors &amp; Chambers</p>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}ডাক্তার ও চেম্বারের জন্য সম্পূর্ণ বিনামূল্যে{% else %}100% Free for Doctors &amp; Chambers{% endif %}</p>
       </div>
-      <h2>Grow your practice with BEST DOCTORS.</h2>
-      <p>Create your doctor account and submit your professional credentials for admin verification. Your profile remains pending until reviewed.</p>
+      <h2>{% if lang == 'bn' %}BEST DOCTORS-এর মাধ্যমে আপনার চিকিৎসাসেবা পৌঁছে দিন{% else %}Grow your practice with BEST DOCTORS.{% endif %}</h2>
+      <p>{% if lang == 'bn' %}ডাক্তার অ্যাকাউন্ট তৈরি করে অ্যাডমিন যাচাইয়ের জন্য আপনার পেশাগত তথ্য জমা দিন। পর্যালোচনা শেষ না হওয়া পর্যন্ত প্রোফাইলটি অপেক্ষমাণ থাকবে।{% else %}Create your doctor account and submit your professional credentials for admin verification. Your profile remains pending until reviewed.{% endif %}</p>
       <ul>
-        <li>Free verified doctor profile</li>
-        <li>Unlimited chambers &amp; schedules</li>
-        <li>Symptom-to-specialist discovery</li>
-        <li>Direct appointment requests</li>
-        <li>BMDC verification badge</li>
+        <li>{% if lang == 'bn' %}বিনামূল্যের যাচাইকৃত ডাক্তার প্রোফাইল{% else %}Free verified doctor profile{% endif %}</li>
+        <li>{% if lang == 'bn' %}সীমাহীন চেম্বার ও সময়সূচি{% else %}Unlimited chambers &amp; schedules{% endif %}</li>
+        <li>{% if lang == 'bn' %}লক্ষণ থেকে বিশেষজ্ঞ খোঁজা{% else %}Symptom-to-specialist discovery{% endif %}</li>
+        <li>{% if lang == 'bn' %}সরাসরি অ্যাপয়েন্টমেন্টের অনুরোধ{% else %}Direct appointment requests{% endif %}</li>
+        <li>{% if lang == 'bn' %}বিএমডিসি যাচাইয়ের ব্যাজ{% else %}BMDC verification badge{% endif %}</li>
       </ul>
     </div>
   </div>
@@ -29,12 +29,12 @@
         <span class="cross">✚</span>
         <span class="wordmark">BEST <span>DOCTORS</span></span>
       </div>
-      <h2>Create Doctor Account</h2>
-      <p class="sub">Register your practitioner account — verification is reviewed by our admin team.</p>
+      <h2>{% if lang == 'bn' %}ডাক্তারের অ্যাকাউন্ট তৈরি করুন{% else %}Create Doctor Account{% endif %}</h2>
+      <p class="sub">{% if lang == 'bn' %}ডাক্তার হিসেবে নিবন্ধন করুন। আমাদের অ্যাডমিন দল আপনার তথ্য যাচাই করবে।{% else %}Register your practitioner account. Verification is reviewed by our admin team.{% endif %}</p>
 
       <div class="auth-tabs" role="tablist">
-        <a class="auth-tab" href="/accounts/register/patient/" role="tab" aria-selected="false">🩺 Patient</a>
-        <span class="auth-tab active" role="tab" aria-selected="true">🏥 Doctor</span>
+        <a class="auth-tab" href="/accounts/register/patient/" role="tab" aria-selected="false">🩺 {% if lang == 'bn' %}রোগী{% else %}Patient{% endif %}</a>
+        <span class="auth-tab active" role="tab" aria-selected="true">🏥 {% if lang == 'bn' %}ডাক্তার{% else %}Doctor{% endif %}</span>
       </div>
 
       <form method="post" novalidate id="doctor-signup-form">
@@ -44,23 +44,23 @@
         {% endif %}
 
         <div class="form-group">
-          <label for="id_full_name">Full Name *</label>
+          <label for="id_full_name">{% if lang == 'bn' %}পুরো নাম *{% else %}Full Name *{% endif %}</label>
           <input id="id_full_name" type="text" name="full_name" autocomplete="name" autofocus required
-            placeholder="Dr. Full Name"
+            placeholder="{% if lang == 'bn' %}ডাক্তারের পুরো নাম{% else %}Dr. Full Name{% endif %}"
             value="{{ form.full_name.value|default:'' }}">
           {% if form.full_name.errors %}<ul class="errorlist">{% for e in form.full_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="id_username">Username *</label>
+            <label for="id_username">{% if lang == 'bn' %}ইউজারনেম *{% else %}Username *{% endif %}</label>
             <input id="id_username" type="text" name="username" autocomplete="username" required
-              placeholder="Choose a unique username"
+              placeholder="{% if lang == 'bn' %}একটি ইউজারনেম বেছে নিন{% else %}Choose a unique username{% endif %}"
               value="{{ form.username.value|default:'' }}">
             {% if form.username.errors %}<ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           </div>
           <div class="form-group">
-            <label for="id_phone">Phone Number *</label>
+            <label for="id_phone">{% if lang == 'bn' %}ফোন নম্বর *{% else %}Phone Number *{% endif %}</label>
             <input id="id_phone" type="tel" name="phone" autocomplete="tel" required
               placeholder="+880 1XXXXXXXXX"
               value="{{ form.phone.value|default:'' }}">
@@ -69,7 +69,7 @@
         </div>
 
         <div class="form-group">
-          <label for="id_email">Email Address *</label>
+          <label for="id_email">{% if lang == 'bn' %}ইমেইল ঠিকানা *{% else %}Email Address *{% endif %}</label>
           <input id="id_email" type="email" name="email" autocomplete="email" required
             placeholder="doctor@example.com"
             value="{{ form.email.value|default:'' }}">
@@ -77,21 +77,21 @@
         </div>
 
         <div class="form-group">
-          <label for="id_degrees">Medical Degree(s) *</label>
+          <label for="id_degrees">{% if lang == 'bn' %}চিকিৎসা ডিগ্রি *{% else %}Medical Degree(s) *{% endif %}</label>
           <input id="id_degrees" type="text" name="degrees" required
-            placeholder="e.g., MBBS, FCPS (Medicine)"
+            placeholder="{% if lang == 'bn' %}যেমন: এমবিবিএস, এফসিপিএস (মেডিসিন){% else %}e.g., MBBS, FCPS (Medicine){% endif %}"
             value="{{ form.degrees.value|default:'' }}">
           {% if form.degrees.errors %}<ul class="errorlist">{% for e in form.degrees.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="id_specialty">Specialty *</label>
+          <label for="id_specialty">{% if lang == 'bn' %}বিশেষজ্ঞতা *{% else %}Specialty *{% endif %}</label>
             {{ form.specialty }}
             {% if form.specialty.errors %}<ul class="errorlist">{% for e in form.specialty.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           </div>
           <div class="form-group">
-            <label for="id_experience">Experience (Years) *</label>
+            <label for="id_experience">{% if lang == 'bn' %}অভিজ্ঞতা (বছর) *{% else %}Experience (Years) *{% endif %}</label>
             <input id="id_experience" type="number" name="experience" min="0" max="80" required
               placeholder="e.g., 5"
               value="{{ form.experience.value|default:'' }}">
@@ -100,7 +100,7 @@
         </div>
 
         <div class="form-group">
-          <label for="id_registration_id">BMDC Registration Number <span style="font-weight:400;font-size:.82rem;opacity:.6">(where applicable)</span></label>
+          <label for="id_registration_id">{% if lang == 'bn' %}বিএমডিসি নিবন্ধন নম্বর{% else %}BMDC Registration Number{% endif %} <span style="font-weight:400;font-size:.82rem;opacity:.6">{% if lang == 'bn' %}(প্রযোজ্য ক্ষেত্রে){% else %}(where applicable){% endif %}</span></label>
           <input id="id_registration_id" type="text" name="registration_id"
             placeholder="e.g., A-12345"
             value="{{ form.registration_id.value|default:'' }}">
@@ -109,10 +109,10 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="id_password1">Password *</label>
+            <label for="id_password1">{% if lang == 'bn' %}পাসওয়ার্ড *{% else %}Password *{% endif %}</label>
             <div class="pw-wrap">
               <input id="id_password1" type="password" name="password1" autocomplete="new-password" required
-                placeholder="Min 8 characters">
+                placeholder="{% if lang == 'bn' %}অন্তত ৮টি অক্ষর{% else %}Min 8 characters{% endif %}">
               <button type="button" class="pw-toggle" onclick="togglePw('id_password1',this)" aria-label="Show/hide password">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
@@ -120,10 +120,10 @@
             {% if form.password1.errors %}<ul class="errorlist">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           </div>
           <div class="form-group">
-            <label for="id_password2">Confirm Password *</label>
+            <label for="id_password2">{% if lang == 'bn' %}পাসওয়ার্ড নিশ্চিত করুন *{% else %}Confirm Password *{% endif %}</label>
             <div class="pw-wrap">
               <input id="id_password2" type="password" name="password2" autocomplete="new-password" required
-                placeholder="Repeat password">
+                placeholder="{% if lang == 'bn' %}পাসওয়ার্ড আবার লিখুন{% else %}Repeat password{% endif %}">
               <button type="button" class="pw-toggle" onclick="togglePw('id_password2',this)" aria-label="Show/hide password">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
@@ -133,13 +133,13 @@
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" id="doctor-signup-btn">
-          <i class="bi bi-check-circle-fill"></i> Create Doctor Account
+          <i class="bi bi-check-circle-fill"></i> {% if lang == 'bn' %}ডাক্তারের অ্যাকাউন্ট তৈরি করুন{% else %}Create Doctor Account{% endif %}
         </button>
       </form>
 
       <div class="auth-links">
-        Already have a doctor account? <a href="/accounts/login/doctor/">Doctor Sign In</a>
-        &nbsp;·&nbsp; <a href="/doctor-registration/">Full Chamber Application</a>
+        {% if lang == 'bn' %}ইতিমধ্যে ডাক্তার অ্যাকাউন্ট আছে? <a href="/accounts/login/doctor/">ডাক্তার লগইন</a>{% else %}Already have a doctor account? <a href="/accounts/login/doctor/">Doctor Sign In</a>{% endif %}
+        &nbsp;·&nbsp; <a href="/doctor-registration/">{% if lang == 'bn' %}সম্পূর্ণ চেম্বার আবেদন{% else %}Full Chamber Application{% endif %}</a>
       </div>
     </div>
   </div>

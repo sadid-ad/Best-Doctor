@@ -1,8 +1,9 @@
 from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
-from billing.models import PatientSubscription, Subscription
+from billing.models import PatientSubscription, Payment, Subscription
 from care.models import Appointment, AppointmentPayment
 from care.services import expire_holds
 from directory.models import Doctor
@@ -57,6 +58,15 @@ class Command(BaseCommand):
         for term in doctor_terms.iterator():
             notify(
                 term.doctor.owner, event="subscription_expiring", key=f"doctor-expiry:{term.pk}",
+                reference=term.pk, when=timezone.localdate(term.expires).isoformat(),
+            )
+        settled = Payment.objects.filter(subscription_id=OuterRef("pk"), status="settled")
+        expired_doctor_terms = Subscription.objects.filter(
+            doctor__owner__isnull=False, expires__gt=now - timedelta(days=7), expires__lte=now,
+        ).filter(Q(plan__code="basic") | Q(Exists(settled))).select_related("doctor__owner")
+        for term in expired_doctor_terms.iterator():
+            notify(
+                term.doctor.owner, event="subscription_expired", key=f"doctor-expired:{term.pk}",
                 reference=term.pk, when=timezone.localdate(term.expires).isoformat(),
             )
         self.stdout.write(f"Appointment reminders {reminded}, expired terms {expired}.")

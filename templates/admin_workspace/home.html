@@ -21,12 +21,22 @@
   {% if perms.care.view_appointment %}<a class="panel" href="/operations/appointments/">{{ "Appointments"|ops_label:lang }}</a>{% endif %}
   {% if perms.directory.view_hospital %}<a class="panel" href="/operations/hospitals/">{{ "Hospitals"|ops_label:lang }}</a>{% endif %}
   {% if perms.directory.view_chamber %}<a class="panel" href="/operations/chambers/">{{ "Chambers"|ops_label:lang }}</a>{% endif %}
+  {% if perms.directory.view_disease %}<a class="panel" href="{% url 'ops-list' 'diseases' %}">{% if lang == "bn" %}রোগ ও বিশেষজ্ঞের সংযোগ{% else %}Disease-to-specialist mappings{% endif %}</a>{% endif %}
+  {% if perms.directory.view_symptom %}<a class="panel" href="{% url 'ops-list' 'symptoms' %}">{% if lang == "bn" %}লক্ষণ ও বিশেষজ্ঞের সংযোগ{% else %}Symptom-to-specialist mappings{% endif %}</a>{% endif %}
   {% if perms.billing.view_subscription %}<a class="panel" href="/operations/subscriptions/">{{ "Subscriptions"|ops_label:lang }}</a>{% endif %}
   {% if perms.billing.view_plan %}<a class="panel" href="/operations/plans/">{{ "Plan catalogue"|ops_label:lang }}</a>{% endif %}
   {% if perms.billing.view_planrequest %}<a class="panel" href="/operations/billing-requests/">{{ "Billing requests"|ops_label:lang }}</a>{% endif %}
   {% if perms.care.view_notification %}<a class="panel" href="/operations/notifications/">{{ "Notifications"|ops_label:lang }}</a>{% endif %}
   {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}<a class="panel" href="/operations/reports/">{{ "Reports"|ops_label:lang }}</a>{% endif %}
 </div>
+{% if doctor_registrations %}
+<section class="panel">
+  <h2>{% if lang == "bn" %}সাম্প্রতিক ডাক্তার নিবন্ধন{% else %}Recent Doctor Registrations{% endif %}</h2>
+  <ul>{% for account in doctor_registrations %}
+    <li><a href="{% url 'admin-doctor-account' account.pk %}">{{ account.get_full_name|default:account.username }}</a> · {{ account.email }} · {{ account.date_joined|date }}</li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
 {% if applications %}
 <section class="panel">
   <h2>{{ "Pending applications"|ops_label:lang }}</h2>

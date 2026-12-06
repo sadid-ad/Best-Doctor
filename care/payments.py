@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import override
@@ -43,22 +43,37 @@ def checkout(request, pk):
         Appointment.objects.select_related("chamber__doctor", "chamber__location__district", "chamber__hospital__location__district"),
         pk=pk, patient=request.user,
     )
-    error = False
-    if request.method == "POST":
+    error = status_error = False
+    refresh = request.method == "POST" and request.POST.get("action") == "check-status"
+    if request.method == "POST" and not refresh:
         Doctor.objects.select_for_update().get(pk=booking.chamber.doctor_id)
         expire_holds(booking.chamber.doctor_id)
         booking.refresh_from_db()
     payment = getattr(booking, "payment", None)
-    if (request.method == "POST" and payment and booking.status == "pending"
+    can_check_payment = bool(
+        payment and payment.order_id and not payment.transaction_id
+        and payment.status in ("pending", "failed", "on-hold", "expired", "cancelled")
+    )
+    if refresh and can_check_payment:
+        try:
+            remote = woocommerce.request_order(order_id=payment.order_id)
+            record_appointment_order(payment.order_id, remote)
+            return redirect("appointment-checkout", pk=pk)
+        except (woocommerce.WooCommerceError, IntegrityError):
+            status_error = True
+    elif (request.method == "POST" and not refresh and payment and booking.status == "pending"
             and payment.status in ("pending", "failed") and payment.hold_until > timezone.now()):
         try:
-            return redirect(payment_url(payment, booking))
-        except woocommerce.WooCommerceError:
+            with transaction.atomic():
+                url = payment_url(payment, booking)
+            return redirect(url)
+        except (woocommerce.WooCommerceError, IntegrityError):
             error = True
             payment_notice("appointment-init", payment.pk, "payment_failed")
     with override(get_lang(request)):
         return render(request, "care/checkout.html", {
-            "booking": booking, "payment": payment, "error": error,
+            "booking": booking, "payment": payment, "error": error, "status_error": status_error,
+            "can_check_payment": can_check_payment,
             "hold_open": bool(payment and payment.hold_until > timezone.now()),
         })
 

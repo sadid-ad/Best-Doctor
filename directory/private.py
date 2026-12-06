@@ -27,7 +27,8 @@ def profile_upload(request, pk, field):
         raise Http404
     draft = get_object_or_404(DoctorProfileCompletion, pk=pk)
     if draft.owner_id != request.user.pk and not (
-        draft.doctor_id and is_admin(request.user) and request.user.has_perm("directory.change_doctor")
+        is_admin(request.user) and request.user.has_perm("directory.change_doctor")
+        and (draft.doctor_id or request.user.has_perm("accounts.view_user"))
     ):
         raise PermissionDenied
     upload = getattr(draft, field)
@@ -42,4 +43,5 @@ def profile_upload(request, pk, field):
         content_type="application/octet-stream",
     )
     response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
     return response

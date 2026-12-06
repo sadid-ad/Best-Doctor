@@ -97,7 +97,7 @@ RESOURCES = {
     "categories": ("publishing.Category", ["name", "name_bn", "slug"]),
     "contacts": ("publishing.Contact", []),
     "subscribers": ("publishing.Subscriber", ["active"]),
-    "plans": ("billing.Plan", ["code", "label", "monthly_bdt", "monthly_usd", "chamber_limit"]),
+    "plans": ("billing.Plan", ["code", "label", "monthly_bdt", "monthly_usd", "chamber_limit", "benefits_en", "benefits_bn"]),
     "billing-requests": ("billing.PlanRequest", []),
     "payments": ("billing.Payment", []),
     "subscriptions": ("billing.Subscription", []),

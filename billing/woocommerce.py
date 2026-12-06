@@ -18,7 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from directory.models import Doctor
-from care.notifications import payment_notice
+from care.notifications import payment_notice, profile_submitted
 from .models import Payment, PlanRequest, WooDoctorOrder
 from .reconciliation import reconcile
 
@@ -130,7 +130,7 @@ def checkout_url(order, doctor):
             "first_name": doctor.owner.first_name,
             "last_name": doctor.owner.last_name,
             "email": doctor.review_email,
-            "phone": doctor.phone,
+            "phone": doctor.owner.phone or doctor.phone,
         },
         "line_items": [{"product_id": int(product_id), "quantity": 1, "subtotal": amount, "total": amount}],
         "meta_data": [{"key": "best_doctors_request", "value": str(order.request_id)}],
@@ -171,13 +171,16 @@ def record_order(woo_id, remote):
     capture = verified_capture(remote)
     if capture:
         order.status = "settled"
-        order.amount = record.quoted_usd
+        order.amount = order_total(remote)
+        order.currency = remote["currency"]
         order.transaction_id, order.payment_method, order.paid_at = capture
-        order.save(update_fields=["status", "transaction_id", "amount", "payment_method", "paid_at"])
+        order.save(update_fields=["status", "transaction_id", "amount", "currency", "payment_method", "paid_at"])
         payment_notice("doctor", record.pk, "payment_success", doctor.owner)
         if doctor.status == "inactive":
             doctor.status = "pending"
             doctor.save(update_fields=["status"])
+            if order.requires_profile_review:
+                profile_submitted(doctor)
         elif doctor.status == "approved":
             try:
                 reconcile(request_id, None, {}, verified_woo=True)

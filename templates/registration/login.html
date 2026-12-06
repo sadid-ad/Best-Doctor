@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sign In · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}লগইন{% else %}Sign In{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <div class="auth-layout">
   <!-- Left decorative panel -->
@@ -8,16 +8,16 @@
       <div class="auth-brand">
         <div class="cross-icon">✚</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">Bangladesh's premier healthcare directory</p>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}বাংলাদেশের বিশ্বস্ত স্বাস্থ্যসেবা ডিরেক্টরি{% else %}Bangladesh's healthcare directory{% endif %}</p>
       </div>
-      <h2>Your health, our priority.</h2>
-      <p>Access Bangladesh's most comprehensive doctor directory. Find the right specialist, book appointments, and manage your healthcare journey.</p>
+      <h2>{% if lang == 'bn' %}আপনার স্বাস্থ্যে আমাদের অগ্রাধিকার{% else %}Your health, our priority.{% endif %}</h2>
+      <p>{% if lang == 'bn' %}ডাক্তার ও বিশেষজ্ঞ খুঁজুন, অ্যাপয়েন্টমেন্ট নিন এবং আপনার স্বাস্থ্যসেবা পরিচালনা করুন।{% else %}Find the right specialist, book appointments, and manage your healthcare journey.{% endif %}</p>
       <ul>
-        <li>Search by disease or symptom</li>
-        <li>Verified doctor profiles</li>
-        <li>Chamber schedules &amp; fees</li>
-        <li>Online appointment requests</li>
-        <li>Patient reviews &amp; ratings</li>
+        <li>{% if lang == 'bn' %}রোগ বা লক্ষণ দিয়ে খুঁজুন{% else %}Search by disease or symptom{% endif %}</li>
+        <li>{% if lang == 'bn' %}যাচাইকৃত ডাক্তার প্রোফাইল{% else %}Verified doctor profiles{% endif %}</li>
+        <li>{% if lang == 'bn' %}চেম্বারের সময়সূচি ও ফি{% else %}Chamber schedules &amp; fees{% endif %}</li>
+        <li>{% if lang == 'bn' %}অনলাইন অ্যাপয়েন্টমেন্টের অনুরোধ{% else %}Online appointment requests{% endif %}</li>
+        <li>{% if lang == 'bn' %}রোগীর রিভিউ ও রেটিং{% else %}Patient reviews &amp; ratings{% endif %}</li>
       </ul>
     </div>
   </div>
@@ -29,8 +29,8 @@
         <span class="cross">✚</span>
         <span class="wordmark">BEST <span>DOCTORS</span></span>
       </div>
-      <h2>Welcome back</h2>
-      <p class="sub">Sign in to your BEST DOCTORS account</p>
+      <h2>{% if lang == 'bn' %}স্বাগতম{% else %}Welcome back{% endif %}</h2>
+      <p class="sub">{% if lang == 'bn' %}আপনার BEST DOCTORS অ্যাকাউন্টে লগইন করুন{% else %}Sign in to your BEST DOCTORS account{% endif %}</p>
 
       <form method="post" id="login-form" novalidate>
         {% csrf_token %}
@@ -40,24 +40,24 @@
           {% if form.non_field_errors %}
             {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
           {% else %}
-            Please check your credentials and try again.
+            {% if lang == 'bn' %}লগইন তথ্য যাচাই করে আবার চেষ্টা করুন।{% else %}Please check your credentials and try again.{% endif %}
           {% endif %}
         </div>
         {% endif %}
 
         <div class="form-group">
-          <label for="id_username">Username or Email</label>
+          <label for="id_username">{% if lang == 'bn' %}ইউজারনেম বা ইমেইল{% else %}Username or Email{% endif %}</label>
           <input id="id_username" type="text" name="username" autocomplete="username" autofocus required
             value="{{ form.username.value|default:'' }}"
-            placeholder="Enter your username or email">
+            placeholder="{% if lang == 'bn' %}ইউজারনেম বা ইমেইল লিখুন{% else %}Enter your username or email{% endif %}">
         </div>
 
         <div class="form-group">
-          <label for="id_password">Password</label>
+          <label for="id_password">{% if lang == 'bn' %}পাসওয়ার্ড{% else %}Password{% endif %}</label>
           <div class="pw-wrap">
             <input id="id_password" type="password" name="password" autocomplete="current-password" required
-              placeholder="Enter your password">
-            <button type="button" class="pw-toggle" onclick="togglePw('id_password',this)" aria-label="Show/hide password">
+              placeholder="{% if lang == 'bn' %}পাসওয়ার্ড লিখুন{% else %}Enter your password{% endif %}">
+            <button type="button" class="pw-toggle" onclick="togglePw('id_password',this)" aria-label="{% if lang == 'bn' %}পাসওয়ার্ড দেখান বা লুকান{% else %}Show or hide password{% endif %}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
@@ -66,21 +66,21 @@
         <input type="hidden" name="next" value="{{ next }}">
 
         <button type="submit" class="btn btn-primary btn-block" style="margin-top:.4rem">
-          <i class="bi bi-box-arrow-in-right"></i> Sign In
+          <i class="bi bi-box-arrow-in-right"></i> {{ ui.login }}
         </button>
       </form>
 
       <div class="auth-links" style="margin-top:1rem">
-        <a href="/accounts/password_reset/">Forgot password?</a>
+        <a href="/accounts/password_reset/">{% if lang == 'bn' %}পাসওয়ার্ড ভুলে গেছেন?{% else %}Forgot password?{% endif %}</a>
         &nbsp;·&nbsp;
-        <a href="/accounts/resend/">Resend activation</a>
+        <a href="/accounts/resend/">{% if lang == 'bn' %}সক্রিয়করণ ইমেইল আবার পাঠান{% else %}Resend activation{% endif %}</a>
       </div>
 
-      <div class="auth-divider">New to BEST DOCTORS?</div>
+      <div class="auth-divider">{% if lang == 'bn' %}BEST DOCTORS-এ নতুন?{% else %}New to BEST DOCTORS?{% endif %}</div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
-        <a href="/accounts/register/patient/" class="btn btn-outline btn-block" style="font-size:.82rem">
-          🩺 Patient Registration
+        <a href="{% url 'patient-signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn btn-outline btn-block" style="font-size:.82rem">
+          🩺 {% if lang == 'bn' %}রোগী নিবন্ধন{% else %}Patient Registration{% endif %}
         </a>
         <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block" style="font-size:.82rem">
           {% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}

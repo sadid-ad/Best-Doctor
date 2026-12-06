@@ -6,6 +6,7 @@ from PIL import Image, ImageOps
 from django import forms
 from django.core.files.base import ContentFile
 
+from .contact import phone_digits
 from .forms import DAYS
 from .models import Department, District, Doctor, Hospital, Specialty, Upazila
 
@@ -46,6 +47,7 @@ LABELS = {
     "hospital": ("Directory hospital / clinic (if listed)", "তালিকাভুক্ত হাসপাতাল / ক্লিনিক (যদি থাকে)"),
     "clinic": ("Hospital / clinic name", "হাসপাতাল / ক্লিনিকের নাম"),
     "clinic_address": ("Hospital / clinic address", "হাসপাতাল / ক্লিনিকের ঠিকানা"),
+    "clinic_phone": ("Public clinic phone (optional)", "ক্লিনিকের প্রকাশ্য ফোন নম্বর (ঐচ্ছিক)"),
     "certificate": ("Doctor certificate (PDF)", "ডাক্তার সনদ (পিডিএফ)"),
     "registration_certificate": ("Registration certificate (PDF)", "নিবন্ধন সনদ (পিডিএফ)"),
     "supporting_documents": ("Supporting documents (one combined PDF, optional)", "সহায়ক নথি (একটি পিডিএফ, ঐচ্ছিক)"),
@@ -83,7 +85,7 @@ class ProfileStep(forms.Form):
                 value = self.model_label(value)
             elif isinstance(field, forms.MultipleChoiceField):
                 labels = {str(key): label for key, label in field.choices}
-                value = ", ".join(labels[str(item)] for item in value)
+                value = ", ".join(labels[str(item)] for item in (value or []))
             elif isinstance(field, forms.ChoiceField):
                 value = dict(field.choices).get(value, value)
             elif isinstance(field, forms.BooleanField):
@@ -183,6 +185,7 @@ class PracticeStep(ProfileStep):
     hospital = forms.ModelChoiceField(queryset=Hospital.objects.all(), required=False)
     clinic = forms.CharField(max_length=200)
     clinic_address = forms.CharField(max_length=500, widget=forms.Textarea)
+    clinic_phone = forms.CharField(required=False, max_length=32, widget=forms.TextInput(attrs={"type": "tel"}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -194,6 +197,17 @@ class PracticeStep(ProfileStep):
         if data.get("opens") and data["opens"] == data.get("closes"):
             self.add_error("closes", self.text("Choose a different closing time.", "অন্য একটি শেষের সময় বেছে নিন।"))
         return data
+
+    def clean_clinic_phone(self):
+        value = self.cleaned_data["clinic_phone"]
+        if not value:
+            return ""
+        try:
+            return "+" + phone_digits(value)
+        except forms.ValidationError:
+            raise forms.ValidationError(self.text(
+                "Enter a valid clinic telephone number.", "ক্লিনিকের সঠিক ফোন নম্বর লিখুন।",
+            ))
 
 
 class DocumentStep(ProfileStep):

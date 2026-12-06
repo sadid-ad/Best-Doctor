@@ -1,10 +1,10 @@
 from datetime import datetime
 
 from django import forms
-from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
 from django.views.decorators.cache import never_cache
@@ -19,6 +19,7 @@ from .services import reserve
 
 
 SALT = "appointment-quote"
+SELECTION_SALT = "appointment-selection"
 BOOKING_LABELS = {
     "name": ("Patient name", "রোগীর নাম"),
     "email": ("Email", "ইমেইল"),
@@ -89,16 +90,18 @@ def quote_data(data, user):
     }
 
 
-@login_required
 @never_cache
 def book(request, slug):
     doctor = get_object_or_404(Doctor.public(), slug=slug)
-    if "booking" not in features(request.user):
+    guest = not request.user.is_authenticated
+    if (guest and request.method == "POST") or (not guest and request.user.role != "patient"):
         raise PermissionDenied
     language = get_lang(request)
     with override(language):
         if request.method == "POST":
             legacy = not request.POST.get("action")
+            if legacy and "booking" not in features(request.user):
+                raise PermissionDenied
             form = (BookingForm(request.POST, doctor=doctor) if legacy
                     else PatientBookingForm(request.POST, doctor=doctor, language=language))
             if form.is_valid():
@@ -117,7 +120,7 @@ def book(request, slug):
                             received = signing.loads(request.POST.get("quote", ""), salt=SALT, max_age=900)
                             if received != quote:
                                 raise signing.BadSignature
-                        booking = reserve(request.user, data, expected_fee=quote["fee"])
+                        booking = reserve(request.user, data, expected_fee=quote["fee"], require_plan=legacy)
                     except signing.BadSignature:
                         message = "Review the appointment again before continuing."
                         form.add_error(None, ERRORS_BN[message] if language == "bn" else message)
@@ -137,15 +140,49 @@ def book(request, slug):
         slots = calendar.get(day, [])
         time = request.GET.get("time")
         form = None
+        selection = None
+        fee_changed = False
+        booking_next = ""
+        query = {}
+        if selected:
+            query["chamber"] = selected.pk
+        if day:
+            query["date"] = day.isoformat()
         if time in slots:
+            start = datetime.fromisoformat(f"{day}T{time}")
+            selection = {"chamber": selected.pk, "start": start.isoformat(), "fee": selected.consultation_fee}
+            query["time"] = time
+            if guest:
+                query["selection"] = signing.dumps(selection, salt=SELECTION_SALT)
+            elif request.GET.get("selection"):
+                try:
+                    previous = signing.loads(
+                        request.GET["selection"], salt=SELECTION_SALT, max_age=86400,
+                    )
+                except signing.BadSignature:
+                    pass
+                else:
+                    fee_changed = (
+                        previous["chamber"] == selection["chamber"]
+                        and previous["start"] == selection["start"]
+                        and previous["fee"] != selection["fee"]
+                    )
+        if guest:
+            booking_next = reverse("book-appointment", args=[slug], query=query)
+        elif selection:
             form = PatientBookingForm(
                 doctor=doctor, language=language, initial={
-                    "chamber": selected.pk, "start": datetime.fromisoformat(f"{day}T{time}"),
+                    "chamber": selected.pk, "start": start,
                     "name": request.user.get_full_name(), "email": request.user.email, "phone": request.user.phone,
                     "consultation": next(iter(doctor.consultation_types), ""), "visit": "New patient",
                 },
             )
         return render(request, "care/book.html", {
             "doctor": doctor, "chambers": chambers, "selected": selected, "calendar": calendar,
-            "day": day, "slots": slots, "form": form, "step": 4 if form else 3 if day else 2 if selected else 1,
+            "day": day, "slots": slots, "form": form, "step": 4 if selection else 3 if day else 2 if selected else 1,
+            "booking_next": booking_next if guest else "",
+            "selection_start": start if selection else None,
+            "fee": selection["fee"] if selection else None,
+            "fee_changed": fee_changed,
+            "slot_unavailable": bool(time and not selection),
         })

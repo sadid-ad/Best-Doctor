@@ -20,12 +20,12 @@
       {% for label,count in tags|slice:":10" %}
       <a href="/?q={{ label|urlencode }}#results">{{ label }}</a>
       {% endfor %}
-      <a href="/diseases/">🔍 Search by Symptom</a>
+      <a href="/diseases/">🔍 {% if lang == 'bn' %}রোগ ও লক্ষণ দিয়ে খুঁজুন{% else %}Search by Symptom{% endif %}</a>
     </div>
 
     {% if urgent %}
     <div class="alert alert-warn" style="max-width:650px;margin:1rem auto 0;border-radius:var(--r-pill);text-align:center">
-      ⚠️ For severe chest pain or difficulty breathing, go to the emergency department immediately.
+      {% if lang == 'bn' %}⚠️ তীব্র বুকে ব্যথা বা শ্বাসকষ্ট হলে অবিলম্বে নিকটস্থ জরুরি বিভাগে যান।{% else %}⚠️ For severe chest pain or difficulty breathing, go to the emergency department immediately.{% endif %}
     </div>
     {% endif %}
 
@@ -50,26 +50,26 @@
       {% if request.GET.q %}<p style="font-size:.82rem;color:var(--ink-soft);margin:.5rem 0 0"><em>{% if lang == 'bn' %}এই পরামর্শ বিশেষজ্ঞ খুঁজতে সাহায্য করে। এটি রোগ নির্ণয় নয়।{% else %}These suggestions help you find specialists. They are not a diagnosis.{% endif %}</em></p>{% endif %}
 
       <div class="filters">
-        {% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties %}
-        {% include "directory/select.html" with name="department" label="Department" rows=departments %}
-        {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
-        {% include "directory/select.html" with name="district" label="District" rows=districts %}
-        {% include "directory/select.html" with name="upazila" label="Thana / Upazila" rows=upazilas %}
-        {% include "directory/select.html" with name="hospital" label="Hospital" rows=hospitals %}
-        {% include "directory/select.html" with name="designation" label="Designation" values=designations %}
-        {% include "directory/select.html" with name="gender" label="Gender" values=genders %}
-        {% include "directory/select.html" with name="consultation" label="Consultation" values=types %}
+        {% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties lang=lang %}
+        {% include "directory/select.html" with name="department" label="Department" rows=departments lang=lang %}
+        {% include "directory/select.html" with name="division" label="Division" rows=divisions lang=lang %}
+        {% include "directory/select.html" with name="district" label="District" rows=districts lang=lang %}
+        {% include "directory/select.html" with name="upazila" label="Thana / Upazila" rows=upazilas lang=lang %}
+        {% include "directory/select.html" with name="hospital" label="Hospital" rows=hospitals lang=lang %}
+        {% include "directory/select.html" with name="designation" label="Designation" values=designations lang=lang %}
+        {% include "directory/select.html" with name="gender" label="Gender" values=genders lang=lang %}
+        {% include "directory/select.html" with name="consultation" label="Consultation" values=types lang=lang %}
 
         <div>
-          <label>Min Fee (৳)</label>
+          <label>{% if lang == 'bn' %}সর্বনিম্ন ফি (৳){% else %}Minimum fee (৳){% endif %}</label>
           <input type="number" min="0" name="min_fee" value="{{ request.GET.min_fee }}" placeholder="0">
         </div>
         <div>
-          <label>Max Fee (৳)</label>
+          <label>{% if lang == 'bn' %}সর্বোচ্চ ফি (৳){% else %}Maximum fee (৳){% endif %}</label>
           <input type="number" min="0" name="max_fee" value="{{ request.GET.max_fee }}" placeholder="Any">
         </div>
         <div>
-          <label>Experience (years)</label>
+          <label>{% if lang == 'bn' %}অভিজ্ঞতা (বছর){% else %}Experience (years){% endif %}</label>
           <input type="number" min="0" name="experience" value="{{ request.GET.experience }}" placeholder="Any">
         </div>
         <div>
@@ -82,24 +82,24 @@
           </select>
         </div>
         <div>
-          <label>Availability</label>
+          <label>{% if lang == 'bn' %}সময়সূচি{% else %}Availability{% endif %}</label>
           <select name="availability">
-            <option value="">Any time</option>
-            <option value="open" {% if request.GET.availability %}selected{% endif %}>Open now</option>
+            <option value="">{% if lang == 'bn' %}যেকোনো সময়{% else %}Any time{% endif %}</option>
+            <option value="open" {% if request.GET.availability %}selected{% endif %}>{% if lang == 'bn' %}এখন খোলা{% else %}Open now{% endif %}</option>
           </select>
         </div>
         <div>
-          <label>Sort by</label>
+          <label>{% if lang == 'bn' %}সাজান{% else %}Sort by{% endif %}</label>
           <select name="order">
-            <option value="">Most relevant</option>
-            <option value="name" {% if request.GET.order == "name" %}selected{% endif %}>Alphabetical</option>
-            <option value="experience" {% if request.GET.order == "experience" %}selected{% endif %}>Experience</option>
-            <option value="fee" {% if request.GET.order == "fee" %}selected{% endif %}>Fee (low first)</option>
-            <option value="rating" {% if request.GET.order == "rating" %}selected{% endif %}>Rating</option>
+            <option value="">{% if lang == 'bn' %}প্রাসঙ্গিকতা{% else %}Most relevant{% endif %}</option>
+            <option value="name" {% if request.GET.order == "name" %}selected{% endif %}>{% if lang == 'bn' %}নাম{% else %}Alphabetical{% endif %}</option>
+            <option value="experience" {% if request.GET.order == "experience" %}selected{% endif %}>{% if lang == 'bn' %}অভিজ্ঞতা{% else %}Experience{% endif %}</option>
+            <option value="fee" {% if request.GET.order == "fee" %}selected{% endif %}>{% if lang == 'bn' %}ফি: কম থেকে বেশি{% else %}Fee (low first){% endif %}</option>
+            <option value="rating" {% if request.GET.order == "rating" %}selected{% endif %}>{% if lang == 'bn' %}রেটিং{% else %}Rating{% endif %}</option>
           </select>
         </div>
         <div class="check">
-          <label><input type="checkbox" name="verified" value="1" {% if request.GET.verified %}checked{% endif %}> Verified only</label>
+          <label><input type="checkbox" name="verified" value="1" {% if request.GET.verified %}checked{% endif %}> {% if lang == 'bn' %}শুধু যাচাইকৃত{% else %}Verified only{% endif %}</label>
         </div>
       </div>
 
@@ -121,14 +121,14 @@
     <h2>{{ ui.doctors }} <small style="font-size:.8em;font-weight:400;color:var(--ink-soft)">({{ page.paginator.count }})</small></h2>
     <div style="display:flex;gap:.5rem;align-items:center">
       <label class="column-picker">
-        <span class="visually-hidden">Columns</span>
+        <span class="visually-hidden">{% if lang == 'bn' %}কলামের সংখ্যা{% else %}Columns{% endif %}</span>
         <select id="column-count" class="btn-sm" style="padding:.35rem .6rem;border-radius:var(--r-sm)">
-          <option value="2">2 columns</option>
-          <option value="3" selected>3 columns</option>
-          <option value="4">4 columns</option>
+          <option value="2">{% if lang == 'bn' %}২টি কলাম{% else %}2 columns{% endif %}</option>
+          <option value="3" selected>{% if lang == 'bn' %}৩টি কলাম{% else %}3 columns{% endif %}</option>
+          <option value="4">{% if lang == 'bn' %}৪টি কলাম{% else %}4 columns{% endif %}</option>
         </select>
       </label>
-      <button type="button" id="view-mode" class="btn btn-outline btn-sm" aria-pressed="false">List view</button>
+      <button type="button" id="view-mode" class="btn btn-outline btn-sm" aria-pressed="false" data-list-label="{% if lang == 'bn' %}তালিকা দেখুন{% else %}List view{% endif %}" data-grid-label="{% if lang == 'bn' %}গ্রিড দেখুন{% else %}Grid view{% endif %}">{% if lang == 'bn' %}তালিকা দেখুন{% else %}List view{% endif %}</button>
     </div>
   </div>
 
@@ -137,7 +137,7 @@
       {% include "directory/card.html" %}
     {% empty %}
     <div style="grid-column:1/-1;text-align:center;padding:2rem">
-      <p>No matching doctors found. <a href="/#results">Reset filters</a> or <a href="/diseases/">search by symptom</a>.</p>
+      <p>{% if lang == 'bn' %}কোনো ডাক্তার পাওয়া যায়নি। <a href="/#results">ফিল্টার সরান</a> অথবা <a href="/diseases/">রোগের লক্ষণ দিয়ে খুঁজুন</a>।{% else %}No matching doctors found. <a href="/#results">Reset filters</a> or <a href="/diseases/">search by symptom</a>.{% endif %}</p>
     </div>
     {% endfor %}
   </div>
@@ -147,9 +147,9 @@
 <!-- ===== SYMPTOM SEARCH BANNER ===== -->
 <section style="background:linear-gradient(135deg,#0a5469 0%,var(--teal) 100%);padding:3rem 0;margin:2rem 0;text-align:center;color:white">
   <div class="wrap">
-    <h2 style="color:#fffba6;font-size:var(--text-2xl);margin-bottom:.6rem">🔍 Search by Disease or Symptom</h2>
-    <p style="opacity:.88;max-width:580px;margin:0 auto 1.3rem">Describe your symptoms in everyday language — headache, fever, chest pain, diabetes — and we'll recommend the right specialists.</p>
-    <a href="/diseases/" class="btn btn-gold" style="font-size:1rem">Search Symptoms Now →</a>
+    <h2 style="color:#fffba6;font-size:var(--text-2xl);margin-bottom:.6rem">🔍 {% if lang == 'bn' %}রোগ বা লক্ষণ দিয়ে খুঁজুন{% else %}Search by Disease or Symptom{% endif %}</h2>
+    <p style="opacity:.88;max-width:580px;margin:0 auto 1.3rem">{% if lang == 'bn' %}মাথাব্যথা, জ্বর, বুকে ব্যথা বা ডায়াবেটিসের মতো পরিচিত শব্দ দিয়ে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Describe your symptoms in everyday language — headache, fever, chest pain, diabetes — and we'll recommend the right specialists.{% endif %}</p>
+    <a href="/diseases/" class="btn btn-gold" style="font-size:1rem">{% if lang == 'bn' %}এখনই লক্ষণ খুঁজুন →{% else %}Search Symptoms Now →{% endif %}</a>
   </div>
 </section>
 

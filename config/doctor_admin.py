@@ -2,13 +2,13 @@ from datetime import date
 
 from django import forms
 from django.contrib import messages
-from django.contrib.admin.models import ADDITION, DELETION
+from django.contrib.admin.models import ADDITION, DELETION, LogEntry
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.db.models import BigIntegerField, Case, CharField, Exists, F, OuterRef, Q, Subquery, Value, When
-from django.db.models.functions import Coalesce, Concat, NullIf, Trim
+from django.db.models.functions import Cast, Coalesce, Concat, NullIf, Trim
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import get_language, override
 from django.views.decorators.cache import never_cache
@@ -21,6 +21,8 @@ from billing.forms import PlanRequestForm
 from billing.models import Payment, Plan, PlanRequest, Subscription, WooDoctorOrder
 from care.models import Appointment
 from directory.models import Doctor, DoctorProfileCompletion
+from directory.profile_completion import step_form
+from directory.profile_forms import STEPS
 from publishing.i18n import get_lang
 from publishing.templatetags.admin_copy import ops_label
 from .payment_admin import doctor_payments
@@ -41,9 +43,13 @@ def profile_rows(account, doctor=None, draft=None, lang="en"):
 
     rows = [("Profile and contact", (
         ("Account", account.username if account else ""),
+        ("Name", (account.get_full_name() if account else "") or (doctor.name if doctor else "")),
         ("Email", (account.email if account else "") or (doctor.review_email if doctor else "")),
         ("Review email", doctor.review_email if doctor and account and doctor.review_email != account.email else ""),
-        ("Phone", (doctor.phone if doctor else "") or (account.phone if account else "")),
+        ("Phone", (account.phone if account else "") or (doctor.phone if doctor else "")),
+        ("Public phone", doctor.phone if doctor and account and doctor.phone != account.phone else ""),
+        ("Email verification", ops_label("Verified" if account.email_verified else "Unverified", lang) if account else ""),
+        ("Phone verification", ops_label("Verified" if account.phone_verified else "Unverified", lang) if account else ""),
         ("Date of birth", personal.get("birth_date") or (account.date_of_birth if account else "")),
         ("Gender", (doctor.gender if doctor else "") or (account.gender if account else "")),
         ("Account created", account.date_joined if account else None),
@@ -55,6 +61,8 @@ def profile_rows(account, doctor=None, draft=None, lang="en"):
                 ("Specialty", name(doctor.specialty)), ("Department", name(doctor.department)),
                 ("Degrees", doctor.degrees), ("Qualifications", doctor.qualifications), ("Experience", doctor.experience),
                 ("Languages", doctor.languages), ("Website", doctor.website), ("About", doctor.about),
+                ("Designation", doctor.designation), ("Tags", doctor.tags),
+                ("Min fee", doctor.min_fee), ("Max fee", doctor.max_fee),
             )),
             ("Location", (
                 ("Present address", address.get("present_address")), ("Permanent address", address.get("permanent_address")),
@@ -66,6 +74,19 @@ def profile_rows(account, doctor=None, draft=None, lang="en"):
     return rows
 
 
+def recent_doctor_activity(user, *, doctor=None, account=None):
+    if not user.has_perm("admin.view_logentry"):
+        return []
+    subjects = Q(pk__in=())
+    if doctor:
+        subjects |= Q(content_type__app_label="directory", content_type__model="doctor", object_id=str(doctor.pk))
+        plan_requests = PlanRequest.objects.filter(doctor=doctor).annotate(log_id=Cast("pk", CharField())).values("log_id")
+        subjects |= Q(content_type__app_label="billing", content_type__model="planrequest", object_id__in=plan_requests)
+    if account:
+        subjects |= Q(content_type__app_label="accounts", content_type__model="user", object_id=str(account.pk))
+    return LogEntry.objects.filter(subjects).select_related("user").order_by("-action_time", "-pk")[:10]
+
+
 @admin_required("directory.view_doctor")
 @never_cache
 def doctors(request):
@@ -75,9 +96,12 @@ def doctors(request):
     active_plan = Subscription.active().filter(doctor=OuterRef("pk")).order_by("-starts", "-pk")
     profiles = Doctor.objects.order_by().annotate(
         profile_id=F("pk"), account_id=F("owner_id"), display_name=F("name"),
-        bangla_name=F("name_bn"), email_value=Coalesce(NullIf("review_email", Value("")), "owner__email"),
-        phone_value=Coalesce(NullIf("phone", Value("")), "owner__phone"), registration=F("registration_id"),
-        approval=Case(When(status="approved", active=False, then=Value("inactive")), default=F("status")),
+        bangla_name=F("name_bn"), email_value=Coalesce(NullIf("owner__email", Value("")), "review_email"),
+        phone_value=Coalesce(NullIf("owner__phone", Value("")), "phone"), registration=F("registration_id"),
+        approval=Case(
+            When(Q(status="approved") & (Q(active=False) | Q(owner__is_active=False)), then=Value("inactive")),
+            default=F("status"),
+        ),
         plan_code=Coalesce(Subquery(active_plan.values("plan__code")[:1]), F("requested_plan")),
     )
     accounts = User.objects.filter(role="doctor", doctor__isnull=True).order_by().annotate(
@@ -90,6 +114,8 @@ def doctors(request):
             default=Value("onboarding"),
         ),
     )
+    if not request.user.has_perm("accounts.view_user"):
+        accounts = accounts.none()
     if query:
         profiles = profiles.filter(
             Q(name__icontains=query) | Q(name_bn__icontains=query) | Q(owner__email__icontains=query)
@@ -109,7 +135,7 @@ def doctors(request):
     return render(request, "admin_workspace/doctors.html", {
         "page": Paginator(rows, 25).get_page(request.GET.get("page")),
         "query": query, "selected_status": status, "selected_plan": plan,
-        "plans": Plan.objects.order_by("code"),
+        "plans": Plan.objects.filter(code__in=("basic", "standard", "pro")).order_by("code"),
         "statuses": ("pending", "approved", "rejected", "suspended", "inactive", "onboarding"),
     })
 
@@ -125,12 +151,16 @@ def doctor_detail(request, pk):
     ), pk=pk)
     draft = getattr(doctor, "profile_completion", None)
     lang = get_lang(request)
-    context = {"doctor": doctor, "account": doctor.owner, "draft": draft,
+    payment_pending = doctor.awaiting_woo_payment()
+    reviewable_draft = draft if request.user.has_perm("directory.change_doctor") else None
+    context = {"doctor": doctor, "account": doctor.owner, "draft": reviewable_draft,
                "plan": Plan.objects.filter(code=doctor.requested_plan).first(),
-               "inactive": not doctor.active, "payment_pending": doctor.awaiting_woo_payment(),
-               "groups": profile_rows(doctor.owner, doctor, draft, lang)}
+               "inactive": not doctor.active or bool(doctor.owner and not doctor.owner.is_active),
+               "payment_pending": payment_pending, "public_listing": Doctor.public().filter(pk=pk).exists(),
+               "groups": profile_rows(doctor.owner, doctor, reviewable_draft, lang),
+               "doctor_activity": recent_doctor_activity(request.user, doctor=doctor, account=doctor.owner)}
     if request.user.has_perm("directory.view_chamber"):
-        context["chambers"] = doctor.chambers.select_related("hospital").prefetch_related("schedules")
+        context["chambers"] = doctor.chambers.select_related("hospital", "location", "area").prefetch_related("schedules")
     if request.user.has_perm("care.view_appointment"):
         context["appointment_page"] = Paginator(
             Appointment.objects.filter(chamber__doctor=doctor).select_related("patient", "chamber").order_by("-start", "-pk"), 15,
@@ -161,9 +191,23 @@ def doctor_account(request, pk):
     profile_id = Doctor.objects.filter(owner=account).values_list("pk", flat=True).first()
     if profile_id:
         return redirect("admin-doctor-detail", pk=profile_id)
+    lang = get_lang(request)
+    draft = None
+    sections = []
+    if request.user.has_perm("directory.change_doctor"):
+        draft = DoctorProfileCompletion.objects.filter(owner=account).first()
+        if draft:
+            for key, labels in STEPS.items():
+                form = step_form(draft, key, lang, partial=True, check_saved=True)
+                form.full_clean()
+                rows = [(label, value) for label, value, upload in form.review_rows() if not upload]
+                if rows:
+                    sections.append((labels[lang == "bn"], rows))
     return render(request, "admin_workspace/doctor_detail.html", {
-        "account": account, "plan": account.onboarding_plan, "inactive": not account.is_active,
-        "groups": profile_rows(account, lang=get_lang(request)),
+        "account": account, "plan": account.onboarding_plan, "draft": draft, "draft_sections": sections,
+        "inactive": not account.is_active and not account.awaiting_activation,
+        "groups": profile_rows(account, lang=lang),
+        "doctor_activity": recent_doctor_activity(request.user, account=account),
     })
 
 
@@ -183,7 +227,8 @@ def doctor_account_action(request, pk, action):
                 account.delete()
         except ProtectedError:
             account.is_active = False
-            account.save(update_fields=["is_active"])
+            account.awaiting_activation = False
+            account.save(update_fields=["is_active", "awaiting_activation"])
             record_admin_action(request.user, account, "doctor_deactivate")
         return redirect("admin-doctors")
     if action not in ("deactivate", "reactivate") or (action == "reactivate" and account.awaiting_activation):
@@ -222,11 +267,18 @@ class EditDoctorForm(forms.ModelForm):
         values = super().clean()
         lang = get_language()
         registration = values.get("registration_id")
-        if registration and Doctor.objects.exclude(pk=self.instance.pk).filter(registration_id__iexact=registration).exists():
+        others = Doctor.objects.exclude(pk=self.instance.pk)
+        if registration and others.filter(
+            Q(registration_id__iexact=registration) | Q(profile_completion__bmdc_number__iexact=registration)
+        ).exists():
             self.add_error("registration_id", ops_label("This registration number is already in use.", lang))
         bmdc = (values.get("bmdc_number") or "").upper()
         if bmdc and self.profile:
-            if len(bmdc) > 100 or DoctorProfileCompletion.objects.exclude(pk=self.profile.pk).filter(bmdc_number__iexact=bmdc).exists():
+            if (
+                len(bmdc) > 100
+                or others.filter(registration_id__iexact=bmdc).exists()
+                or DoctorProfileCompletion.objects.exclude(pk=self.profile.pk).filter(bmdc_number__iexact=bmdc).exists()
+            ):
                 self.add_error("bmdc_number", ops_label("Enter a unique BMDC registration number.", lang))
             else:
                 values["bmdc_number"] = bmdc

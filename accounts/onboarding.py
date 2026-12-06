@@ -1,12 +1,15 @@
 from uuid import uuid4
 
 from django import forms
+from django.conf import settings
+from django.contrib.auth import login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils.translation import override
+from django.views.decorators.cache import never_cache
 
 from billing.models import Plan
 from care.channels import SMSClient
@@ -18,18 +21,18 @@ from .verification import normalize_phone
 
 PLAN_COPY = {
     "basic": {
-        "en": ("Basic", ("1 Chamber", "Standard Listing")),
-        "bn": ("বেসিক", ("১টি চেম্বার", "সাধারণ তালিকাভুক্তি")),
+        "en": ("Basic", ("Standard Listing",)),
+        "bn": ("বেসিক", ("সাধারণ তালিকাভুক্তি",)),
         "icon": "bi-hospital",
     },
     "standard": {
-        "en": ("Standard", ("2 Chambers", "Own Phone Number", "Website", "SEO", "Tags", "Verified Badge")),
-        "bn": ("স্ট্যান্ডার্ড", ("২টি চেম্বার", "নিজস্ব ফোন নম্বর", "ওয়েবসাইট", "সার্চ ইঞ্জিন অপটিমাইজেশন", "ট্যাগ", "যাচাইকৃত ব্যাজ")),
+        "en": ("Standard", ("Own Phone Number", "Website", "SEO", "Tags", "Verified Badge")),
+        "bn": ("স্ট্যান্ডার্ড", ("নিজস্ব ফোন নম্বর", "ওয়েবসাইট", "সার্চ ইঞ্জিন অপটিমাইজেশন", "ট্যাগ", "যাচাইকৃত ব্যাজ")),
         "icon": "bi-patch-check",
     },
     "pro": {
-        "en": ("Pro", ("Unlimited Chambers", "Top Placement", "Email Alerts", "WhatsApp Alerts", "SMS Alerts")),
-        "bn": ("প্রো", ("সীমাহীন চেম্বার", "তালিকার শীর্ষে স্থান", "ইমেইল বিজ্ঞপ্তি", "হোয়াটসঅ্যাপ বিজ্ঞপ্তি", "এসএমএস বিজ্ঞপ্তি")),
+        "en": ("Pro", ("Top Placement", "Email Alerts", "WhatsApp Alerts", "SMS Alerts")),
+        "bn": ("প্রো", ("তালিকার শীর্ষে স্থান", "ইমেইল বিজ্ঞপ্তি", "হোয়াটসঅ্যাপ বিজ্ঞপ্তি", "এসএমএস বিজ্ঞপ্তি")),
         "icon": "bi-stars",
     },
 }
@@ -105,7 +108,7 @@ class DoctorJoinForm(forms.Form):
             email=data.get("email", ""),
             phone=data.get("phone", ""),
             role="doctor",
-            is_active=False,
+            is_active=True,
             awaiting_activation=True,
         )
         password = data.get("password1")
@@ -126,12 +129,13 @@ class DoctorJoinForm(forms.Form):
         return self.pending_user
 
 
+@never_cache
 def join_doctor(request):
     from .views import send_activation
     from care.notifications import notify, notify_admins
 
     if request.user.is_authenticated:
-        return redirect("doctor-onboarding" if needs_onboarding(request.user) else "dashboard")
+        return redirect("dashboard")
     language = get_lang(request)
     with override(language):
         form = DoctorJoinForm(
@@ -150,13 +154,15 @@ def join_doctor(request):
                 values = {"event": "doctor_registered", "key": f"doctor-registered:{user.pk}", "reference": user.pk}
                 notify(user, **values)
                 notify_admins(**values)
-                sent, _ = send_activation(user, request=request)
+                login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+                sent, _ = send_activation(user, request=request, language=language)
                 request.session["doctor_activation_sent"] = sent
-                return redirect("doctor-onboarding")
+                return redirect("dashboard")
         return render(request, "registration/doctor_join.html", {"form": form})
 
 
 @transaction.atomic
+@never_cache
 def doctor_onboarding(request):
     if not request.user.is_authenticated:
         if "doctor_activation_sent" not in request.session:
@@ -164,6 +170,11 @@ def doctor_onboarding(request):
         return render(request, "registration/doctor_onboarding.html", {
             "activation_pending": True,
             "activation_sent": request.session["doctor_activation_sent"],
+        })
+    if request.user.role == "doctor" and request.user.awaiting_activation and not request.user.email_verified:
+        return render(request, "registration/doctor_onboarding.html", {
+            "verification_required": True,
+            "activation_sent": request.session.get("doctor_activation_sent"),
         })
     if not needs_onboarding(request.user):
         return redirect("dashboard")
@@ -173,28 +184,36 @@ def doctor_onboarding(request):
     selected = request.user.onboarding_plan_id
     invalid_plan = False
     if request.method == "POST" and not phone_required:
-        code = request.POST.get("plan", "")
-        plan = plans.filter(code=code, monthly_usd__isnull=False).first()
+        choices = request.POST.getlist("plan")
+        plan = plans.filter(code=choices[0]).first() if len(choices) == 1 else None
         if plan:
             owner = User.objects.select_for_update().get(pk=request.user.pk)
             if not needs_onboarding(owner):
                 return redirect("dashboard")
-            owner.onboarding_plan = plan
-            owner.save(update_fields=["onboarding_plan"])
+            if owner.onboarding_plan_id != plan.pk:
+                owner.onboarding_plan = plan
+                owner.save(update_fields=["onboarding_plan"])
             return redirect("doctor-profile-completion")
         invalid_plan = True
     cards = []
+    available = {}
     if not phone_required:
         language = get_lang(request)
-        for plan in plans:
-            title, benefits = PLAN_COPY[plan.code][language]
+        available = {plan.code: plan for plan in plans}
+        for code, copy in PLAN_COPY.items():
+            plan = available.get(code)
+            title, defaults = copy[language]
+            configured = getattr(plan, f"benefits_{language}", "")
+            benefits = [line.strip() for line in configured.splitlines() if line.strip()]
+            price = plan.monthly_usd if plan else None
             cards.append({
-                "plan": plan, "title": title, "benefits": benefits,
-                "icon": PLAN_COPY[plan.code]["icon"],
-                "price": f"{plan.monthly_usd:,.2f}" if plan.monthly_usd is not None else "",
+                "plan": plan, "code": code, "title": title,
+                "benefits": benefits or defaults, "icon": copy["icon"],
+                "price": format(price, ",.0f" if price == int(price) else ",.2f") if price is not None else "",
             })
     return render(request, "registration/doctor_onboarding.html", {
         "cards": cards,
+        "plans_available": bool(available),
         "selected": selected,
         "phone_required": phone_required,
         "invalid_plan": invalid_plan,

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Doctor Registration · BEST DOCTORS{% endblock %}
+{% block title %}{% if lang == 'bn' %}ডাক্তার নিবন্ধন{% else %}Doctor Registration{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <div class="auth-layout">
   <!-- Decorative left panel -->
@@ -8,16 +8,16 @@
       <div class="auth-brand">
         <div class="cross-icon">🏥</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">100% Free for Doctors &amp; Chambers</p>
+        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}ডাক্তার ও চেম্বারের জন্য সম্পূর্ণ বিনামূল্যে{% else %}100% Free for Doctors &amp; Chambers{% endif %}</p>
       </div>
-      <h2>Grow your practice with BEST DOCTORS.</h2>
-      <p>Register your verified medical profile, list multiple chambers, and connect with patients searching by symptom or specialty — completely free.</p>
+      <h2>{% if lang == 'bn' %}BEST DOCTORS-এর মাধ্যমে আপনার চিকিৎসাসেবা পৌঁছে দিন{% else %}Grow your practice with BEST DOCTORS.{% endif %}</h2>
+      <p>{% if lang == 'bn' %}যাচাইকৃত প্রোফাইল জমা দিন, একাধিক চেম্বার যোগ করুন এবং রোগীকে আপনার সেবা খুঁজে পেতে সাহায্য করুন।{% else %}Register your medical profile, list multiple chambers, and connect with patients searching by symptom or specialty, completely free.{% endif %}</p>
       <ul>
-        <li>Free verified doctor profile</li>
-        <li>Unlimited chambers &amp; schedules</li>
-        <li>Symptom-to-specialist discovery</li>
-        <li>Direct appointment requests</li>
-        <li>BMDC verification badge</li>
+        <li>{% if lang == 'bn' %}বিনামূল্যের যাচাইকৃত ডাক্তার প্রোফাইল{% else %}Free verified doctor profile{% endif %}</li>
+        <li>{% if lang == 'bn' %}সীমাহীন চেম্বার ও সময়সূচি{% else %}Unlimited chambers &amp; schedules{% endif %}</li>
+        <li>{% if lang == 'bn' %}লক্ষণ থেকে বিশেষজ্ঞ খোঁজা{% else %}Symptom-to-specialist discovery{% endif %}</li>
+        <li>{% if lang == 'bn' %}সরাসরি অ্যাপয়েন্টমেন্টের অনুরোধ{% else %}Direct appointment requests{% endif %}</li>
+        <li>{% if lang == 'bn' %}বিএমডিসি যাচাইয়ের ব্যাজ{% else %}BMDC verification badge{% endif %}</li>
       </ul>
     </div>
   </div>
@@ -29,17 +29,17 @@
         <span class="cross">✚</span>
         <span class="wordmark">BEST <span>DOCTORS</span></span>
       </div>
-      <h2>Doctor Registration</h2>
-      <p class="sub">Submit your credentials for admin verification. Listing and chamber management are free.</p>
+      <h2>{% if lang == 'bn' %}ডাক্তার নিবন্ধন{% else %}Doctor Registration{% endif %}</h2>
+      <p class="sub">{% if lang == 'bn' %}অ্যাডমিন যাচাইয়ের জন্য আপনার তথ্য জমা দিন। তালিকাভুক্তি ও চেম্বার পরিচালনা বিনামূল্যে।{% else %}Submit your credentials for admin verification. Listing and chamber management are free.{% endif %}</p>
 
       <div class="auth-tabs" role="tablist">
-        <a class="auth-tab" href="/accounts/register/patient/" role="tab" aria-selected="false">🩺 Patient</a>
-        <span class="auth-tab active" role="tab" aria-selected="true">🏥 Doctor</span>
+        <a class="auth-tab" href="/accounts/register/patient/" role="tab" aria-selected="false">🩺 {% if lang == 'bn' %}রোগী{% else %}Patient{% endif %}</a>
+        <span class="auth-tab active" role="tab" aria-selected="true">🏥 {% if lang == 'bn' %}ডাক্তার{% else %}Doctor{% endif %}</span>
       </div>
 
       {% if not user.is_authenticated %}
       <div class="alert alert-info" style="font-size:.85rem">
-        Already have an account? <a href="/accounts/login/doctor/?next=/doctor-registration/">Sign in as Doctor</a> first, or check "Create an account for me" below.
+        {% if lang == 'bn' %}অ্যাকাউন্ট আছে? আগে <a href="/accounts/login/doctor/?next=/doctor-registration/">ডাক্তার হিসেবে লগইন</a> করুন, অথবা নিচে “আমার জন্য অ্যাকাউন্ট তৈরি করুন” নির্বাচন করুন।{% else %}Already have an account? Sign in as a doctor first, or select “Create an account for me” below.{% endif %}
       </div>
       {% endif %}
 
@@ -50,12 +50,12 @@
         {% endif %}
 
         {% for field in form %}
-          {% if field.name == 'name' %}<h3 style="margin:1.2rem 0 .6rem">Basic Information</h3>
-          {% elif field.name == 'phone' %}<h3 style="margin:1.2rem 0 .6rem">Contact Numbers</h3>
-          {% elif field.name == 'min_fee' %}<h3 style="margin:1.2rem 0 .6rem">Fees &amp; Photo</h3>
-          {% elif field.name == 'chamber_name' %}<h3 style="margin:1.2rem 0 .6rem">Primary Chamber</h3>
-          {% elif field.name == 'tags' %}<h3 style="margin:1.2rem 0 .6rem">Services &amp; Specializations</h3>
-          {% elif field.name == 'review_name' %}<h3 style="margin:1.2rem 0 .6rem">BMDC &amp; Private Verification</h3>
+          {% if field.name == 'name' %}<h3 style="margin:1.2rem 0 .6rem">{% if lang == 'bn' %}ব্যক্তিগত তথ্য{% else %}Basic Information{% endif %}</h3>
+          {% elif field.name == 'phone' %}<h3 style="margin:1.2rem 0 .6rem">{% if lang == 'bn' %}যোগাযোগের নম্বর{% else %}Contact Numbers{% endif %}</h3>
+          {% elif field.name == 'min_fee' %}<h3 style="margin:1.2rem 0 .6rem">{% if lang == 'bn' %}ফি ও ছবি{% else %}Fees &amp; Photo{% endif %}</h3>
+          {% elif field.name == 'chamber_name' %}<h3 style="margin:1.2rem 0 .6rem">{% if lang == 'bn' %}প্রধান চেম্বার{% else %}Primary Chamber{% endif %}</h3>
+          {% elif field.name == 'tags' %}<h3 style="margin:1.2rem 0 .6rem">{% if lang == 'bn' %}সেবা ও বিশেষজ্ঞতা{% else %}Services &amp; Specializations{% endif %}</h3>
+          {% elif field.name == 'review_name' %}<h3 style="margin:1.2rem 0 .6rem">{% if lang == 'bn' %}বিএমডিসি ও ব্যক্তিগত যাচাই{% else %}BMDC &amp; Private Verification{% endif %}</h3>
           {% endif %}
           {% if field.is_hidden %}
             {{ field }}
@@ -70,10 +70,10 @@
 
         {% if not user.is_authenticated %}
         <div class="panel" style="margin-top:1.2rem;background:var(--bg)">
-          <h3 style="margin-bottom:.6rem">Doctor Account Credentials</h3>
+          <h3 style="margin-bottom:.6rem">{% if lang == 'bn' %}ডাক্তার অ্যাকাউন্টের তথ্য{% else %}Doctor Account Credentials{% endif %}</h3>
           <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;margin-bottom:.8rem">
             <input type="checkbox" name="create_account" {% if wants_account %}checked{% endif %}>
-            <span>Create an account for me to manage my profile &amp; chambers</span>
+            <span>{% if lang == 'bn' %}আমার প্রোফাইল ও চেম্বার পরিচালনার জন্য অ্যাকাউন্ট তৈরি করুন{% else %}Create an account for me to manage my profile &amp; chambers{% endif %}</span>
           </label>
           <fieldset id="account-fields" style="border:0;padding:0;margin:0">
             {{ signup.as_p }}
@@ -82,7 +82,7 @@
         {% endif %}
 
         <button type="submit" class="btn btn-primary btn-block" style="margin-top:1rem">
-          <i class="bi bi-check-circle-fill"></i> Submit Doctor Profile for Verification
+          <i class="bi bi-check-circle-fill"></i> {% if lang == 'bn' %}যাচাইয়ের জন্য ডাক্তারের প্রোফাইল জমা দিন{% else %}Submit Doctor Profile for Verification{% endif %}
         </button>
       </form>
     </div>

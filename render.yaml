@@ -22,7 +22,5 @@ services:
         generateValue: true
       - key: TRUST_HTTPS_PROXY
         value: "1"
-      - key: EMAIL_BACKEND
-        value: django.core.mail.backends.console.EmailBackend
       - key: PYTHON_VERSION
         value: 3.12.8

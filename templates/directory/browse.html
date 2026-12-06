@@ -88,18 +88,18 @@
 {% else %}
 <section class="disease-hero">
   <div class="wrap">
-    <h1>{% if kind == 'hospitals' %}{{ ui.hospitals }} · Bangladesh{% else %}{{ ui.specialists }}{% endif %}</h1>
+    <h1>{% if kind == 'hospitals' %}{{ ui.hospitals }}{% else %}{{ ui.specialists }}{% endif %}</h1>
     <p style="opacity:.88;max-width:600px;margin:.5rem auto 0">
       {% if kind == 'hospitals' %}
-      Browse verified government, private, medical college, and specialized hospitals across Bangladesh.
+      {% if lang == 'bn' %}বাংলাদেশের সরকারি, বেসরকারি, মেডিকেল কলেজ ও বিশেষায়িত হাসপাতাল খুঁজুন।{% else %}Browse government, private, medical college, and specialized hospitals across Bangladesh.{% endif %}
       {% else %}
-      Option A: Search by Disease/Symptom or Option B: Browse by Medical Specialization &amp; Department.
+      {% if lang == 'bn' %}রোগ বা লক্ষণ দিয়ে খুঁজুন, অথবা চিকিৎসার বিশেষজ্ঞতা ও বিভাগ দেখুন।{% else %}Search by disease or symptom, or browse medical specialties and departments.{% endif %}
       {% endif %}
     </p>
     {% if kind == 'specialties' %}
     <div style="margin-top:1rem;display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
-      <a href="/diseases/" class="btn btn-gold btn-sm">🔍 Option A: {{ ui.symptom_search }}</a>
-      <span class="btn btn-outline btn-sm" style="color:white!important;border-color:rgba(255,255,255,.5)">📋 Option B: {{ ui.specialization_search }}</span>
+      <a href="/diseases/" class="btn btn-gold btn-sm">🔍 {{ ui.symptom_search }}</a>
+      <span class="btn btn-outline btn-sm" style="color:white!important;border-color:rgba(255,255,255,.5)">📋 {{ ui.specialization_search }}</span>
     </div>
     {% endif %}
   </div>
@@ -108,19 +108,19 @@
 <div class="wrap section">
   <form class="search-panel" method="get">
     <div class="searchline">
-      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search {{ kind }} by name…">
+      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% if lang == 'bn' %}নাম দিয়ে খুঁজুন…{% else %}Search {{ kind }} by name…{% endif %}">
       <button type="submit">{{ ui.search }}</button>
     </div>
     {% if kind == 'hospitals' %}
     <div class="filters" style="margin-top:1rem">
-      {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
-      {% include "directory/select.html" with name="district" label="District" rows=districts %}
-      {% include "directory/select.html" with name="location" label="Upazila / Thana" rows=locations %}
-      {% include "directory/select.html" with name="specialty" label="Specialization" rows=specialties %}
+      {% include "directory/select.html" with name="division" label="Division" rows=divisions lang=lang %}
+      {% include "directory/select.html" with name="district" label="District" rows=districts lang=lang %}
+      {% include "directory/select.html" with name="location" label="Upazila / Thana" rows=locations lang=lang %}
+      {% include "directory/select.html" with name="specialty" label="Specialization" rows=specialties lang=lang %}
       <div>
-        <label>Hospital Category</label>
+        <label>{% if lang == 'bn' %}হাসপাতালের ধরন{% else %}Hospital Category{% endif %}</label>
         <select name="kind">
-          <option value="">All Categories</option>
+          <option value="">{% if lang == 'bn' %}সব ধরন{% else %}All Categories{% endif %}</option>
           {% for cat in categories %}
           <option value="{{ cat }}" {% if request.GET.kind == cat %}selected{% endif %}>{{ cat }}</option>
           {% endfor %}
@@ -141,11 +141,11 @@
         <strong>{{ obj }}</strong>
         {% if obj.verified %}<span class="pill badge-verified" style="font-size:.68rem">{{ ui.verified }}</span>{% endif %}
       </div>
-      {% if obj.kind %}<small>{{ obj.kind }}</small>{% endif %}
-      {% if obj.location %}<small><i class="bi bi-geo-alt"></i> {{ obj.location }}, {{ obj.location.district }}</small>{% endif %}
+      {% if obj.kind %}<small>{% if obj.kind == 'government' %}{% if lang == 'bn' %}সরকারি{% else %}Government{% endif %}{% elif obj.kind == 'private' %}{% if lang == 'bn' %}বেসরকারি{% else %}Private{% endif %}{% elif obj.kind == 'medical_college' %}{% if lang == 'bn' %}মেডিকেল কলেজ{% else %}Medical college{% endif %}{% elif obj.kind == 'specialized' %}{% if lang == 'bn' %}বিশেষায়িত{% else %}Specialized{% endif %}{% else %}{{ obj.kind|title }}{% endif %}</small>{% endif %}
+      {% if obj.location %}<small><i class="bi bi-geo-alt"></i> {% if lang == 'bn' %}{{ obj.location.name_bn|default:obj.location.name }}, {{ obj.location.district.name_bn|default:obj.location.district.name }}{% else %}{{ obj.location.name }}, {{ obj.location.district.name }}{% endif %}</small>{% endif %}
     </a>
     {% empty %}
-    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">No matching entries found.</p>
+    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if lang == 'bn' %}মিলে যাওয়া কোনো তথ্য পাওয়া যায়নি।{% else %}No matching entries found.{% endif %}</p>
     {% endfor %}
   </div>
 </div>

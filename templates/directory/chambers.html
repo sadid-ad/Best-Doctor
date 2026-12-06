@@ -10,7 +10,7 @@
   <div class="appointment-grid">{% for chamber in doctor.chambers.all %}<a class="panel" href="{% url 'edit-chamber' chamber.pk %}">{{ chamber.name }}</a>{% endfor %}</div>
   {% if form.instance.pk %}<p><a href="{% url 'chambers' %}">{{ "Add chamber"|appointment_label:lang }}</a></p>{% endif %}
   <div class="panel">
-    <h2>{% if form.instance.pk %}{{ "Edit chamber"|appointment_label:lang }}{% else %}{{ "Add chamber"|appointment_label:lang }}{% endif %}</h2>
+        <h2>{% if form.instance.pk %}{{ "Edit chamber"|appointment_label:lang }}{% else %}{{ "Add chamber"|appointment_label:lang }}{% endif %}</h2>
     <form method="post">{% csrf_token %}
       {{ form.as_p }}
       <h2>{{ "Visiting schedules"|appointment_label:lang }}</h2>

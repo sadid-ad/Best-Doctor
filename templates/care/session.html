@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Consultation Session #{{ appointment.pk }} · BEST DOCTORS{% endblock %}
+{% load appointment_copy directory_tags %}
+{% block title %}{{ "Consultation"|appointment_label:lang }} · {{ appointment.pk }} · BEST DOCTORS{% endblock %}
 {% block body %}
 <section class="dash-header">
   <div class="wrap">
-    <h1>Online Healthcare Consultation</h1>
-    <p>Appointment #{{ appointment.pk }} · Dr. {{ appointment.chamber.doctor }} · {{ appointment.start }} · <span class="pill">{{ session.get_method_display }}</span></p>
+    <h1>{% if lang == "bn" %}অনলাইন চিকিৎসা পরামর্শ{% else %}Online Healthcare Consultation{% endif %}</h1>
+    <p>{{ "Appointment"|appointment_label:lang }} #{{ appointment.pk }} · {{ appointment.chamber.doctor|directory_name:lang }} · {{ appointment.start }} · <span class="pill">{{ session.get_method_display }}</span></p>
   </div>
 </section>
 
@@ -12,17 +13,17 @@
   <div class="panel">
     <div class="line" style="margin-bottom:1rem">
       <div>
-        <h2 style="margin:0">Session Channels</h2>
-        <small style="color:var(--ink-soft)">Authorized access only for patient &amp; doctor.</small>
+        <h2 style="margin:0">{% if lang == "bn" %}পরামর্শের মাধ্যম{% else %}Session Channels{% endif %}</h2>
+        <small style="color:var(--ink-soft)">{% if lang == "bn" %}শুধু রোগী ও ডাক্তার প্রবেশ করতে পারবেন।{% else %}Authorized access only for patient &amp; doctor.{% endif %}</small>
       </div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap">
         {% if session.meeting_url %}
-        <a href="{{ session.meeting_url }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><i class="bi bi-camera-video"></i> Join Video/Audio Room</a>
+        <a href="{{ session.meeting_url }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><i class="bi bi-camera-video"></i> {% if lang == "bn" %}ভিডিও বা অডিও কলে যোগ দিন{% else %}Join Video/Audio Room{% endif %}</a>
         {% endif %}
         {% if wa_url %}
-        <a href="{{ wa_url }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+        <a href="{{ wa_url }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> হোয়াটসঅ্যাপ</a>
         {% endif %}
-        <a href="/dashboard/" class="btn btn-outline btn-sm">Back to Dashboard</a>
+        <a href="/dashboard/" class="btn btn-outline btn-sm">{% if lang == "bn" %}ড্যাশবোর্ডে ফিরুন{% else %}Back to Dashboard{% endif %}</a>
       </div>
     </div>
 
@@ -37,14 +38,14 @@
         <div style="font-size:.92rem">{{ msg.body|linebreaksbr }}</div>
       </div>
       {% empty %}
-      <p style="color:var(--ink-soft);text-align:center;margin:1rem 0">No messages yet. Start your secure consultation chat below.</p>
+      <p style="color:var(--ink-soft);text-align:center;margin:1rem 0">{% if lang == "bn" %}এখনও কোনো বার্তা নেই। নিচে নিরাপদে বার্তা পাঠান।{% else %}No messages yet. Start your secure consultation chat below.{% endif %}</p>
       {% endfor %}
     </div>
 
     <form method="post" style="display:flex;gap:.5rem">
       {% csrf_token %}
-      <input type="text" name="body" placeholder="Type a secure message…" required maxlength="2000" style="flex:1">
-      <button type="submit" class="btn btn-primary">Send</button>
+      <input type="text" name="body" placeholder="{% if lang == "bn" %}নিরাপদে বার্তা লিখুন…{% else %}Type a secure message…{% endif %}" required maxlength="2000" style="flex:1">
+      <button type="submit" class="btn btn-primary">{% if lang == "bn" %}পাঠান{% else %}Send{% endif %}</button>
     </form>
   </div>
 </div>

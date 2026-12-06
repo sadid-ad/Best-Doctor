@@ -7,13 +7,13 @@
   <div class="admin-actions">
     {% if doctor and perms.directory.change_doctor %}<a class="btn btn-primary" href="{% url 'admin-doctor-edit' doctor.pk %}">{{ "Edit doctor"|ops_label:lang }}</a>{% endif %}
     {% if doctor.status == "approved" and perms.directory.change_doctor and perms.billing.add_planrequest %}<a class="btn btn-outline" href="{% url 'admin-doctor-plan' doctor.pk %}">{{ "Change subscription plan"|ops_label:lang }}</a>{% endif %}
-    {% if account and perms.accounts.change_user %}<a class="btn btn-outline" href="/operations/accounts/{{ account.pk }}/">{{ "Edit account"|ops_label:lang }}</a>{% endif %}
+    {% if account and perms.accounts.view_user and perms.accounts.change_user and not account.awaiting_activation %}<a class="btn btn-outline" href="/operations/accounts/{{ account.pk }}/">{{ "Edit account"|ops_label:lang }}</a>{% endif %}
   </div>
 </div>
 <div class="admin-grid">
   {% for heading, rows in groups %}<section class="panel">
     <h2>{{ heading|ops_label:lang }}</h2>
-    <dl>{% for label, value in rows %}<dt>{{ label|ops_label:lang }}</dt><dd>{{ value|default_if_none:"—"|ops_label:lang|linebreaksbr|default:"—" }}</dd>{% endfor %}</dl>
+    <dl>{% for label, value in rows %}<dt>{{ label|ops_label:lang }}</dt><dd>{{ value|default_if_none:"—"|linebreaksbr|default:"—" }}</dd>{% endfor %}</dl>
   </section>{% endfor %}
   <section class="panel">
     <h2>{{ "Approval status"|ops_label:lang }}</h2>
@@ -23,6 +23,7 @@
     {% if payment_pending %}<p>{{ "Waiting for payment verification"|ops_label:lang }}</p>{% endif %}
     <dl><dt>{{ "Selected plan"|ops_label:lang }}</dt><dd>{% if plan %}{{ plan.label|ops_label:lang }}{% elif doctor %}{{ doctor.requested_plan|ops_label:lang }}{% else %}—{% endif %}</dd>
       {% if doctor %}
+      <dt>{{ "Public listing"|ops_label:lang }}</dt><dd>{% if public_listing %}<a href="{{ doctor.get_absolute_url }}">{{ "Visible"|ops_label:lang }}</a>{% else %}{{ "Hidden"|ops_label:lang }}{% endif %}</dd>
       <dt>{{ "Verification badge"|ops_label:lang }}</dt><dd>{% if doctor.verified %}{{ "Verified"|ops_label:lang }}{% else %}{{ "Unverified"|ops_label:lang }}{% endif %}</dd>
       {% if perms.billing.view_subscription %}<dt>{{ "Current subscription"|ops_label:lang }}</dt><dd>{% if current_term %}{{ current_term.plan.label|ops_label:lang }} · {{ "active"|ops_label:lang }} · {{ current_term.expires|date }}{% else %}{{ "No active subscription"|ops_label:lang }}{% endif %}</dd>{% endif %}
       {% endif %}
@@ -30,23 +31,37 @@
     {% include "admin_workspace/doctor_actions.html" %}
   </section>
 </div>
-{% if doctor %}
+{% if draft_sections %}
+  <h2>{{ "Saved profile draft"|ops_label:lang }}</h2>
+  <div class="admin-grid">
+    {% for heading, rows in draft_sections %}<section class="panel">
+      <h3>{{ heading }}</h3>
+      <dl>{% for label, value in rows %}<dt>{{ label }}</dt><dd>{{ value|linebreaksbr }}</dd>{% endfor %}</dl>
+    </section>{% endfor %}
+  </div>
+{% endif %}
   {% if perms.directory.change_doctor and draft or perms.directory.change_doctor and doctor.document %}
     <section class="panel"><h2>{{ "Documents"|ops_label:lang }}</h2>
       <div class="admin-actions">
+        {% if draft %}
         {% if draft.portrait %}<a href="{% url 'doctor-profile-upload' draft.pk 'portrait' %}">{% if lang == "bn" %}প্রোফাইল ছবি{% else %}Profile photo{% endif %}</a>{% endif %}
         {% if draft.certificate %}<a href="{% url 'doctor-profile-upload' draft.pk 'certificate' %}">{% if lang == "bn" %}ডাক্তার সনদ{% else %}Doctor certificate{% endif %}</a>{% endif %}
         {% if draft.registration_certificate %}<a href="{% url 'doctor-profile-upload' draft.pk 'registration_certificate' %}">{% if lang == "bn" %}নিবন্ধন সনদ{% else %}Registration certificate{% endif %}</a>{% endif %}
         {% if draft.supporting_documents %}<a href="{% url 'doctor-profile-upload' draft.pk 'supporting_documents' %}">{% if lang == "bn" %}সহায়ক নথি{% else %}Supporting documents{% endif %}</a>{% endif %}
-        {% if draft %}<a href="{% url 'doctor-profile-review' doctor.pk %}">{{ "Review submitted profile"|ops_label:lang }}</a>{% endif %}
+        {% if doctor and not payment_pending %}<a href="{% url 'doctor-profile-review' doctor.pk %}">{{ "Review submitted profile"|ops_label:lang }}</a>{% endif %}
+        {% endif %}
         {% if doctor.document %}<a href="{% url 'document' doctor.pk %}">{{ "Verification document"|ops_label:lang }}</a>{% endif %}
       </div>
     </section>
   {% endif %}
+{% if doctor %}
   {% if perms.directory.view_chamber %}
     <section class="panel"><h2>{{ "Chambers"|ops_label:lang }}</h2>
       {% for chamber in chambers %}
-        <p><a href="/operations/chambers/{{ chamber.pk }}/">{{ chamber.name }}</a> · {{ chamber.address }}{% if chamber.hospital %} · {{ chamber.hospital }}{% endif %}{% if chamber.fee != None %} · ৳{{ chamber.fee }}{% endif %}
+        <p><a href="/operations/chambers/{{ chamber.pk }}/">{{ chamber.name }}</a> · {{ chamber.address }}{% if chamber.facility_name %} · {{ chamber.facility_name }}{% endif %}{% if chamber.consultation_fee != None %} · ৳{{ chamber.consultation_fee }}{% endif %}
+          {% if chamber.phone %} · {{ chamber.phone }}{% endif %}
+          {% if chamber.location %} · {{ chamber.location }}{% endif %}{% if chamber.area %} · {{ chamber.area }}{% endif %}
+          · <span class="pill">{% if chamber.active %}{{ "active"|ops_label:lang }}{% else %}{{ "inactive"|ops_label:lang }}{% endif %}</span>
           {% for row in chamber.schedules.all %}<br><small>{{ row.weekday|weekday_label:lang }} · {{ row.opens|time:"H:i" }}–{{ row.closes|time:"H:i" }}</small>{% endfor %}
         </p>
       {% empty %}<p>{{ "No records yet."|ops_label:lang }}</p>{% endfor %}
@@ -87,5 +102,14 @@
       </nav>{% endif %}
     </section>
   {% endif %}
+{% endif %}
+{% if doctor_activity %}
+  <section class="panel">
+    <h2>{{ "Recent doctor activity"|ops_label:lang }}</h2>
+    <ul>{% for entry in doctor_activity %}
+      <li>{{ entry.action_time|date:"DATETIME_FORMAT" }} · {{ entry.user.get_full_name|default:entry.user.username }} · {{ entry|activity_label:lang }}</li>
+    {% endfor %}</ul>
+    <a href="{% url 'admin-activity' %}">{{ "Admin activity"|ops_label:lang }}</a>
+  </section>
 {% endif %}
 {% endblock %}

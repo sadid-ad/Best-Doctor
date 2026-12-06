@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from billing.models import PatientPlan, PatientSubscription, Subscription
+from billing.models import PatientPlan, PatientSubscription, Plan, PlanRequest, Subscription, WooDoctorOrder
 from billing.patients import reconcile_patient, submit_receipt
 from care.channels import ChannelResult
 from care.models import Appointment, Notification, NotificationDelivery, NotificationPreference
@@ -80,15 +80,124 @@ class NotificationWorkflowTests(TestCase):
             "address": {"present_address": "Private address", "permanent_address": "Private address",
                         "district": self.district.pk, "city": self.city.pk, "postal_code": "1200"},
             "practice": {"fee": 700, "days": [self.slot.weekday()], "opens": "09:00", "closes": "13:00",
-                         "languages": "Bangla", "clinic": "Clinic", "clinic_address": "Clinic Street"},
+                         "languages": "Bangla", "clinic": "Clinic", "clinic_address": "Clinic Street",
+                         "clinic_phone": "01712345670"},
             "documents": {"certificate": pdf(), "registration_certificate": pdf()},
         }
         for step, data in forms.items():
             self.assertEqual(client.post(reverse("doctor-profile-step", args=[step]), {**data, "action": "next"}).status_code, 302, step)
-        self.assertEqual(client.post(reverse("doctor-profile-step", args=["review"]), {"consent": "on"}).status_code, 302)
+        self.assertRedirects(
+            client.post(reverse("doctor-profile-step", args=["review"]), {"consent": "on"}),
+            reverse("dashboard" if code == "basic" else "doctor-checkout"), fetch_redirect_response=False,
+        )
         doctor = Doctor.objects.get(owner__email=email)
         self.assertEqual(client.get(doctor.get_absolute_url()).status_code, 404)
         return client, doctor
+
+    def test_simple_doctor_registration_is_visible_to_admin_and_private_to_directory(self):
+        join = reverse("doctor-join")
+        client = Client()
+        self.assertContains(client.get("/"), "ডাক্তার হিসেবে যোগ দিন")
+        self.assertContains(client.get(join), "পাসওয়ার্ড নিশ্চিত করুন")
+        self.assertEqual(list(client.get(join).context["form"].fields), [
+            "full_name", "email", "phone", "password1", "password2",
+        ])
+        data = {
+            "full_name": "New Doctor Example", "email": "newdoctor@example.invalid",
+            "phone": "01712345678", "password1": "Doctor-test-password-567!",
+            "password2": "Doctor-test-password-567!",
+        }
+        self.assertRedirects(client.post(join, data), reverse("dashboard"))
+        user = User.objects.get(email=data["email"])
+        self.assertEqual(user.role, "doctor")
+        self.assertEqual(user.get_full_name(), data["full_name"])
+        self.assertEqual(user.phone, "+8801712345678")
+        self.assertTrue(user.check_password(data["password1"]))
+        self.assertFalse(user.email_verified)
+        self.assertIn("ইমেইল ঠিকানা যাচাই করুন", mail.outbox[-1].subject)
+        self.assertContains(client.get(reverse("dashboard")), "আপনার প্ল্যান বেছে নিন")
+        client.get("/language/en/")
+        self.assertContains(client.get(reverse("dashboard")), "Choose Your Plan")
+        self.assertContains(client.get(reverse("doctor-onboarding")), "Verify your email address")
+        self.assertFalse(Doctor.objects.filter(owner=user).exists())
+        self.assertNotContains(Client().get("/doctors/", {"q": data["full_name"]}), user.email)
+
+        account_url = reverse("admin-doctor-account", args=[user.pk])
+        admin_dashboard = self.staff.get(reverse("dashboard"))
+        self.assertContains(admin_dashboard, user.email)
+        self.assertContains(admin_dashboard, account_url)
+        self.assertContains(self.staff.get(account_url), user.phone)
+        login = Client().post(reverse("doctor-login"), {"username": user.email, "password": data["password1"]})
+        self.assertRedirects(login, reverse("dashboard"))
+        duplicate = Client().post(join, {**data, "email": data["email"].upper()})
+        self.assertTrue(duplicate.context["form"].has_error("email"))
+        self.assertEqual(User.objects.filter(email__iexact=data["email"]).count(), 1)
+
+    def test_doctor_plan_selection_and_admin_configuration(self):
+        plan_url = reverse("doctor-onboarding")
+        for code in ("basic", "standard", "pro"):
+            with self.subTest(plan=code):
+                user = User.objects.create_user(
+                    f"doctor-{code}", f"doctor-{code}@example.invalid",
+                    role="doctor", email_verified=True, phone_verified=True,
+                )
+                client = Client()
+                client.force_login(user)
+                client.get("/language/en/")
+                page = client.get(plan_url)
+                self.assertContains(page, 'name="plan"', count=3)
+                for text in ("Free", "$1,000", "$1,500", "Maximum 1 Chamber",
+                             "Maximum 2 Chambers", "Unlimited Chambers"):
+                    self.assertContains(page, text)
+                self.assertEqual(client.post(plan_url, {"plan": ["basic", "pro"]}).status_code, 200)
+                user.refresh_from_db()
+                self.assertIsNone(user.onboarding_plan_id)
+                self.assertRedirects(client.post(plan_url, {"plan": code}),
+                                     reverse("doctor-profile-completion"), fetch_redirect_response=False)
+                user.refresh_from_db()
+                self.assertEqual(user.onboarding_plan.code, code)
+                self.assertFalse(Doctor.objects.filter(owner=user).exists())
+                self.assertFalse(Subscription.objects.filter(doctor__owner=user).exists())
+
+        standard = Plan.objects.get(code="standard")
+        response = self.staff.post(f"/operations/plans/{standard.pk}/", {
+            "code": "standard", "label": standard.label, "monthly_usd": "1125.50",
+            "chamber_limit": 2, "benefits_en": "Updated English benefit",
+            "benefits_bn": "হালনাগাদ বাংলা সুবিধা",
+        })
+        self.assertEqual(response.status_code, 302)
+        page = client.get(plan_url)
+        self.assertContains(page, "$1,125.50")
+        self.assertContains(page, "Updated English benefit")
+        client.get("/language/bn/")
+        self.assertContains(client.get(plan_url), "হালনাগাদ বাংলা সুবিধা")
+
+        Plan.objects.filter(pk=standard.pk).update(monthly_usd=None)
+        page = client.get(plan_url)
+        self.assertContains(page, 'name="plan"', count=3)
+        self.assertEqual(client.post(plan_url, {"plan": "standard"}).status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.onboarding_plan.code, "pro")
+
+    def test_save_and_resume_private_doctor_draft(self):
+        user = User.objects.create_user(
+            "draft-doctor", "draft@example.invalid", role="doctor", email_verified=True,
+            phone_verified=True, phone="+8801712345678", onboarding_plan=Plan.objects.get(code="basic"),
+        )
+        self.client.force_login(user)
+        step = reverse("doctor-profile-step", args=["personal"])
+        self.assertRedirects(
+            self.client.post(step, {"name": "Saved Name", "action": "save", "email": "wrong@example.invalid"}),
+            step,
+        )
+        self.assertEqual(self.client.get(step).context["form"]["name"].value(), "Saved Name")
+        self.assertEqual(self.client.get(step).context["form"]["email"].value(), user.email)
+        other_session = Client()
+        other_session.force_login(user)
+        self.assertRedirects(other_session.get(reverse("doctor-profile-completion")), step)
+        review = other_session.post(reverse("doctor-profile-step", args=["review"]), {"consent": "on"})
+        self.assertIn("personal", review.context["incomplete"])
+        self.assertFalse(Doctor.objects.filter(owner=user).exists())
 
     def pay(self, client, path, order_id, amount, currency, fail_first=False):
         order = {"id": order_id, "status": "pending", "total": amount, "currency": currency,
@@ -103,8 +212,20 @@ class NotificationWorkflowTests(TestCase):
         if fail_first:
             with patch("billing.woocommerce.request_order", return_value={**order, "status": "failed"}):
                 self.assertEqual(client.post(hook, raw, content_type="application/json", **headers).status_code, 204)
+            self.assertEqual(WooDoctorOrder.objects.get(order_id=order_id).status, "failed")
+            with patch("billing.woocommerce.request_order") as api:
+                self.assertEqual(client.post(path)["Location"], order["payment_url"])
+                api.assert_not_called()
         remote = {**order, "status": "processing", "transaction_id": f"workflow-{order_id}",
                   "payment_method": "stripe", "date_paid_gmt": timezone.now().isoformat()}
+        if fail_first:
+            with patch("billing.woocommerce.request_order", return_value={**remote, "currency": "BDT"}):
+                self.assertRedirects(client.post(path, {"action": "check-status"}), path, fetch_redirect_response=False)
+            self.assertEqual(WooDoctorOrder.objects.get(order_id=order_id).status, "failed")
+            if order_id == 101:
+                with patch("billing.woocommerce.request_order", return_value=remote) as api:
+                    self.assertRedirects(client.post(path, {"action": "check-status"}), path, fetch_redirect_response=False)
+                    api.assert_called_once_with(order_id=order_id)
         with patch("billing.woocommerce.request_order", return_value=remote):
             for _ in range(2):
                 self.assertEqual(client.post(hook, raw, content_type="application/json", **headers).status_code, 204)
@@ -126,14 +247,32 @@ class NotificationWorkflowTests(TestCase):
             doctor_client, doctor = self.create_profile(code, code)
             document = reverse("doctor-profile-upload", args=[doctor.profile_completion.pk, "certificate"])
             self.assertEqual(patient_client.get(document).status_code, 403)
-            self.assertEqual(self.staff.get(document).status_code, 200)
+            self.assertEqual(doctor_client.get(document)["Cache-Control"], "private, no-store")
             approval = reverse("admin-doctor-moderate", args=[doctor.pk, "approve"])
+            submission = Notification.objects.filter(user=self.admin, event_key=f"doctor-profile:{doctor.pk}")
             if price:
+                self.assertEqual(self.staff.get(document).status_code, 200)
+                self.assertEqual(self.staff.get(reverse("doctor-profile-review", args=[doctor.pk])).status_code, 404)
+                self.assertFalse(submission.exists())
                 self.assertEqual(self.staff.post(approval).status_code, 404)
                 self.pay(doctor_client, reverse("doctor-checkout"), number, price, "USD", fail_first=True)
+                paid = WooDoctorOrder.objects.get(order_id=number)
+                self.assertEqual((str(paid.amount), paid.currency, paid.status, paid.transaction_id),
+                                 (price, "USD", "settled", f"workflow-{number}"))
+                doctor.refresh_from_db()
+                self.assertEqual(doctor.status, "pending")
+                self.assertFalse(Subscription.active().filter(doctor=doctor).exists())
                 self.assertFalse(Doctor.public().filter(pk=doctor.pk).exists())
+            else:
+                self.assertFalse(PlanRequest.objects.filter(doctor=doctor).exists())
+            self.assertEqual(submission.count(), 1)
+            self.assertEqual(self.staff.get(document).status_code, 200)
             self.assertEqual(self.staff.post(approval).status_code, 302)
             self.assertTrue(Doctor.public().filter(pk=doctor.pk).exists())
+            public_profile = Client().get(doctor.get_absolute_url())
+            self.assertContains(public_profile, "+8801712345670")
+            for private_value in (doctor.owner.email, doctor.owner.phone, "Private address", document):
+                self.assertNotContains(public_profile, private_value)
             self.assertTrue(Subscription.active().filter(doctor=doctor, plan__code=code).exists())
             self.assertTrue(Notification.objects.filter(user=doctor.owner, event="profile_approved").exists())
 
@@ -166,7 +305,9 @@ class NotificationWorkflowTests(TestCase):
         self.assertTrue(Notification.objects.filter(user=self.admin, event="payment_failed").exists())
         self.assertTrue(Notification.objects.filter(user=self.admin, event="appointment_booked").exists())
         self.assertTrue(Notification.objects.filter(user=doctor.owner, event="appointment_confirmed").exists())
+        self.assertTrue(Notification.objects.filter(user=patient, event="payment_success", event_key__startswith="appointment:").exists())
         doctor_client.post(f"/appointments/{appointment.pk}/cancelled/")
+        self.assertTrue(Notification.objects.filter(user=patient, event="appointment_cancelled").exists())
         self.assertTrue(Notification.objects.filter(user=self.admin, event="doctor_cancelled").exists())
         self.assertEqual(patient_client.get(reverse("notification-admin")).status_code, 403)
         patient_client.get("/language/en/")
@@ -226,3 +367,32 @@ class NotificationWorkflowTests(TestCase):
         row.refresh_from_db()
         self.assertIsNotNone(row.read_at)
         self.assertContains(self.staff.get(reverse("notification-admin"), {"state": "failed", "event": "general"}), "Plain text notice")
+        self.assertNotContains(self.staff.get(reverse("notification-admin"), {"state": "failed", "channel": "whatsapp"}), "Plain text notice")
+        self.assertContains(self.staff.get(reverse("notification-admin"), {"state": "failed", "channel": "sms"}), "Plain text notice")
+        settings_url = reverse("notification-admin-preferences", args=[patient.pk])
+        self.assertEqual(inbox.get(settings_url).status_code, 403)
+        self.assertEqual(self.staff.post(settings_url, {"language": "en", "email": "on"}).status_code, 302)
+        patient.notificationpreference.refresh_from_db()
+        self.assertTrue(patient.notificationpreference.email)
+        self.assertFalse(patient.notificationpreference.whatsapp)
+
+    def test_rejected_doctor_email_and_expiry_notice(self):
+        from care.notifications import notify
+
+        owner = User.objects.create_user("expiry-doctor", "expiry@example.invalid", role="doctor", email_verified=True)
+        doctor = Doctor.objects.create(owner=owner, name="Expiry Doctor", slug="expiry-doctor", specialty=self.specialty)
+        now = timezone.now()
+        term = Subscription.objects.create(
+            doctor=doctor, plan=Plan.objects.get(code="basic"),
+            starts=now - timedelta(days=31), expires=now - timedelta(hours=1),
+        )
+        self.staff.post(reverse("admin-doctor-moderate", args=[doctor.pk, "reject"]))
+        owner.refresh_from_db()
+        self.assertFalse(owner.is_active)
+        for _ in range(2):
+            call_command("notify_patients", stdout=StringIO())
+        self.assertEqual(Notification.objects.filter(user=owner, event_key=f"doctor-expired:{term.pk}").count(), 1)
+        self.assertEqual(NotificationDelivery.objects.get(
+            notification__user=owner, notification__event="profile_rejected", channel="email",
+        ).status, "sent")
+        self.assertTrue(any(message.to == [owner.email] for message in mail.outbox))

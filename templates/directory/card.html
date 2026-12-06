@@ -37,8 +37,8 @@
     </div>
     <div class="dr-actions">
       <a href="{{ d.get_absolute_url }}" class="btn-profile">{{ ui.view_profile }}</a>
-      {% if d.has_schedule and d.consultation_types %}
-        <a href="{{ d.get_absolute_url }}#booking" class="btn-book">{{ ui.book_appointment }}</a>
+      {% if d.has_bookable_chamber and d.consultation_types %}
+        <a href="{% url 'book-appointment' d.slug %}" class="btn-book">{{ ui.book_appointment }}</a>
       {% else %}
         <button type="button" class="btn-book" disabled>{% if lang == 'bn' %}বুকিং উপলভ্য নয়{% else %}Booking unavailable{% endif %}</button>
       {% endif %}

@@ -36,9 +36,9 @@ def within_schedule(chamber, start):
     return False
 
 
-def visible_appointments(user, rights):
+def visible_appointments(user, rights, *, include_history=False):
     mine = Q(patient=user)
-    if "history" not in rights:
+    if not include_history and "history" not in rights:
         mine &= Q(status__in=["pending","confirmed"]) | Q(payment__isnull=False)
     return Appointment.objects.filter(mine | Q(chamber__doctor__owner=user))
 
@@ -92,9 +92,9 @@ def record(booking, actor):
 
 
 @transaction.atomic
-def reserve(user, data, *, expected_fee=None):
+def reserve(user, data, *, expected_fee=None, require_plan=True):
     rights = features(user)
-    if "booking" not in rights:
+    if user.role != "patient" or (require_plan and "booking" not in rights):
         raise PermissionDenied("An active appointment booking plan is required.")
     doctor = Doctor.public().select_for_update(of=("self",)).filter(pk=data["chamber"].doctor_id).first()
     if not doctor:

@@ -26,10 +26,10 @@
     <tbody>{% for row in page %}
       <tr>
         <td>
-          {% if row.profile_id %}<a href="{% url 'admin-doctor-detail' row.profile_id %}">
-          {% elif perms.accounts.view_user %}<a href="{% url 'admin-doctor-account' row.account_id %}">{% endif %}
+          {% if row.account_id and perms.accounts.view_user %}<a href="{% url 'admin-doctor-account' row.account_id %}">
+          {% elif row.profile_id %}<a href="{% url 'admin-doctor-detail' row.profile_id %}">{% endif %}
           {% if lang == "bn" and row.bangla_name %}{{ row.bangla_name }}{% else %}{{ row.display_name }}{% endif %}
-          {% if row.profile_id or perms.accounts.view_user %}</a>{% endif %}
+          {% if row.profile_id or row.account_id and perms.accounts.view_user %}</a>{% endif %}
         </td>
         <td>{{ row.email_value|default:"—" }}<br>{{ row.phone_value|default:"" }}</td>
         <td>{{ row.registration|default:"—" }}</td>

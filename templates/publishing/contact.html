@@ -31,16 +31,16 @@
     {% if contact_info %}
     <aside>
       <div class="panel">
-        <h2>Official Contact Information</h2>
+        <h2>{% if lang == 'bn' %}অফিসের যোগাযোগের তথ্য{% else %}Official Contact Information{% endif %}</h2>
         <dl class="info-list">
-          {% if contact_info.contact_person %}<dt>Contact Person</dt><dd>{{ contact_info.contact_person }}</dd>{% endif %}
-          {% if contact_info.contact_phone %}<dt>Phone</dt><dd><a href="tel:{{ contact_info.contact_phone }}">{{ contact_info.contact_phone }}</a></dd>{% endif %}
-          {% if contact_info.contact_email %}<dt>Email</dt><dd><a href="mailto:{{ contact_info.contact_email }}">{{ contact_info.contact_email }}</a></dd>{% endif %}
-          {% if contact_info.contact_address %}<dt>Office Address</dt><dd>{{ contact_info.contact_address|linebreaksbr }}</dd>{% endif %}
+          {% if contact_info.contact_person %}<dt>{% if lang == 'bn' %}যোগাযোগের ব্যক্তি{% else %}Contact Person{% endif %}</dt><dd>{{ contact_info.contact_person }}</dd>{% endif %}
+          {% if contact_info.contact_phone %}<dt>{% if lang == 'bn' %}ফোন{% else %}Phone{% endif %}</dt><dd><a href="tel:{{ contact_info.contact_phone }}">{{ contact_info.contact_phone }}</a></dd>{% endif %}
+          {% if contact_info.contact_email %}<dt>{% if lang == 'bn' %}ইমেইল{% else %}Email{% endif %}</dt><dd><a href="mailto:{{ contact_info.contact_email }}">{{ contact_info.contact_email }}</a></dd>{% endif %}
+          {% if contact_info.contact_address %}<dt>{% if lang == 'bn' %}অফিসের ঠিকানা{% else %}Office Address{% endif %}</dt><dd>{{ contact_info.contact_address|linebreaksbr }}</dd>{% endif %}
         </dl>
         {% if contact_info.contact_map_url %}
         <a href="{{ contact_info.contact_map_url }}" class="btn btn-outline btn-block" style="margin-top:1rem" target="_blank" rel="noopener">
-          <i class="bi bi-geo-alt"></i> Open Google Maps
+          <i class="bi bi-geo-alt"></i> {% if lang == 'bn' %}গুগল ম্যাপ খুলুন{% else %}Open Google Maps{% endif %}
         </a>
         {% endif %}
       </div>

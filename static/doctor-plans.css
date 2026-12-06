@@ -1,3 +1,6 @@
+.doctor-plan-page { max-width: 74rem; }
+.doctor-plan-intro { color: var(--ink-soft); }
+
 .doctor-plan-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -16,20 +19,27 @@
   border: 2px solid var(--border);
   border-radius: 1rem;
   background: var(--white);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .doctor-plan-recommended { border-color: var(--teal); }
-.doctor-plan-card:has(input:checked) { box-shadow: 0 0 0 2px var(--teal); }
+.doctor-plan-card:hover:not(.doctor-plan-unavailable) { border-color: var(--teal); }
+.doctor-plan-card:has(input:checked) { border-color: var(--teal); background: var(--teal-light); }
+.doctor-plan-unavailable { cursor: default; }
 .doctor-plan-card:focus-within { outline: 2px solid var(--teal); outline-offset: 4px; }
 .doctor-plan-top, .doctor-plan-benefits > span { display: flex; align-items: center; gap: .6rem; }
-.doctor-plan-top input { margin-inline-start: auto; accent-color: var(--teal); }
+.doctor-plan-top input { margin-inline-start: auto; margin-inline-end: 0; accent-color: var(--teal); width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
 .doctor-plan-top > i { color: var(--teal); font-size: 1.6rem; }
 .doctor-plan-name { font-weight: 700; font-size: 1.25rem; }
 .doctor-plan-price strong { font-size: clamp(1.35rem, 2.4vw, 2rem); }
 .doctor-plan-benefits { display: grid; gap: .55rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .doctor-plan-benefits i { color: var(--teal); }
+.doctor-plan-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem 1rem; }
+.doctor-plan-actions p { margin: 0; color: var(--ink-soft); }
 
 @media (max-width: 760px) {
   .doctor-plan-grid { grid-template-columns: 1fr; }
+  .doctor-plan-actions .btn { inline-size: 100%; white-space: normal; }
 }

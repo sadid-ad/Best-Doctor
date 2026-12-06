@@ -97,7 +97,7 @@ def payments(request):
     })
 
 
-@admin_required()
+@admin_required("admin.view_logentry")
 @never_cache
 def activity(request):
     rows = LogEntry.objects.select_related("user", "content_type").order_by("-action_time", "-pk")

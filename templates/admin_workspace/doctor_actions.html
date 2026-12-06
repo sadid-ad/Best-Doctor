@@ -6,7 +6,7 @@
         <button class="btn btn-primary btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'approve' %}">{{ "Approve"|ops_label:lang }}</button>
         <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'reject' %}">{{ "Reject"|ops_label:lang }}</button>
       {% endif %}
-      {% if doctor.status == "approved" and doctor.active %}
+      {% if doctor.status == "approved" and not inactive %}
         <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'suspend' %}">{{ "Suspend"|ops_label:lang }}</button>
         {% if not doctor.verified %}<button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'verify' %}">{{ "Grant badge"|ops_label:lang }}</button>{% endif %}
       {% elif doctor.status == "suspended" or doctor.status == "approved" and inactive %}
@@ -16,7 +16,7 @@
       {% if doctor.active %}<button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'deactivate' %}">{{ "Deactivate"|ops_label:lang }}</button>{% endif %}
     </form>
   {% endif %}
-  {% if perms.directory.delete_doctor %}<details><summary>{{ "Delete"|ops_label:lang }}</summary>
+  {% if perms.directory.delete_doctor and not account or perms.directory.delete_doctor and perms.accounts.delete_user %}<details><summary>{{ "Delete"|ops_label:lang }}</summary>
     <form method="post" action="{% url 'admin-delete-doctor' doctor.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="doctor"><button class="btn btn-outline btn-sm">{{ "Confirm deletion"|ops_label:lang }}</button></form>
   </details>{% endif %}
 {% elif perms.directory.change_doctor and perms.accounts.change_user %}

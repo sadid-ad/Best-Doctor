@@ -34,7 +34,10 @@ class Named(models.Model):
         ordering = ["name"]
 
     def __str__(self):
-        return self.name_bn or self.name
+        from django.utils.translation import get_language
+
+        language = getattr(self, "_language", None) or get_language()
+        return (self.name_bn or self.name) if language.startswith("bn") else self.name
 
 
 class Division(Named):
@@ -220,6 +223,15 @@ class Chamber(models.Model):
 
     def __str__(self):
         return self.name
+
+    def __str__(self):
+        from publishing.i18n import get_lang
+        from django.utils.translation import get_language
+
+        language = getattr(self, "_language", None) or get_language()
+        if language != "bn":
+            return self.name
+        return getattr(self, "name_bn", None) or self.name
 
     def clean(self):
         super().clean()

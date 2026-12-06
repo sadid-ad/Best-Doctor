@@ -24,6 +24,7 @@ URGENT_TERMS = (
 SPECIALIST_ALIASES = {
     "neurologist": "neurology", "স্নায়ুরোগ বিশেষজ্ঞ": "neurology",
     "general physician": "general-medicine", "মেডিসিন বিশেষজ্ঞ": "general-medicine",
+    "medicine specialist": "general-medicine",
     "cardiologist": "cardiology", "হৃদরোগ বিশেষজ্ঞ": "cardiology",
     "dermatologist": "dermatology", "চর্মরোগ বিশেষজ্ঞ": "dermatology",
     "pulmonologist": "pulmonology", "respiratory specialist": "pulmonology",

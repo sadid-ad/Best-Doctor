@@ -12,7 +12,10 @@ register = template.Library()
 
 @register.filter
 def directory_name(item, lang):
-    return (item.name_bn or item.name) if lang == "bn" else item.name
+    label = getattr(item, "name", str(item))
+    if lang != "bn":
+        return label
+    return getattr(item, "name_bn", "") or label
 
 
 @register.simple_tag(takes_context=True)

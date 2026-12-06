@@ -8,10 +8,18 @@
   <h1>{{ "Book an appointment"|appointment_label:lang }}</h1>
   <p id="booking-progress">{% if lang == "bn" %}ধাপ {{ step }} / ৬{% else %}Step {{ step }} of 6{% endif %}</p>
   <progress value="{{ step }}" max="6" aria-labelledby="booking-progress"></progress>
+  {% if booking_next %}
+    <div class="panel">
+      <h2>{% if lang == "bn" %}বুকিং সম্পন্ন করতে রোগীর অ্যাকাউন্ট ব্যবহার করুন{% else %}Use a patient account to complete your booking{% endif %}</h2>
+      <a class="btn btn-primary" href="{% url 'login' %}?next={{ booking_next|urlencode }}">{% if lang == "bn" %}বিদ্যমান রোগীর লগইন{% else %}Existing Patient Login{% endif %}</a>
+      <a class="btn btn-outline" href="{% url 'patient-signup' %}?next={{ booking_next|urlencode }}">{% if lang == "bn" %}নতুন রোগীর নিবন্ধন{% else %}New Patient Registration{% endif %}</a>
+    </div>
+  {% endif %}
+  {% if slot_unavailable %}<p role="alert">{% if lang == "bn" %}এই সময়টি আর উপলভ্য নয়। অন্য সময় বেছে নিন।{% else %}This time is no longer available. Choose another slot.{% endif %}</p>{% endif %}
   {% if step == 1 %}
     <h2>{{ "Choose a chamber"|appointment_label:lang }}</h2>
     <div class="appointment-grid">{% for chamber in chambers %}
-      <a class="panel" href="?chamber={{ chamber.pk }}"><strong>{{ chamber.name }}</strong><br>{{ chamber.facility_name }} · {{ chamber.address }}</a>
+      <a class="panel" href="?chamber={{ chamber.pk }}"><strong>{{ chamber.name }}</strong><br>{% if chamber.clinic_name %}{{ chamber.clinic_name }} · {% elif chamber.hospital %}{{ chamber.hospital|directory_name:lang }} · {% endif %}{{ chamber.address }} · ৳{{ chamber.consultation_fee }}</a>
     {% empty %}<p>{{ "No bookable chamber is listed."|appointment_label:lang }}</p>{% endfor %}</div>
   {% elif step == 2 %}
     <h2>{{ "Choose a date"|appointment_label:lang }}</h2>
@@ -27,12 +35,15 @@
     {% endfor %}</div>
   {% elif step == 4 %}
     <div class="panel">
+      {% if selection_start %}{% include "care/booking_summary.html" with chamber=selected start=selection_start %}{% endif %}
+      {% if fee_changed %}<p role="alert">{% if lang == "bn" %}পরামর্শ ফি বদলেছে। এগোনোর আগে নতুন ফি দেখে নিন।{% else %}The consultation fee changed. Review the updated fee before continuing.{% endif %}</p>{% endif %}
+      {% if form %}
       <h2>{{ "Patient information"|appointment_label:lang }}</h2>
-      {% if selected %}<p>{{ selected.name }} · {{ day|date }} · {{ request.GET.time }}</p>{% endif %}
       <form method="post">{% csrf_token %}
         {{ form.as_p }}
         <button class="btn btn-primary" name="action" value="review">{{ "Review your appointment"|appointment_label:lang }}</button>
       </form>
+      {% endif %}
     </div>
   {% else %}
     <div class="panel">

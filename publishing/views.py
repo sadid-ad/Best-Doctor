@@ -26,11 +26,11 @@ class ContactForm(forms.ModelForm):
 
 
 def set_language(request, code):
-    lang = code if code in ("en", "bn") else "en"
+    lang = code if code in ("en", "bn") else "bn"
     request.session["lang"] = lang
     if request.user.is_authenticated:
         from care.models import NotificationPreference
-        NotificationPreference.objects.get_or_create(user=request.user, defaults={"language": lang})
+        NotificationPreference.objects.update_or_create(user=request.user, defaults={"language": lang})
     next_url = request.GET.get("next") or request.META.get("HTTP_REFERER") or "/"
     if not next_url.startswith("/") or not url_has_allowed_host_and_scheme(
         next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()

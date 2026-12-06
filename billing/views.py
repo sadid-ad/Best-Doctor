@@ -7,12 +7,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from directory.models import Doctor
 from .forms import PlanRequestForm
 from .models import PlanRequest, Subscription, WooDoctorOrder
-from .woocommerce import checkout_url as woo_checkout_url, WooCommerceError
+from . import woocommerce
 from accounts.activity import record_admin_action
 from accounts.rbac import admin_required
 from care.notifications import payment_notice
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.views.decorators.cache import never_cache
 from .forms import ReconciliationForm
 from .reconciliation import reconcile
 
@@ -37,12 +38,14 @@ def review_request(request, pk):
 
 
 @login_required
+@never_cache
 @transaction.atomic
 def doctor_checkout(request):
+    refresh = request.method == "POST" and request.POST.get("action") == "check-status"
     requests = PlanRequest.objects.filter(
         doctor__owner=request.user, quoted_usd__isnull=False,
     ).select_related("plan", "subscription")
-    if request.method == "POST":
+    if request.method == "POST" and not refresh:
         requests = requests.select_for_update(of=("self",))
     record = requests.order_by("-pk").first()
     if record is None:
@@ -50,15 +53,28 @@ def doctor_checkout(request):
     order = WooDoctorOrder.objects.filter(request=record).first()
     if order:
         checkout_error = False
-        if request.method == "POST" and record.status == "pending" and order.status in ("pending", "failed"):
+        status_error = False
+        if refresh and record.status == "pending" and order.order_id and order.status in ("pending", "failed", "on-hold"):
             try:
-                return redirect(woo_checkout_url(order, record.doctor))
-            except WooCommerceError:
+                remote = woocommerce.request_order(order_id=order.order_id)
+                woocommerce.record_order(order.order_id, remote)
+                return redirect("doctor-checkout")
+            except (woocommerce.WooCommerceError, IntegrityError):
+                status_error = True
+        elif not refresh and request.method == "POST" and record.status == "pending" and order.status in ("pending", "failed"):
+            try:
+                with transaction.atomic():
+                    checkout_url = woocommerce.checkout_url(order, record.doctor)
+                return redirect(checkout_url)
+            except (woocommerce.WooCommerceError, IntegrityError):
                 checkout_error = True
                 payment_notice("doctor-init", record.pk, "payment_failed")
         return render(request, "doctor-checkout.html", {
             "record": record, "woo_order": order, "checkout_error": checkout_error,
+            "status_error": status_error,
         })
+    if refresh:
+        return redirect("doctor-checkout")
     form = forms.Form(request.POST if request.method == "POST" else None)
     form.fields["reference"] = forms.CharField(max_length=120)
     if record.status == "pending" and form.is_valid():

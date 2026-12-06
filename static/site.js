@@ -33,7 +33,7 @@ if (toggle) {
     const cards = document.querySelector('#cards');
     if (!cards) return;
     const list = cards.classList.toggle('list');
-    toggle.textContent = list ? 'Grid view' : 'List view';
+    toggle.textContent = list ? toggle.dataset.gridLabel : toggle.dataset.listLabel;
     toggle.setAttribute('aria-pressed', list);
   });
 }
@@ -44,7 +44,7 @@ for (const [parent, child] of [['division', 'district'], ['district', 'upazila']
   if (!source || !target) continue;
   source.addEventListener('change', async () => {
     const value = source.value;
-    target.replaceChildren(new Option('Select ' + child, ''));
+    target.replaceChildren(new Option(document.documentElement.lang === 'bn' ? (child === 'district' ? 'জেলা বেছে নিন' : child === 'upazila' ? 'উপজেলা / থানা বেছে নিন' : 'বিভাগ বেছে নিন') : 'Select ' + child, ''));
     target.dispatchEvent(new Event('change'));
     if (!value) return;
     const response = await fetch('/locations/options/?' + parent + '=' + encodeURIComponent(value));
@@ -60,9 +60,10 @@ for (const field of document.querySelectorAll('input[name="start"][type="datetim
   const day = document.createElement('input');
   day.type = 'date';
   day.value = field.value.split('T')[0];
-  day.setAttribute('aria-label', 'Appointment date in Bangladesh');
+  const bn = document.documentElement.lang === 'bn';
+  day.setAttribute('aria-label', bn ? 'অ্যাপয়েন্টমেন্টের তারিখ' : 'Appointment date in Bangladesh');
   const times = document.createElement('select');
-  times.setAttribute('aria-label', 'Available appointment time');
+  times.setAttribute('aria-label', bn ? 'উপলভ্য অ্যাপয়েন্টমেন্টের সময়' : 'Available appointment time');
   const feedback = document.createElement('p');
   feedback.setAttribute('role', 'status');
   field.after(day, times, feedback);
@@ -73,8 +74,8 @@ for (const field of document.querySelectorAll('input[name="start"][type="datetim
     const current = ++sequence;
     const saved = field.value;
     field.value = '';
-    times.replaceChildren(new Option('Select time', ''));
-    feedback.textContent = 'Choose a chamber and date to see available times.';
+    times.replaceChildren(new Option(bn ? 'সময় বেছে নিন' : 'Select time', ''));
+    feedback.textContent = bn ? 'উপলভ্য সময় দেখতে চেম্বার ও তারিখ বেছে নিন।' : 'Choose a chamber and date to see available times.';
     if (!chamber.value || !day.value) return;
     try {
       const response = await fetch('/chambers/' + chamber.value + '/slots/?date=' + day.value);
@@ -86,12 +87,12 @@ for (const field of document.querySelectorAll('input[name="start"][type="datetim
         times.value = saved.slice(11,16);
         field.value = saved;
       }
-      feedback.textContent = data.slots.length ? 'Times shown in Bangladesh local time.' : 'No available times on this date.';
+      feedback.textContent = data.slots.length ? (bn ? 'সময় বাংলাদেশের স্থানীয় সময় অনুযায়ী।' : 'Times shown in Bangladesh local time.') : (bn ? 'এই তারিখে কোনো সময় উপলভ্য নেই।' : 'No available times on this date.');
     } catch {
       if (sequence !== current) return;
       field.type = 'datetime-local';
       day.remove(); times.remove();
-      feedback.textContent = 'Enter a date and time. Availability will be checked when you submit.';
+      feedback.textContent = bn ? 'তারিখ ও সময় লিখুন। জমা দিলে সময়ের প্রাপ্যতা যাচাই হবে।' : 'Enter a date and time. Availability will be checked when you submit.';
     }
   }
   chamber.addEventListener('change', refreshTimes);

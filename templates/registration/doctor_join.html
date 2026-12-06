@@ -17,8 +17,7 @@
       <button type="submit" class="btn btn-primary">{% if lang == "bn" %}অ্যাকাউন্ট তৈরি করুন{% else %}Create doctor account{% endif %}</button>
     </form>
     <p class="auth-links">
-      <a href="{% url 'doctor-login' %}">{{ ui.login_doctor }}</a> ·
-      <a href="{% url 'patient-signup' %}">{{ ui.register_patient }}</a>
+      <a href="{% url 'doctor-login' %}">{{ ui.login_doctor }}</a>
     </p>
   </div>
 </section>
