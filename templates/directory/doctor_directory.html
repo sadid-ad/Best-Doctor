@@ -1,0 +1,134 @@
+{% load directory_tags %}
+<div class="doctor-directory">
+  <section class="doctor-directory-search" aria-labelledby="doctor-directory-title">
+    <div class="wrap">
+      <h1 id="doctor-directory-title">{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a doctor{% endif %}</h1>
+      <form id="doctor-search" action="{% url 'doctors' %}#results" method="get" role="search">
+        <div class="searchline doctor-searchline">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input class="directory-query" type="search" name="q" maxlength="150" value="{{ request.GET.q }}"
+            placeholder="{{ ui.hero_search_placeholder }}" autocomplete="off"
+            aria-label="{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Search doctors{% endif %}">
+          <button type="submit">{{ ui.search }}</button>
+        </div>
+        <div class="doctor-filter-row">
+          <details name="doctor-filters"{% if request.GET.district %} class="filter-selected"{% endif %}>
+            <summary>{% if lang == 'bn' %}জেলা{% else %}District{% endif %}</summary>
+            <div>{% include "directory/select.html" with name="district" label="District" rows=districts %}</div>
+          </details>
+          <details name="doctor-filters"{% if request.GET.hospital %} class="filter-selected"{% endif %}>
+            <summary>{% if lang == 'bn' %}হাসপাতাল{% else %}Hospital{% endif %}</summary>
+            <div>{% include "directory/select.html" with name="hospital" label="Hospital" rows=hospitals %}</div>
+          </details>
+          <details name="doctor-filters"{% if request.GET.specialty or request.GET.department %} class="filter-selected"{% endif %}>
+            <summary>{% if lang == 'bn' %}বিশেষজ্ঞতা / বিভাগ{% else %}Specialty / Department{% endif %}</summary>
+            <div>
+              {% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties %}
+              {% include "directory/select.html" with name="department" label="Department" rows=departments %}
+            </div>
+          </details>
+          <details name="doctor-filters"{% if request.GET.name %} class="filter-selected"{% endif %}>
+            <summary>{% if lang == 'bn' %}ডাক্তারের নাম{% else %}Doctor name{% endif %}</summary>
+            <div>
+              <label>{% if lang == 'bn' %}ডাক্তারের নাম{% else %}Doctor name{% endif %}
+                <input type="search" name="name" maxlength="150" value="{{ request.GET.name }}">
+              </label>
+            </div>
+          </details>
+          <details name="doctor-filters"{% if request.GET.availability %} class="filter-selected"{% endif %}>
+            <summary>{% if lang == 'bn' %}সময়সূচি{% else %}Availability{% endif %}</summary>
+            <div>
+              <label>{% if lang == 'bn' %}সময়সূচি{% else %}Availability{% endif %}
+                <select name="availability">
+                  <option value="">{% if lang == 'bn' %}যেকোনো সময়{% else %}Any time{% endif %}</option>
+                  <option value="open"{% if request.GET.availability %} selected{% endif %}>{{ ui.open_now }}</option>
+                </select>
+              </label>
+            </div>
+          </details>
+        </div>
+        <div class="doctor-filter-actions">
+          <details name="doctor-filters" class="doctor-more-filters">
+            <summary>{% if lang == 'bn' %}আরও ফিল্টার{% else %}More filters{% endif %}</summary>
+            {% include "directory/doctor_extra_filters.html" %}
+          </details>
+          <a class="doctor-filter-reset" href="{% url 'doctors' %}">{{ ui.reset }}</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <div class="wrap doctor-directory-content" id="results">
+    {% if page.number == 1 %}
+      {% if sponsored_doctors %}
+        <section class="doctor-directory-section" aria-labelledby="sponsored-doctors-title">
+          <h2 id="sponsored-doctors-title">{% if lang == 'bn' %}বিজ্ঞাপনে থাকা ডাক্তার{% else %}Sponsored Doctors{% endif %}</h2>
+          <div class="cards">
+            {% for d in sponsored_doctors %}{% include "directory/card.html" %}{% endfor %}
+          </div>
+        </section>
+      {% endif %}
+      {% if suggested_doctors %}
+        <section class="doctor-directory-section" aria-labelledby="suggested-doctors-title">
+          <h2 id="suggested-doctors-title">{% if lang == 'bn' %}প্রস্তাবিত ডাক্তার{% else %}Suggested Doctors{% endif %}</h2>
+          <div class="cards">
+            {% for d in suggested_doctors %}{% include "directory/card.html" %}{% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% endif %}
+
+    {% if urgent %}
+      <p class="alert alert-warn" role="alert">{% if lang == 'bn' %}তীব্র বুকে ব্যথা বা শ্বাসকষ্ট হলে অবিলম্বে নিকটস্থ জরুরি বিভাগে যান।{% else %}For severe chest pain or difficulty breathing, go to the emergency department immediately.{% endif %}</p>
+    {% endif %}
+    {% if request.GET.q %}
+      <p class="doctor-search-note">{% if lang == 'bn' %}এই পরামর্শ বিশেষজ্ঞ খুঁজতে সাহায্য করে। এটি রোগ নির্ণয় নয়।{% else %}These suggestions help you find specialists. They are not a diagnosis.{% endif %}</p>
+    {% endif %}
+    {% include "directory/suggested_departments.html" %}
+    {% if suggested_specialties %}
+      <div class="tags directory-suggestions">
+        {% for specialty in suggested_specialties %}
+          <a class="pill" href="{% querystring specialty=specialty.pk page=None %}#results">{{ specialty|directory_name:lang }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if page or not sponsored_doctors and not suggested_doctors %}
+      <section class="doctor-directory-section" aria-labelledby="doctor-results-title">
+        <div class="line doctor-results-heading">
+          <h2 id="doctor-results-title">
+            {% if sponsored_doctors or suggested_doctors %}
+              {% if lang == 'bn' %}আরও ডাক্তার{% else %}More doctors{% endif %}
+            {% elif has_filters %}
+              {% if lang == 'bn' %}অনুসন্ধানের ফলাফল{% else %}Search results{% endif %}
+            {% else %}
+              {{ ui.doctors }}
+            {% endif %}
+            <small>({{ page.paginator.count }})</small>
+          </h2>
+          {% if page %}
+            <div class="doctor-result-controls">
+              <label class="column-picker">
+                <span class="visually-hidden">{% if lang == 'bn' %}কলামের সংখ্যা{% else %}Columns{% endif %}</span>
+                <select id="column-count">
+                  <option value="2">{% if lang == 'bn' %}২টি কলাম{% else %}2 columns{% endif %}</option>
+                  <option value="3" selected>{% if lang == 'bn' %}৩টি কলাম{% else %}3 columns{% endif %}</option>
+                  <option value="4">{% if lang == 'bn' %}৪টি কলাম{% else %}4 columns{% endif %}</option>
+                </select>
+              </label>
+              <button type="button" id="view-mode" class="btn btn-outline btn-sm" aria-pressed="false"
+                data-list-label="{% if lang == 'bn' %}তালিকা দেখুন{% else %}List view{% endif %}"
+                data-grid-label="{% if lang == 'bn' %}গ্রিড দেখুন{% else %}Grid view{% endif %}">{% if lang == 'bn' %}তালিকা দেখুন{% else %}List view{% endif %}</button>
+            </div>
+          {% endif %}
+        </div>
+        <div class="cards" id="cards">
+          {% for d in page %}{% include "directory/card.html" %}{% endfor %}
+        </div>
+        {% if not page %}
+          <p class="panel">{{ ui.no_results }} <a href="{% url 'doctors' %}">{{ ui.reset }}</a></p>
+        {% endif %}
+        <div class="doctor-directory-pagination">{% include "pagination.html" %}</div>
+      </section>
+    {% endif %}
+  </div>
+</div>

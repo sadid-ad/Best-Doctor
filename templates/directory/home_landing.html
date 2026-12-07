@@ -1,0 +1,110 @@
+{% load static directory_tags %}
+<section class="home-hero{% if show_home_results %} home-hero--search{% endif %}">
+  <div class="wrap home-hero-layout">
+    <div class="home-hero-copy">
+      <h1>{{ ui.hero_title_1 }} <span>{{ ui.hero_title_2 }}</span></h1>
+      {% if not show_home_results %}
+        <p>{% if lang == 'bn' %}বাংলাদেশজুড়ে ডাক্তার, বিশেষজ্ঞ ও হাসপাতাল খুঁজুন।{% else %}Find doctors, specialists, and hospitals across Bangladesh.{% endif %}</p>
+      {% endif %}
+      <form class="hero-search home-search" method="get" action="{% url 'home' %}#results" role="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" maxlength="150" value="{{ request.GET.q }}" autocomplete="off" required
+          placeholder="{% if lang == 'bn' %}ডাক্তার, লক্ষণ বা হাসপাতাল{% else %}Doctor, symptom, or hospital{% endif %}"
+          aria-label="{% if lang == 'bn' %}ডাক্তার, লক্ষণ বা হাসপাতাল খুঁজুন{% else %}Search for a doctor, symptom, or hospital{% endif %}">
+        <button type="submit">{{ ui.search }}</button>
+      </form>
+      <a class="home-symptom-link" href="{% url 'disease-search' %}">
+        {% if lang == 'bn' %}লক্ষণ দিয়ে খুঁজুন{% else %}Search by symptom{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+    {% if not show_home_results %}
+      <img class="home-hero-photo" src="{% static 'images/home-consultation.webp' %}"
+        width="1080" height="810" alt="" fetchpriority="high">
+    {% endif %}
+  </div>
+</section>
+
+{% if show_home_results %}
+<section class="wrap home-section home-results" id="results" aria-labelledby="home-results-title">
+  {% if urgent %}
+    <p class="alert alert-warn" role="alert">
+      {% if lang == 'bn' %}তীব্র বুকে ব্যথা বা শ্বাসকষ্ট হলে অবিলম্বে নিকটস্থ জরুরি বিভাগে যান।{% else %}For severe chest pain or difficulty breathing, go to the emergency department immediately.{% endif %}
+    </p>
+  {% endif %}
+  <div class="line home-section-heading">
+    <h2 id="home-results-title">{% if lang == 'bn' %}অনুসন্ধানের ফলাফল{% else %}Search results{% endif %} <small>({{ page.paginator.count }})</small></h2>
+    <a href="/doctors/?{{ request.GET.urlencode }}#results">{% if lang == 'bn' %}আরও ফিল্টার{% else %}More filters{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  {% if request.GET.q %}
+    <p class="home-results-note">{% if lang == 'bn' %}এই পরামর্শ বিশেষজ্ঞ খুঁজতে সাহায্য করে। এটি রোগ নির্ণয় নয়।{% else %}These suggestions help you find specialists. They are not a diagnosis.{% endif %}</p>
+  {% endif %}
+  {% include "directory/suggested_departments.html" %}
+  {% if suggested_specialties %}
+    <div class="tags directory-suggestions">
+      {% for specialty in suggested_specialties %}
+        <a class="pill" href="/doctors/?q={{ request.GET.q|urlencode }}&amp;specialty={{ specialty.pk }}#results">{{ specialty|directory_name:lang }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if page %}
+    <div class="cards">
+      {% for d in page %}
+        {% include "directory/card.html" %}
+      {% endfor %}
+    </div>
+    <div class="home-results-pagination">{% include "pagination.html" %}</div>
+  {% else %}
+    <p>{% if lang == 'bn' %}কোনো ডাক্তার পাওয়া যায়নি।{% else %}No matching doctors found.{% endif %}
+      <a href="{% url 'home' %}">{{ ui.reset }}</a>
+    </p>
+  {% endif %}
+</section>
+{% else %}
+<section class="home-browse" aria-labelledby="home-browse-title">
+  <div class="wrap home-section">
+    <h2 id="home-browse-title" class="home-section-heading">{% if lang == 'bn' %}ডিরেক্টরি দেখুন{% else %}Explore the directory{% endif %}</h2>
+    <ul class="home-browse-links">
+      <li><a href="/doctors/">
+        <i class="bi bi-person-badge home-browse-icon" aria-hidden="true"></i>
+        <span>{{ ui.doctors }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a></li>
+      <li><a href="/specialties/">
+        <i class="bi bi-heart-pulse home-browse-icon" aria-hidden="true"></i>
+        <span>{% if lang == 'bn' %}বিশেষজ্ঞতা{% else %}Specialties{% endif %}</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a></li>
+      <li><a href="/hospitals/">
+        <i class="bi bi-hospital home-browse-icon" aria-hidden="true"></i>
+        <span>{{ ui.hospitals }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a></li>
+    </ul>
+  </div>
+</section>
+
+{% if posts or services %}
+<section class="wrap home-section home-resources" aria-labelledby="home-resources-title">
+  <h2 id="home-resources-title" class="home-section-heading">{% if lang == 'bn' %}স্বাস্থ্যসেবা ও তথ্য{% else %}Health resources{% endif %}</h2>
+  <div class="home-resource-grid">
+    {% if services %}
+    <div>
+      <h3><a href="/services/">{{ ui.services }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></h3>
+      <ul>
+        {% for article in services|slice:":2" %}
+        <li><a href="/services/{{ article.slug }}/">{{ article|directory_name:lang }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if posts %}
+    <div>
+      <h3><a href="/blog/">{{ ui.blog }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></h3>
+      <ul>
+        {% for article in posts|slice:":2" %}
+        <li><a href="/blog/{{ article.slug }}/">{{ article|directory_name:lang }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endif %}

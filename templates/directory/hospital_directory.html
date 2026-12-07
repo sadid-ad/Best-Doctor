@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static directory_tags %}
+{% block title %}{{ ui.hospitals }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'hospital-directory.css' %}">{% endblock %}
+{% block body %}
+<section class="hospital-search" aria-labelledby="hospital-search-title">
+  <div class="wrap">
+    <h1 id="hospital-search-title">{% if lang == 'bn' %}হাসপাতাল খুঁজুন{% else %}Find a hospital{% endif %}</h1>
+    <form id="hospital-search" action="{% url 'hospitals' %}#hospital-results" method="get" role="search">
+      <input type="hidden" name="all" value="1">
+      <div class="searchline hospital-searchline">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" maxlength="150" value="{{ request.GET.q }}"
+          placeholder="{% if lang == 'bn' %}হাসপাতালের নাম বা এলাকা{% else %}Hospital name or location{% endif %}"
+          aria-label="{% if lang == 'bn' %}হাসপাতালের নাম বা এলাকা দিয়ে খুঁজুন{% else %}Search by hospital name or location{% endif %}">
+        <button type="submit">{{ ui.search }}</button>
+      </div>
+      <div class="hospital-filter-row">
+        <details name="hospital-filters"{% if request.GET.division %} class="filter-selected"{% endif %}>
+          <summary>{% if lang == 'bn' %}বিভাগ{% else %}Division{% endif %}</summary>
+          <div>{% include "directory/select.html" with name="division" label="Division" rows=divisions %}</div>
+        </details>
+        <details name="hospital-filters"{% if request.GET.district %} class="filter-selected"{% endif %}>
+          <summary>{% if lang == 'bn' %}জেলা{% else %}District{% endif %}</summary>
+          <div>{% include "directory/select.html" with name="district" label="District" rows=districts %}</div>
+        </details>
+        <details name="hospital-filters"{% if request.GET.kind %} class="filter-selected"{% endif %}>
+          <summary>{% if lang == 'bn' %}হাসপাতালের ধরন{% else %}Hospital type{% endif %}</summary>
+          <div>
+            <label>{% if lang == 'bn' %}হাসপাতালের ধরন{% else %}Hospital type{% endif %}
+              <select name="kind">
+                <option value="">{% if lang == 'bn' %}সব ধরন{% else %}All types{% endif %}</option>
+                {% for category in categories %}
+                  <option value="{{ category }}"{% if request.GET.kind == category %} selected{% endif %}>{{ category|hospital_type:lang }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+        </details>
+        <details name="hospital-filters"{% if request.GET.name %} class="filter-selected"{% endif %}>
+          <summary>{% if lang == 'bn' %}হাসপাতালের নাম{% else %}Hospital name{% endif %}</summary>
+          <div>
+            <label>{% if lang == 'bn' %}হাসপাতালের নাম{% else %}Hospital name{% endif %}
+              <input type="search" name="name" maxlength="150" value="{{ request.GET.name }}">
+            </label>
+          </div>
+        </details>
+        <details name="hospital-filters"{% if request.GET.location %} class="filter-selected"{% endif %}>
+          <summary>{% if lang == 'bn' %}এলাকা{% else %}Location{% endif %}</summary>
+          <div>{% include "directory/select.html" with name="location" label="Upazila / Thana" rows=locations %}</div>
+        </details>
+        <details name="hospital-filters"{% if request.GET.specialty %} class="filter-selected"{% endif %}>
+          <summary>{% if lang == 'bn' %}বিশেষজ্ঞতা{% else %}Specialization{% endif %}</summary>
+          <div>{% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties %}</div>
+        </details>
+      </div>
+      <a class="hospital-reset" href="{% url 'hospitals' %}">{% if lang == 'bn' %}ফিল্টার সরান{% else %}Reset filters{% endif %}</a>
+    </form>
+  </div>
+</section>
+
+<section class="wrap hospital-results" id="hospital-results" aria-labelledby="hospital-results-title">
+  <div class="line hospital-results-heading">
+    <h2 id="hospital-results-title">
+      {% if show_featured %}
+        {% if lang == 'bn' %}নির্বাচিত হাসপাতাল{% else %}Featured Hospitals{% endif %}
+      {% elif has_filters %}
+        {% if lang == 'bn' %}অনুসন্ধানের ফলাফল{% else %}Search results{% endif %}
+      {% else %}
+        {% if lang == 'bn' %}হাসপাতাল ডিরেক্টরি{% else %}Hospital directory{% endif %}
+      {% endif %}
+      {% if page is not None %}<small>({{ page.paginator.count }})</small>{% endif %}
+    </h2>
+    {% if show_featured %}
+      <a class="btn btn-outline btn-sm" href="{% url 'hospitals' %}?all=1#hospital-results">
+        {% if lang == 'bn' %}সব হাসপাতাল দেখুন{% else %}View All Hospitals{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="cards hospital-cards">
+    {% for hospital, photo in cards %}
+      {% include "directory/hospital_card.html" %}
+    {% empty %}
+      <p class="hospital-empty">{{ ui.no_results }}</p>
+    {% endfor %}
+  </div>
+  {% if page.has_other_pages %}
+    <nav class="hospital-pagination" aria-label="{% if lang == 'bn' %}ফলাফলের পৃষ্ঠা{% else %}Result pages{% endif %}">
+      {% if page.has_previous %}<a class="btn btn-outline btn-sm" href="{% querystring page=page.previous_page_number %}#hospital-results">{{ ui.previous }}</a>{% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-outline btn-sm" href="{% querystring page=page.next_page_number %}#hospital-results">{{ ui.next }}</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

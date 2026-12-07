@@ -1,4 +1,6 @@
+import re
 from datetime import timedelta
+
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -129,22 +131,136 @@ class PlatformTests(TestCase):
                 path="/accounts/login/",
                 placement=placement,
             )
+            for label, path in (
+                ("Doctor Registration", "/doctor-registration/?source=menu"),
+                ("Join as a Doctor", "/accounts/join/doctor"),
+                ("Doctor Signup", "/accounts/register/doctor/"),
+            ):
+                NavigationLink.objects.create(label=label, path=path, placement=placement)
 
-        for lang, join_label in (("bn", "ডাক্তার হিসেবে যোগ দিন"), ("en", "Join as a Doctor")):
-            if lang == "en":
-                self.client.get("/language/en/?next=/")
+        public_links = {
+            "/", "/doctors/", "/hospitals/", "/specialties/", "/services/",
+            "/blog/", "/contact/", "/diseases/", "/plans/", "/faq/",
+            "/doctor-registration/", "/accounts/login/admin/",
+            "/language/bn/?next=/", "/language/en/?next=/",
+        }
+        for lang, join_label in (("en", "As a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
+            self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")
             response = self.client.get("/")
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, f'<html lang="{lang}">', html=False)
-            self.assertContains(response, join_label)
+            header, footer = re.findall(r"<header>.*?</header>|<footer>.*?</footer>", response.content.decode(), re.S)
+            self.assertIn(f'class="btn btn-primary btn-sm doctor-cta">{join_label}</a>', header)
+            links = re.findall(r'<a href="([^"]+)"', header + footer)
+            self.assertEqual(set(links), public_links)
+            self.assertEqual(links.count("/doctor-registration/"), 1)
+            self.assertNotIn("/doctor-registration/", footer)
             self.assertNotContains(response, "/accounts/register/patient/")
             self.assertNotContains(response, "Patient Login")
             self.assertNotContains(response, "Patient Registration")
+            for path in sorted(public_links):
+                with self.subTest(lang=lang, path=path):
+                    if path.startswith("/language/"):
+                        self.assertRedirects(self.client.get(path), "/")
+                        self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")
+                    else:
+                        page = self.client.get(path, follow=True)
+                        self.assertContains(page, f'<html lang="{lang}">')
 
         self.assertEqual(self.client.get("/accounts/login/").status_code, 200)
         self.assertEqual(self.client.get("/accounts/register/patient/").status_code, 200)
         self.assertEqual(self.client.get("/diseases/").status_code, 200)
         self.assertEqual(self.client.get(self.doctor.get_absolute_url()).status_code, 200)
+
+        self.client.force_login(self.staff)
+        for lang in ("en", "bn"):
+            self.client.get(f"/language/{lang}/?next=/")
+            response = self.client.get("/")
+            self.assertContains(response, 'href="/notifications/"')
+            self.assertContains(response, 'href="/dashboard/"', count=2)
+            for path in ("/notifications/", "/dashboard/"):
+                with self.subTest(lang=lang, path=path):
+                    self.assertEqual(self.client.get(path, follow=True).status_code, 200)
+
+    def test_hospital_directory_features_photos_and_paginates(self):
+        Hospital.objects.create(
+            name="BIRDEM General Hospital", slug="birdem-general-hospital", verified=True,
+        )
+        self.hospital.cover = "hospitals/directory-test.jpg"
+        self.hospital.verified = True
+        self.hospital.save(update_fields=["cover", "verified"])
+        Hospital.objects.bulk_create([
+            Hospital(name=f"Directory hospital {number}", slug=f"directory-hospital-{number}")
+            for number in range(11)
+        ])
+        for lang, heading in (("en", "Featured Hospitals"), ("bn", "নির্বাচিত হাসপাতাল")):
+            with self.subTest(lang=lang):
+                self.client.get(f"/language/{lang}/?next=/hospitals/")
+                featured = self.client.get("/hospitals/")
+                self.assertContains(featured, heading)
+                self.assertContains(featured, 'class="hospital-card"', count=3)
+                self.assertContains(featured, "/hospitals/?all=1#hospital-results")
+                self.assertContains(featured, "birdem-general-hospital.webp")
+                self.assertContains(featured, "/media/hospitals/directory-test.jpg")
+                first = self.client.get("/hospitals/", {"all": 1})
+                second = self.client.get("/hospitals/", {"all": 1, "page": 2})
+                self.assertContains(first, 'class="hospital-card"', count=9)
+                self.assertContains(first, "?all=1&amp;page=2#hospital-results")
+                self.assertContains(second, 'class="hospital-card"', count=4)
+                self.assertFalse(set(first.context["page"]).intersection(second.context["page"]))
+                self.assertEqual(self.client.get("/hospitals/hospital/").status_code, 200)
+
+    def test_hospital_directory_combines_search_and_filters(self):
+        hospital = self.hospital
+        hospital.name_bn = "পরীক্ষা হাসপাতাল"
+        hospital.kind = "Private Hospital"
+        hospital.address = "Test Street"
+        hospital.save(update_fields=["name_bn", "kind", "address"])
+        hospital.departments.add(self.spec)
+        filters = {
+            "division": self.div.pk, "district": self.dist.pk, "location": self.loc.pk,
+            "kind": hospital.kind, "specialty": self.spec.pk,
+        }
+        for lang, name, type_label in (
+            ("en", hospital.name, "Private Hospital"), ("bn", hospital.name_bn, "বেসরকারি হাসপাতাল"),
+        ):
+            with self.subTest(lang=lang):
+                self.client.get(f"/language/{lang}/?next=/hospitals/")
+                query = {**filters, "name": name, "q": "Test Street"}
+                results = self.client.get("/hospitals/", query)
+                self.assertContains(results, f'<html lang="{lang}">')
+                self.assertContains(results, name)
+                self.assertContains(results, type_label)
+                self.assertContains(results, hospital.address)
+                self.assertContains(results, 'href="/hospitals/">')
+                self.assertEqual(list(results.context["page"]), [hospital])
+                self.assertEqual(list(self.client.get("/hospitals/", {"q": name}).context["page"]), [hospital])
+                for field in query:
+                    with self.subTest(field=field):
+                        self.assertFalse(self.client.get("/hospitals/", {**query, field: "missing"}).context["page"])
+
+    def test_homepage_landing_search_in_both_languages(self):
+        for lang, term, name in (
+            ("en", self.doctor.name, self.doctor.name),
+            ("bn", self.doctor.name_bn, self.doctor.name_bn),
+        ):
+            with self.subTest(lang=lang):
+                self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")
+                landing = self.client.get("/")
+                self.assertContains(landing, 'action="/#results"')
+                self.assertContains(landing, 'name="q"', count=1)
+                self.assertNotContains(landing, 'class="doctor-card"')
+                self.assertContains(self.client.get("/", {"q": " "}), 'class="home-hero-photo"')
+                for path in ("/doctors/", "/specialties/", "/hospitals/"):
+                    self.assertContains(landing, f'href="{path}"')
+                results = self.client.get("/", {"q": term})
+                self.assertContains(results, f'<html lang="{lang}">')
+                self.assertContains(results, 'id="results"')
+                self.assertContains(results, name)
+                self.assertContains(results, f'href="{self.doctor.get_absolute_url()}"')
+                self.assertNotContains(results, 'name="min_fee"')
+                self.assertContains(self.client.get("/", {"q": "chest pain"}), 'role="alert"')
+                self.assertContains(self.client.get("/doctors/"), 'name="min_fee"')
 
     def test_search_and_filters(self):
         for q in ["পরীক্ষা", "Medicine", "মেডিসিন", "Mirpur", "Test hospital"]:
@@ -160,6 +276,79 @@ class PlatformTests(TestCase):
             self.assertEqual(
                 self.client.get("/", params).context["page"].paginator.count, 0
             )
+
+    def test_doctor_directory_search_and_combined_filters(self):
+        from unittest.mock import patch
+        from directory.models import Department
+
+        department = Department.objects.create(name="Test department", slug="test-department")
+        self.spec.department = department
+        self.spec.save(update_fields=["department"])
+        filters = {
+            "district": self.dist.pk,
+            "hospital": self.hospital.pk,
+            "specialty": self.spec.pk,
+            "department": department.pk,
+            "availability": "open",
+        }
+        for lang, name, term in (
+            ("en", self.doctor.name, self.hospital.name),
+            ("bn", self.doctor.name_bn, self.spec.name_bn),
+        ):
+            with self.subTest(lang=lang), patch("directory.search.timezone.localtime", return_value=self.start):
+                self.client.get(f"/language/{lang}/?next=/doctors/")
+                search = {**filters, "q": term, "name": name}
+                page = self.client.get("/doctors/", search)
+                self.assertContains(page, f'<html lang="{lang}">')
+                self.assertContains(page, 'href="/doctors/">')
+                self.assertEqual([d.pk for d in page.context["page"]], [self.doctor.pk])
+                for field in ("district", "hospital", "specialty", "department", "name", "q"):
+                    with self.subTest(field=field):
+                        empty = self.client.get("/doctors/", {**search, field: "999999999"})
+                        self.assertFalse(empty.context["page"])
+        with patch("directory.search.timezone.localtime", return_value=self.start.replace(hour=14)):
+            self.assertFalse(self.client.get("/doctors/", filters).context["page"])
+        self.assertTrue(self.client.get("/doctors/").context["page"])
+
+    def test_doctor_directory_promotes_only_eligible_public_listings(self):
+        from billing.models import Payment, Plan, Subscription
+
+        self.doctor.featured = True
+        self.doctor.save(update_fields=["featured"])
+        pro = Plan.objects.get(code="pro")
+        now = timezone.now()
+        sponsored = Doctor.objects.create(
+            name="Sponsored public doctor", slug="sponsored-public", specialty=self.spec,
+            status="approved", featured=True,
+        )
+        awaiting_payment = Doctor.objects.create(
+            name="Unsettled advertisement", slug="unsettled", specialty=self.spec, status="approved",
+        )
+        for doctor, payment_status in (
+            (sponsored, "settled"), (self.pending, "settled"), (awaiting_payment, "pending"),
+        ):
+            subscription = Subscription.objects.create(
+                doctor=doctor, plan=pro, starts=now - timedelta(days=1), expires=now + timedelta(days=1),
+            )
+            Payment.objects.create(subscription=subscription, reference=doctor.slug, amount=100, status=payment_status)
+
+        for lang, headings in (
+            ("en", ("Sponsored Doctors", "Suggested Doctors")),
+            ("bn", ("বিজ্ঞাপনে থাকা ডাক্তার", "প্রস্তাবিত ডাক্তার")),
+        ):
+            self.client.get(f"/language/{lang}/?next=/doctors/")
+            response = self.client.get("/doctors/")
+            for heading in headings:
+                self.assertContains(response, heading)
+            self.assertEqual(response.context["sponsored_doctors"], [sponsored])
+            self.assertEqual(response.context["suggested_doctors"], [self.doctor])
+            self.assertEqual(list(response.context["page"]), [awaiting_payment])
+            self.assertNotContains(response, self.pending.get_absolute_url())
+
+        results = self.client.get("/doctors/", {"name": sponsored.name})
+        self.assertEqual(list(results.context["page"]), [sponsored])
+        self.assertFalse(results.context["sponsored_doctors"])
+        self.assertNotContains(self.client.get("/"), sponsored.get_absolute_url())
 
     def test_bilingual_directory_search_and_admin_mapping(self):
         from directory.models import Disease

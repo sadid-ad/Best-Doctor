@@ -1,0 +1,198 @@
+.hospital-search {
+  padding-block: clamp(1.5rem, 3.5vw, 2.6rem);
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(110deg, var(--teal-light), var(--bg));
+}
+
+.hospital-search h1 {
+  margin: 0 0 .85rem;
+  font-size: clamp(1.8rem, 3.5vw, 2.65rem);
+}
+
+.hospital-searchline {
+  max-width: 30rem;
+  background: var(--white);
+}
+
+.hospital-searchline i {
+  color: var(--teal);
+}
+
+.hospital-searchline input {
+  min-width: 0;
+}
+
+.hospital-searchline button {
+  min-height: 44px;
+}
+
+.hospital-searchline:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.hospital-filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: start;
+  gap: .55rem;
+  margin-top: .85rem;
+}
+
+.hospital-filter-row details {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--white);
+}
+
+.hospital-filter-row details[open], .hospital-filter-row .filter-selected {
+  border-color: var(--teal);
+}
+
+.hospital-filter-row summary {
+  padding: .6rem .75rem;
+  border-radius: inherit;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hospital-filter-row summary::marker {
+  color: var(--teal);
+}
+
+.hospital-filter-row .filter-selected summary {
+  background: var(--teal-light);
+  color: var(--teal-dark);
+}
+
+.hospital-filter-row details > div {
+  padding: .15rem .65rem .6rem;
+}
+
+.hospital-filter-row select, .hospital-filter-row input {
+  display: block;
+  width: 100%;
+  margin-top: .25rem;
+  padding: .55rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font: inherit;
+}
+
+.hospital-reset {
+  display: inline-block;
+  margin-top: .65rem;
+  font-size: var(--text-sm);
+}
+
+.hospital-results {
+  padding-block: clamp(1.5rem, 4vw, 3rem);
+  scroll-margin-top: 7rem;
+}
+
+.hospital-results-heading {
+  margin-bottom: 1rem;
+}
+
+.hospital-results-heading h2 {
+  flex-shrink: 1;
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.hospital-results-heading small {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.hospital-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+.hospital-card:hover, .hospital-card:focus-within {
+  border-color: var(--teal);
+  box-shadow: var(--shadow-md);
+}
+
+.hospital-card-media {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(145deg, var(--bg), var(--teal-light));
+  color: var(--teal);
+  font-size: 2.5rem;
+}
+
+.hospital-card-media img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.hospital-card-logo img {
+  width: 55%;
+  max-height: 70%;
+  object-fit: contain;
+}
+
+.hospital-card-body {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.hospital-card-body h3 {
+  margin: 0 0 .4rem;
+  font-size: var(--text-lg);
+}
+
+.hospital-card-body h3 a {
+  color: var(--ink);
+}
+
+.hospital-card-type, .hospital-card-district, .hospital-card-address {
+  margin-bottom: .3rem;
+  color: var(--ink-mid);
+  font-size: var(--text-sm);
+}
+
+.hospital-card-type {
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+.hospital-photo-credit {
+  margin: .55rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+
+.hospital-photo-credit a {
+  position: relative;
+  z-index: 2;
+}
+
+.hospital-empty {
+  grid-column: 1 / -1;
+  color: var(--ink-mid);
+}
+
+.hospital-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem;
+  margin-top: 1.1rem;
+}

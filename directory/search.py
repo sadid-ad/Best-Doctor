@@ -43,7 +43,7 @@ def listing_cards(doctors):
     ))
 
 
-def search(params, mapped=None):
+def search(params, mapped=None, *, doctor_name=""):
     qs = listing_cards(Doctor.public())
     chambers = Chamber.objects.filter(doctor_id=OuterRef("pk"), active=True)
     term = " ".join(params.get("q", "").split())[:150]
@@ -80,6 +80,10 @@ def search(params, mapped=None):
             text_match(doctor_fields, term) | Exists(chambers.filter(text_match(chamber_fields, term)))
             | Exists(extra_term) | related
         )
+    name = " ".join(doctor_name.split())[:150]
+    if name:
+        qs = qs.filter(text_match(name_fields, name))
+
     filters = {
         "specialty": ("specialty_id", ""),
         "department": ("department_id", ""),

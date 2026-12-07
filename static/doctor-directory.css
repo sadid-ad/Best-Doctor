@@ -1,0 +1,175 @@
+.doctor-directory-search {
+  padding-block: clamp(1.4rem, 3vw, 2.4rem);
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(110deg, var(--teal-light), var(--bg));
+}
+
+.doctor-directory-search h1 {
+  margin: 0 0 .85rem;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.doctor-searchline {
+  max-width: 31rem;
+  background: var(--white);
+}
+
+.doctor-searchline i {
+  color: var(--teal);
+}
+
+.doctor-searchline input {
+  min-width: 0;
+}
+
+.doctor-searchline button {
+  min-height: 44px;
+}
+
+.doctor-searchline:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.doctor-filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: start;
+  gap: .55rem;
+  margin-top: .9rem;
+}
+
+.doctor-filter-row details {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--white);
+}
+
+.doctor-filter-row details[open], .doctor-filter-row .filter-selected {
+  border-color: var(--teal);
+}
+
+.doctor-filter-row summary, .doctor-more-filters summary {
+  padding: .58rem .75rem;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.doctor-filter-row summary::marker, .doctor-more-filters summary::marker {
+  color: var(--teal);
+}
+
+.doctor-filter-row .filter-selected summary {
+  color: var(--teal-dark);
+  background: var(--teal-light);
+  border-radius: inherit;
+}
+
+.doctor-filter-row details > div {
+  display: grid;
+  gap: .55rem;
+  padding: 0 .75rem .75rem;
+}
+
+.doctor-filter-row label, .doctor-more-filters label {
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.doctor-filter-row select, .doctor-filter-row input, .doctor-more-filters select, .doctor-more-filters input[type="number"] {
+  width: 100%;
+  margin-top: .2rem;
+  font-size: var(--text-sm);
+}
+
+.doctor-filter-row input[type="search"] {
+  display: block;
+  padding: .65rem .75rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.doctor-filter-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .55rem;
+  margin-top: .3rem;
+}
+
+.doctor-more-filters summary {
+  width: fit-content;
+  padding-inline: .15rem;
+}
+
+.doctor-more-filters .filters {
+  margin-top: .2rem;
+  padding: .85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--white);
+}
+
+.doctor-filter-reset {
+  padding: .58rem .15rem;
+  font-size: var(--text-sm);
+}
+
+.doctor-directory-content {
+  padding-block: 1.5rem 3rem;
+  scroll-margin-top: 7rem;
+}
+
+.doctor-directory-section + .doctor-directory-section {
+  margin-top: 1.75rem;
+}
+
+.doctor-directory-section h2 {
+  margin-bottom: .8rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+}
+
+.doctor-results-heading {
+  margin-bottom: .8rem;
+}
+
+.doctor-results-heading h2 {
+  flex-shrink: 1;
+  margin: 0;
+}
+
+.doctor-results-heading small, .doctor-search-note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.doctor-result-controls {
+  display: flex;
+  gap: .45rem;
+  align-items: center;
+}
+
+.doctor-result-controls select {
+  padding: .35rem .6rem;
+  font-size: var(--text-sm);
+}
+
+.doctor-directory .cards:not(.list) .doctor-card-img {
+  aspect-ratio: 16 / 10;
+}
+
+.doctor-directory .doctor-card-img img {
+  object-position: center 30%;
+}
+
+.doctor-directory .dr-promo {
+  color: var(--gold-dark);
+}
+
+.doctor-directory-pagination nav {
+  margin-top: 1rem;
+}

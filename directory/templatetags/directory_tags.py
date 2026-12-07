@@ -9,6 +9,33 @@ from directory.models import Doctor, Hospital
 
 register = template.Library()
 
+HOSPITAL_TYPES_BN = {
+    "Government Hospital": "সরকারি হাসপাতাল",
+    "Private Hospital": "বেসরকারি হাসপাতাল",
+    "Medical College Hospital": "মেডিকেল কলেজ হাসপাতাল",
+    "Specialized Hospital": "বিশেষায়িত হাসপাতাল",
+    "Diagnostic Center": "ডায়াগনস্টিক সেন্টার",
+    "Clinic": "ক্লিনিক",
+    "Community Hospital": "কমিউনিটি হাসপাতাল",
+    "Eye Hospital": "চক্ষু হাসপাতাল",
+    "Cardiac Hospital": "হৃদরোগ হাসপাতাল",
+    "Cancer Hospital": "ক্যান্সার হাসপাতাল",
+    "Dental Hospital": "দন্ত হাসপাতাল",
+    "Other Specialized Center": "অন্যান্য বিশেষায়িত কেন্দ্র",
+}
+
+
+@register.filter
+def hospital_type(value, lang):
+    labels = {
+        "government": "Government Hospital",
+        "private": "Private Hospital",
+        "medical_college": "Medical College Hospital",
+        "specialized": "Specialized Hospital",
+    }
+    name = labels.get(value, value)
+    return HOSPITAL_TYPES_BN.get(name, name) if lang == "bn" else name
+
 
 @register.filter
 def directory_name(item, lang):

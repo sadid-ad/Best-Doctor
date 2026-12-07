@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from .i18n import TRANSLATIONS, get_lang
 from .models import NavigationLink, Setting
 
@@ -21,6 +23,11 @@ def public_menu_links(items, lang):
         "patient login", "patient sign in", "patient registration",
         "register as patient", "রোগী লগইন", "রোগী নিবন্ধন",
     }
+    doctor_registration_paths = {
+        "/doctor-registration",
+        "/accounts/join/doctor",
+        "/accounts/register/doctor",
+    }
     return [
         {
             "path": item.path,
@@ -29,6 +36,7 @@ def public_menu_links(items, lang):
         for item in items
         if item.path.rstrip("/").casefold() not in blocked_paths
         and item.label.strip().casefold() not in blocked_labels
+        and urlsplit(item.path).path.rstrip("/") not in doctor_registration_paths
     ]
 
 

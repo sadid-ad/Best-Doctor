@@ -1,0 +1,29 @@
+{% load static directory_tags %}
+<article class="hospital-card">
+  <div class="hospital-card-media{% if not hospital.cover and not photo and hospital.logo %} hospital-card-logo{% endif %}">
+    {% if hospital.cover %}
+      <img src="{{ hospital.cover.url }}" alt="" loading="lazy">
+    {% elif photo %}
+      <img src="{% static 'images/hospitals/'|add:hospital.slug|add:'.webp' %}" alt="" loading="lazy">
+    {% elif hospital.logo %}
+      <img src="{{ hospital.logo.url }}" alt="" loading="lazy">
+    {% else %}
+      <i class="bi bi-hospital" aria-hidden="true"></i>
+    {% endif %}
+  </div>
+  <div class="hospital-card-body">
+    {% if hospital.kind %}<p class="hospital-card-type">{{ hospital.kind|hospital_type:lang }}</p>{% endif %}
+    <h3><a class="stretched-link" href="/hospitals/{{ hospital.slug }}/">{{ hospital|directory_name:lang }}</a></h3>
+    {% if hospital.location %}
+      <p class="hospital-card-district"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ hospital.location.district|directory_name:lang }}</p>
+    {% endif %}
+    {% if hospital.address %}<p class="hospital-card-address">{{ hospital.address }}</p>{% endif %}
+    {% if photo and not hospital.cover %}
+      <p class="hospital-photo-credit">
+        <a href="{{ photo.source }}">{{ photo.author }}</a> ·
+        <a href="https://creativecommons.org/licenses/by-sa/{{ photo.license }}/">CC BY-SA {{ photo.license }}</a>
+        <span>· {% if lang == 'bn' %}আকার পরিবর্তিত{% else %}Resized{% endif %}</span>
+      </p>
+    {% endif %}
+  </div>
+</article>

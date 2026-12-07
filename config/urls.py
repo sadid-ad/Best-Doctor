@@ -130,7 +130,7 @@ urlpatterns = [
     path("operations/<slug:resource>/<int:pk>/", operations),
     path("dashboard/subscription/", manage_subscription),
     path("", directory.home, name="home"),
-    path("doctors/", directory.home),
+    path("doctors/", directory.home, name="doctors"),
     path("doctor-registration/", directory.apply, name="apply"),
     path("doctor/<str:slug>/", directory.detail, name="doctor"),
     path("doctor/<str:slug>/book/", book, name="book-appointment"),
@@ -197,7 +197,7 @@ for kind in ("specialties", "hospitals", "blog", "services", "faq", "pages"):
         directory.browse if kind in ("specialties", "hospitals") else publishing.content
     )
     urlpatterns += [
-        path(kind + "/", view, {"kind": kind}),
+        path(kind + "/", view, {"kind": kind}, name="hospitals" if kind == "hospitals" else None),
         path(kind + "/<str:slug>/", view, {"kind": kind}),
     ]
 if settings.DEBUG:

@@ -4,7 +4,7 @@
     <h2>{% if lang == "bn" %}সংশ্লিষ্ট চিকিৎসা বিভাগ{% else %}Suggested medical departments{% endif %}</h2>
     <div class="tags">
       {% for department in suggested_departments %}
-        <a class="pill" href="/doctors/?{% if request.GET.q %}q={{ request.GET.q|urlencode }}&amp;{% endif %}department={{ department.pk }}#results">{{ department|directory_name:lang }}</a>
+        <a class="pill" href="{% if is_doctor_directory %}{% querystring department=department.pk page=None %}{% else %}/doctors/?{% if request.GET.q %}q={{ request.GET.q|urlencode }}&amp;{% endif %}department={{ department.pk }}{% endif %}#results">{{ department|directory_name:lang }}</a>
       {% endfor %}
     </div>
   </section>

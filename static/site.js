@@ -42,14 +42,26 @@ for (const [parent, child] of [['division', 'district'], ['district', 'upazila']
   const source = document.querySelector('select[name=' + parent + ']');
   const target = document.querySelector('select[name=' + child + ']') || (child === 'upazila' && document.querySelector('select[name=location]'));
   if (!source || !target) continue;
+  const directoryOptions = source.form?.matches('#doctor-search, #hospital-search')
+    ? Array.from(target.options, option => new Option(option.text, option.value))
+    : null;
   source.addEventListener('change', async () => {
     const value = source.value;
+    if (!value && directoryOptions) {
+      target.replaceChildren(...directoryOptions);
+      target.value = '';
+      target.dispatchEvent(new Event('change'));
+      return;
+    }
     target.replaceChildren(new Option(document.documentElement.lang === 'bn' ? (child === 'district' ? 'জেলা বেছে নিন' : child === 'upazila' ? 'উপজেলা / থানা বেছে নিন' : 'বিভাগ বেছে নিন') : 'Select ' + child, ''));
     target.dispatchEvent(new Event('change'));
     if (!value) return;
     const response = await fetch('/locations/options/?' + parent + '=' + encodeURIComponent(value));
     if (!response.ok || source.value !== value) return;
-    for (const item of await response.json()) target.add(new Option(item.name_bn || item.name, item.id));
+    for (const item of await response.json()) {
+      const label = directoryOptions && document.documentElement.lang !== 'bn' ? item.name : item.name_bn || item.name;
+      target.add(new Option(label, item.id));
+    }
   });
 }
 

@@ -78,7 +78,7 @@ ul,ol{padding-left:1.4rem}
    HEADER / NAVIGATION
    ========================================================= */
 header{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;box-shadow:var(--shadow-sm)}
-.top{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:1.5rem}
+.top{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.5rem}
 
 /* Logo / wordmark */
 .logo-wrap{display:flex;align-items:center;gap:.5rem;text-decoration:none}
@@ -90,10 +90,15 @@ header{background:var(--white);border-bottom:1px solid var(--border);position:st
 .logo-img-sm{width:36px;height:36px}
 
 /* Nav */
-#main-menu{display:flex;align-items:center;gap:.25rem}
+#main-menu{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.25rem;min-width:0}
 #main-menu a{color:var(--ink-mid);font-weight:600;font-size:.9rem;padding:.45rem .75rem;border-radius:var(--r-sm);transition:background var(--ease),color var(--ease)}
 #main-menu a:hover{background:var(--teal-light);color:var(--teal);text-decoration:none}
 #main-menu a.active{color:var(--teal)}
+#main-menu .lang-switch{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);padding:2px}
+#main-menu .lang-switch a{font-size:.78rem;padding:.35rem .6rem;border-radius:var(--r-pill)}
+#main-menu .lang-switch [aria-current]{background:var(--teal);color:var(--white)}
+#main-menu .doctor-cta{border-radius:var(--r-pill);padding-inline:.9rem}
+#main-menu .doctor-cta:hover{background:var(--teal-dark)}
 
 /* Join dropdown */
 .join-menu{position:relative}
@@ -111,9 +116,9 @@ header{background:var(--white);border-bottom:1px solid var(--border);position:st
 .jd-doctor .jd-icon{background:var(--teal-light);color:var(--teal)}
 
 /* Dashboard / Login pill */
-.nav-auth{display:flex;align-items:center;gap:.5rem}
+.nav-auth{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0}
 .nav-login{color:var(--teal)!important;font-size:.88rem!important}
-.nav-dashboard{background:var(--teal-light);color:var(--teal)!important;border-radius:var(--r-pill);padding:.4rem .9rem!important}
+.nav-dashboard{background:var(--teal-light);color:var(--teal)!important;border-radius:var(--r-pill);padding:.4rem .9rem!important;overflow-wrap:anywhere}
 
 /* Premium badge in nav */
 .premium-badge{display:inline-flex;align-items:center;gap:.3rem;background:linear-gradient(135deg,var(--gold) 0%,#e6a812 100%);color:var(--white);border-radius:var(--r-pill);padding:.25rem .7rem;font-size:.75rem;font-weight:700;letter-spacing:.02em}
@@ -380,16 +385,16 @@ body.theme-premium{--hero-from:#8B6914;--hero-to:#5a4409}
 /* =========================================================
    FOOTER
    ========================================================= */
-footer{background:#172c27;color:rgba(255,255,255,.8);padding:3.5rem 0 1.5rem}
-.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:2.5rem}
+footer{background:#172c27;color:rgba(255,255,255,.8);padding:clamp(2rem,5vw,3.5rem) 0 1.5rem}
+.footer-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.2fr);gap:clamp(1.5rem,4vw,2.5rem)}
 footer h2{color:var(--white);font-size:1rem;margin-bottom:1rem}
 footer a{color:rgba(255,255,255,.75);display:block;margin-bottom:.4rem;font-size:.88rem;font-weight:500;text-decoration:none}
 footer a:hover{color:var(--white)}
 .footer-brand p{font-size:.85rem;opacity:.7;margin-top:.6rem}
 .footer-logo-wrap .logo-text{color:var(--white)}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:2rem;padding-top:1.2rem;display:flex;align-items:center;justify-content:space-between;font-size:.8rem;opacity:.6;flex-wrap:wrap;gap:.5rem}
-.newsletter-form{display:flex;gap:.5rem;margin-top:.5rem}
-.newsletter-form input{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:var(--white);border-radius:var(--r-sm);padding:.55rem .8rem;font:inherit;font-size:.85rem}
+.newsletter-form{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.newsletter-form input{flex:1 1 9rem;min-width:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:var(--white);border-radius:var(--r-sm);padding:.55rem .8rem;font:inherit;font-size:.85rem}
 .newsletter-form input::placeholder{color:rgba(255,255,255,.5)}
 .newsletter-form button{background:var(--teal);color:var(--white);border:0;border-radius:var(--r-sm);padding:.55rem .9rem;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:background var(--ease)}
 .newsletter-form button:hover{background:var(--teal-dark)}
@@ -415,15 +420,17 @@ dl.info-list dd{color:var(--ink)}
    ========================================================= */
 @media(max-width:980px){
   .menu-toggle{display:flex;align-items:center;justify-content:center}
-  #main-menu{display:none;position:absolute;top:100%;left:0;right:0;background:var(--white);padding:1rem 3%;box-shadow:var(--shadow-md);flex-direction:column;align-items:flex-start;border-top:1px solid var(--border)}
+  #main-menu{display:none;position:absolute;top:100%;left:0;right:0;background:var(--white);padding:.75rem 3%;box-shadow:var(--shadow-md);flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;border-top:1px solid var(--border);max-height:calc(100dvh - 72px);overflow-y:auto}
   #main-menu.open{display:flex}
+  #main-menu > a{align-self:stretch;overflow-wrap:anywhere}
+  #main-menu .nav-auth{align-self:stretch;border-top:1px solid var(--border);padding-top:.5rem;margin-top:.25rem}
   .join-dropdown{position:static;box-shadow:none;border:1px solid var(--border);margin-top:.3rem;border-radius:var(--r-md)}
   .join-menu:hover .join-dropdown{display:none}
   .join-menu.open .join-dropdown{display:block}
   .filters,.cards,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .profile-grid,.auth-layout{grid-template-columns:1fr}
   .auth-panel{display:none}
-  .footer-grid{grid-template-columns:1fr 1fr}
+  .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero-stats{gap:1.5rem}
 }
 @media(max-width:600px){

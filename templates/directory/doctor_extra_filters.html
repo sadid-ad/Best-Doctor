@@ -1,0 +1,35 @@
+{% load directory_tags %}
+<div class="filters">
+  {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
+  {% include "directory/select.html" with name="upazila" label="Thana / Upazila" rows=upazilas %}
+  {% include "directory/select.html" with name="designation" label="Designation" values=designations %}
+  {% include "directory/select.html" with name="gender" label="Gender" values=genders %}
+  {% include "directory/select.html" with name="consultation" label="Consultation" values=types %}
+  <label>{% if lang == 'bn' %}সর্বনিম্ন ফি (৳){% else %}Minimum fee (৳){% endif %}
+    <input type="number" min="0" name="min_fee" value="{{ request.GET.min_fee }}">
+  </label>
+  <label>{% if lang == 'bn' %}সর্বোচ্চ ফি (৳){% else %}Maximum fee (৳){% endif %}
+    <input type="number" min="0" name="max_fee" value="{{ request.GET.max_fee }}">
+  </label>
+  <label>{% if lang == 'bn' %}অভিজ্ঞতা (বছর){% else %}Experience (years){% endif %}
+    <input type="number" min="0" name="experience" value="{{ request.GET.experience }}">
+  </label>
+  <label>{% if lang == 'bn' %}ন্যূনতম রেটিং{% else %}Minimum rating{% endif %}
+    <select name="min_rating">
+      <option value="">{% if lang == 'bn' %}সব রেটিং{% else %}Any rating{% endif %}</option>
+      {% for level in "1,2,3,4,5"|split:"," %}
+        <option value="{{ level }}"{% if request.GET.min_rating == level %} selected{% endif %}>{{ level }}+</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% if lang == 'bn' %}সাজান{% else %}Sort by{% endif %}
+    <select name="order">
+      <option value="">{% if lang == 'bn' %}প্রাসঙ্গিকতা{% else %}Most relevant{% endif %}</option>
+      <option value="name"{% if request.GET.order == "name" %} selected{% endif %}>{% if lang == 'bn' %}নাম{% else %}Alphabetical{% endif %}</option>
+      <option value="experience"{% if request.GET.order == "experience" %} selected{% endif %}>{% if lang == 'bn' %}অভিজ্ঞতা{% else %}Experience{% endif %}</option>
+      <option value="fee"{% if request.GET.order == "fee" %} selected{% endif %}>{% if lang == 'bn' %}ফি: কম থেকে বেশি{% else %}Fee (low first){% endif %}</option>
+      <option value="rating"{% if request.GET.order == "rating" %} selected{% endif %}>{% if lang == 'bn' %}রেটিং{% else %}Rating{% endif %}</option>
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="verified" value="1"{% if request.GET.verified %} checked{% endif %}> {% if lang == 'bn' %}শুধু যাচাইকৃত{% else %}Verified only{% endif %}</label>
+</div>
