@@ -110,6 +110,8 @@ class DoctorViewSet(DoctorResource):
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    age = serializers.IntegerField(min_value=0, max_value=120, required=True)
+    gender = serializers.ChoiceField(choices=("Female", "Male", "Other", "Prefer not to say"), required=True)
     payment_status = serializers.CharField(source="payment.status", read_only=True, default=None)
     checkout_url = serializers.SerializerMethodField()
 
@@ -131,6 +133,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "name",
             "phone",
             "email",
+            "age",
+            "gender",
             "message",
             "status",
             "fee",

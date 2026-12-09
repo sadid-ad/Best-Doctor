@@ -97,7 +97,10 @@ RESOURCES = {
     "categories": ("publishing.Category", ["name", "name_bn", "slug"]),
     "contacts": ("publishing.Contact", []),
     "subscribers": ("publishing.Subscriber", ["active"]),
-    "plans": ("billing.Plan", ["code", "label", "monthly_bdt", "monthly_usd", "chamber_limit", "benefits_en", "benefits_bn"]),
+    "plans": ("billing.Plan", [
+        "code", "label", "label_bn", "monthly_bdt", "monthly_usd", "display_currency",
+        "term_months", "chamber_limit", "benefits_en", "benefits_bn",
+    ]),
     "billing-requests": ("billing.PlanRequest", []),
     "payments": ("billing.Payment", []),
     "subscriptions": ("billing.Subscription", []),
@@ -167,6 +170,7 @@ def operations(request, resource=None, pk=None, new=False):
         names = {
             "accounts": ["username", "email", "role", "is_active"],
             "doctors": ["name", "name_bn", "status", "verified", "active", "specialty"],
+            "appointments": ["id", "patient", "chamber", "start", "name", "phone", "email", "age", "gender", "consultation", "visit", "message", "fee", "status"],
         }.get(resource, [f.name for f in model._meta.fields])
         values = [
             (model._meta.get_field(name).verbose_name, getattr(obj, name))
@@ -176,7 +180,8 @@ def operations(request, resource=None, pk=None, new=False):
             request,
             "operations.html",
             {"resource": resource, "values": values, "record": obj,
-             "appointment_payment": getattr(obj, "payment", None) if resource == "appointments" else None},
+             "appointment_payment": getattr(obj, "payment", None) if resource == "appointments" else None,
+             "appointment_payment_history": obj.payment.history.all() if resource == "appointments" and hasattr(obj, "payment") else []},
         )
     # Build the form; patch boolean fields to be non-required so an
     # unchecked checkbox (absent POST key / empty string) saves as False.
@@ -200,6 +205,15 @@ def operations(request, resource=None, pk=None, new=False):
 
     class _PatchedForm(BaseFormClass):
         def full_clean(self):
+            if resource == "plans" and self.is_bound:
+                omitted = {
+                    field: getattr(self.instance, field)
+                    for field in ("label_bn", "display_currency", "term_months")
+                    if field not in self.data
+                }
+                if omitted:
+                    self.data = self.data.copy()
+                    self.data.update(omitted)
             # For char fields not supplied in POST, restore from instance
             if self.instance and self.instance.pk and self.data:
                 _data = self.data.copy()

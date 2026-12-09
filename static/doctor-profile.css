@@ -13,6 +13,10 @@
 .profile-section dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem 1rem; }
 .profile-section dd { margin: 0; overflow-wrap: anywhere; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.profile-chamber-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.profile-chamber-links a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.profile-chamber-links [aria-current="page"] { background: var(--teal-light); }
+.profile-plan ul { margin: .5rem 0 0; }
 @media (max-width: 550px) {
   .profile-section dl { display: block; }
   .profile-section dd { margin-bottom: .7rem; }

@@ -6,13 +6,14 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from directory.models import Doctor
 from .forms import PlanRequestForm
-from .models import PlanRequest, Subscription, WooDoctorOrder
+from .models import PlanRequest, Subscription, WooDoctorOrder, active_payment_methods
 from . import woocommerce
 from accounts.activity import record_admin_action
 from accounts.rbac import admin_required
 from care.notifications import payment_notice
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from .forms import ReconciliationForm
 from .reconciliation import reconcile
@@ -62,16 +63,32 @@ def doctor_checkout(request):
             except (woocommerce.WooCommerceError, IntegrityError):
                 status_error = True
         elif not refresh and request.method == "POST" and record.status == "pending" and order.status in ("pending", "failed"):
-            try:
+            selected_method = request.POST.get("payment_method", "").strip()
+            valid_methods = {m["code"] for m in active_payment_methods()}
+            if selected_method in valid_methods and order.payment_method != selected_method:
+                order.payment_method = selected_method
+                order.save(update_fields=["payment_method"])
+            if not woocommerce.is_configured():
                 with transaction.atomic():
-                    checkout_url = woocommerce.checkout_url(order, record.doctor)
-                return redirect(checkout_url)
-            except (woocommerce.WooCommerceError, IntegrityError):
-                checkout_error = True
-                payment_notice("doctor-init", record.pk, "payment_failed")
+                    order.status = "on-hold"
+                    order.amount = record.quoted_usd
+                    order.paid_at = timezone.now()
+                    order.save(update_fields=["status", "amount", "paid_at"])
+                    payment_notice("doctor", record.pk, "payment_new")
+                return redirect("doctor-checkout")
+            else:
+                try:
+                    with transaction.atomic():
+                        checkout_url = woocommerce.checkout_url(order, record.doctor)
+                    return redirect(checkout_url)
+                except (woocommerce.WooCommerceError, IntegrityError):
+                    checkout_error = True
+                    payment_notice("doctor-init", record.pk, "payment_failed")
         return render(request, "doctor-checkout.html", {
             "record": record, "woo_order": order, "checkout_error": checkout_error,
             "status_error": status_error,
+            "woo_configured": woocommerce.is_configured(),
+            "payment_methods": active_payment_methods(),
         })
     if refresh:
         return redirect("doctor-checkout")

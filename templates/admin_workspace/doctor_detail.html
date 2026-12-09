@@ -22,6 +22,7 @@
     </p>
     {% if payment_pending %}<p>{{ "Waiting for payment verification"|ops_label:lang }}</p>{% endif %}
     <dl><dt>{{ "Selected plan"|ops_label:lang }}</dt><dd>{% if plan %}{{ plan.label|ops_label:lang }}{% elif doctor %}{{ doctor.requested_plan|ops_label:lang }}{% else %}—{% endif %}</dd>
+      {% if doctor.review_note %}<dt>{% if doctor.review_note_type == "rejection" %}{{ "Rejection reason"|ops_label:lang }}{% else %}{{ "Requested corrections"|ops_label:lang }}{% endif %}</dt><dd>{{ doctor.review_note|linebreaksbr }}</dd>{% endif %}
       {% if doctor %}
       <dt>{{ "Public listing"|ops_label:lang }}</dt><dd>{% if public_listing %}<a href="{{ doctor.get_absolute_url }}">{{ "Visible"|ops_label:lang }}</a>{% else %}{{ "Hidden"|ops_label:lang }}{% endif %}</dd>
       <dt>{{ "Verification badge"|ops_label:lang }}</dt><dd>{% if doctor.verified %}{{ "Verified"|ops_label:lang }}{% else %}{{ "Unverified"|ops_label:lang }}{% endif %}</dd>
@@ -74,11 +75,13 @@
           {% empty %}<tr><td colspan="4">{{ "No records yet."|ops_label:lang }}</td></tr>{% endfor %}</tbody>
       </table>
       {% for item in requests %}
-        <p>{{ item.plan.label|ops_label:lang }} · {{ item.created|date }} · {{ item.status|ops_label:lang }}
+        <p>{{ item.plan.label|ops_label:lang }} · {{ item.months }} {{ "month(s)"|ops_label:lang }} · {{ item.quoted_usd|default:"—" }} USD · {{ item.created|date }} · {{ item.status|ops_label:lang }}
+          {% if item.woo_order %} · WooCommerce #{{ item.woo_order.order_id|default:"—" }} · {{ item.woo_order.status|ops_label:lang }} · {{ item.woo_order.amount|default:"—" }} {{ item.woo_order.currency }}{% if item.woo_order.transaction_id %} · {{ item.woo_order.transaction_id }}{% endif %}{% if item.woo_order.paid_at %} · {{ item.woo_order.paid_at|date:"DATETIME_FORMAT" }}{% endif %}{% endif %}
           {% if perms.billing.change_planrequest and perms.billing.add_subscription and perms.billing.add_payment and item.status == "pending" %}
             {% if not item.woo_order or item.woo_order.status == "settled" and not item.woo_order.requires_profile_review %} · <a href="/operations/billing-requests/{{ item.pk }}/">{{ "Review"|ops_label:lang }}</a>{% endif %}
           {% endif %}
         </p>
+        {% if item.woo_order.history.all %}<ul>{% for event in item.woo_order.history.all %}<li>{{ event.occurred_at|date:"DATETIME_FORMAT" }} · {{ event.status|ops_label:lang }} · {{ event.amount|default:"—" }} {{ event.currency }}{% if event.transaction_id %} · {{ event.transaction_id }}{% endif %}</li>{% endfor %}</ul>{% endif %}
       {% endfor %}
     </section>
   {% endif %}

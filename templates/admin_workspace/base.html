@@ -3,8 +3,25 @@
 {% block title %}{{ "Admin dashboard"|ops_label:lang }} · BEST DOCTORS{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'admin-workspace.css' %}">{% endblock %}
 {% block body %}
-{% include "admin_workspace/nav.html" %}
-<section class="wrap section admin-workspace">
-  {% block workspace %}{% endblock %}
-</section>
+<div class="admin-shell">
+  {% include "admin_workspace/nav.html" %}
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <button type="button" class="admin-menu-toggle" onclick="document.getElementById('admin-sidebar').classList.toggle('open')" aria-label="Toggle admin menu">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <span style="font-weight:700;color:var(--ink)">{{ "Admin dashboard"|ops_label:lang }}</span>
+      </div>
+      <div class="admin-topbar-right">
+        <a href="/" class="btn btn-outline btn-sm"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {% if lang == "bn" %}ওয়েবসাইট দেখুন{% else %}View Site{% endif %}</a>
+        <span class="pill"><i class="bi bi-person-circle" aria-hidden="true"></i> {{ user.get_full_name|default:user.username }}</span>
+        <form action="/accounts/logout/" method="post" style="margin:0">{% csrf_token %}<button class="btn btn-outline btn-sm">{{ "Log out"|ops_label:lang }}</button></form>
+      </div>
+    </header>
+    <section class="admin-workspace">
+      {% block workspace %}{% endblock %}
+    </section>
+  </div>
+</div>
 {% endblock %}

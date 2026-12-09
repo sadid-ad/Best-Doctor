@@ -261,15 +261,44 @@ def browse(request, kind, slug=None):
         return hospital_directory(request)
 
     rows = model.objects.all()
-    if request.GET.get("q"):
-        rows = rows.filter(
-            Q(name__icontains=request.GET["q"]) | Q(name_bn__icontains=request.GET["q"])
+    if kind == "specialties":
+        eligible = Doctor.public().order_by().values("pk")
+        rows = rows.annotate(
+            doctor_count=Count("doctor", filter=Q(doctor__in=eligible), distinct=True)
         )
+    if request.GET.get("q"):
+        q = request.GET["q"].strip()
+        if kind == "specialties":
+            from .conditions import SPECIALIST_ALIASES
+            alias_slug = SPECIALIST_ALIASES.get(q.casefold(), "")
+            q_filter = (
+                Q(name__icontains=q)
+                | Q(name_bn__icontains=q)
+                | Q(slug__icontains=q)
+                | Q(department__name__icontains=q)
+                | Q(department__name_bn__icontains=q)
+            )
+            if alias_slug:
+                q_filter |= Q(slug=alias_slug)
+            rows = rows.filter(q_filter)
+        else:
+            rows = rows.filter(
+                Q(name__icontains=q) | Q(name_bn__icontains=q)
+            )
+    specialist_ads = (
+        Doctor.public()
+        .filter(specialty__isnull=False)
+        .select_related("specialty", "hospital")
+        .order_by("-featured", "-verified", "-views", "-pk")[:8]
+        if kind == "specialties"
+        else Doctor.objects.none()
+    )
     return render(
         request,
         "directory/browse.html",
         {
             "items": rows.distinct(),
+            "specialist_ads": specialist_ads,
             "kind": kind,
             "divisions": Division.objects.all(),
             "districts": District.objects.select_related("division"),

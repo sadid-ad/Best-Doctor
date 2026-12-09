@@ -3,7 +3,10 @@
 {% block workspace %}
 <div class="admin-heading">
   <h1>{{ "Doctor management"|ops_label:lang }}</h1>
-  {% if perms.directory.add_doctor %}<a class="btn btn-primary" href="{% url 'admin-add-doctor' %}">{{ "Add doctor"|ops_label:lang }}</a>{% endif %}
+  <div class="admin-actions">
+    <a class="btn btn-outline" href="{% url 'admin-doctor-registrations' %}">{% if lang == "bn" %}নতুন ডাক্তার নিবন্ধন{% else %}New Doctor Registrations{% endif %}</a>
+    {% if perms.directory.add_doctor %}<a class="btn btn-primary" href="{% url 'admin-add-doctor' %}">{{ "Add doctor"|ops_label:lang }}</a>{% endif %}
+  </div>
 </div>
 <form method="get" class="panel admin-filters">
   <label>{{ "Search"|ops_label:lang }}<input type="search" name="q" value="{{ query }}" placeholder="{{ 'Name, email, phone or registration number'|ops_label:lang }}"></label>
@@ -22,6 +25,7 @@
       <th scope="col">{{ "Doctor"|ops_label:lang }}</th><th scope="col">{{ "Contact"|ops_label:lang }}</th>
       <th scope="col">{{ "Registration number"|ops_label:lang }}</th><th scope="col">{{ "Subscription plan"|ops_label:lang }}</th>
       <th scope="col">{{ "Status"|ops_label:lang }}</th>
+      <th scope="col">{% if lang == "bn" %}কার্যক্রম{% else %}Actions{% endif %}</th>
     </tr></thead>
     <tbody>{% for row in page %}
       <tr>
@@ -35,8 +39,21 @@
         <td>{{ row.registration|default:"—" }}</td>
         <td>{{ row.plan_code|default:"—"|ops_label:lang }}</td>
         <td><span class="pill">{{ row.approval|ops_label:lang }}</span></td>
+        <td>
+          {% if row.profile_id %}
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+              <a class="btn btn-outline btn-sm" href="{% url 'admin-doctor-detail' row.profile_id %}">{% if lang == "bn" %}বিস্তারিত{% else %}Details{% endif %}</a>
+              {% if row.approval == "approved" and perms.directory.change_doctor %}
+                <form method="post" action="{% url 'admin-doctor-moderate' row.profile_id 'deactivate' %}" onsubmit="return confirm('Remove {{ row.display_name|escapejs }} from active directories? Historical records will be preserved.');">
+                  {% csrf_token %}
+                  <button class="btn btn-outline btn-sm" type="submit">{% if lang == "bn" %}অপসারণ{% else %}Remove{% endif %}</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endif %}
+        </td>
       </tr>
-    {% empty %}<tr><td colspan="5">{{ "No doctors found."|ops_label:lang }}</td></tr>{% endfor %}</tbody>
+    {% empty %}<tr><td colspan="6">{{ "No doctors found."|ops_label:lang }}</td></tr>{% endfor %}</tbody>
   </table>
 </div>
 {% include "admin_workspace/pagination.html" %}

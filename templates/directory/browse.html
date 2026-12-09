@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load directory_tags %}
+{% load static directory_tags %}
 {% block title %}{% firstof item kind|title %} · BEST DOCTORS{% endblock %}
 {% block body %}
 {% structured_data item %}
@@ -138,16 +138,55 @@
     {% for obj in items %}
     <a href="/{{ kind }}/{{ obj.slug }}/" style="text-align:left">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.4rem">
-        <strong>{{ obj }}</strong>
+        <strong>{% if kind == 'specialties' %}<i class="bi bi-heart-pulse" aria-hidden="true" style="color:var(--teal);margin-right:.35rem"></i>{% endif %}{{ obj|directory_name:lang }}</strong>
         {% if obj.verified %}<span class="pill badge-verified" style="font-size:.68rem">{{ ui.verified }}</span>{% endif %}
       </div>
+      {% if kind == 'specialties' %}
+        <small>{{ obj.doctor_count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ obj.doctor_count|pluralize }}{% endif %}</small>
+        <span class="btn btn-outline btn-sm" style="margin-top:.5rem;align-self:flex-start">{% if lang == 'bn' %}ডাক্তার দেখুন{% else %}View Doctors{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+      {% endif %}
       {% if obj.kind %}<small>{% if obj.kind == 'government' %}{% if lang == 'bn' %}সরকারি{% else %}Government{% endif %}{% elif obj.kind == 'private' %}{% if lang == 'bn' %}বেসরকারি{% else %}Private{% endif %}{% elif obj.kind == 'medical_college' %}{% if lang == 'bn' %}মেডিকেল কলেজ{% else %}Medical college{% endif %}{% elif obj.kind == 'specialized' %}{% if lang == 'bn' %}বিশেষায়িত{% else %}Specialized{% endif %}{% else %}{{ obj.kind|title }}{% endif %}</small>{% endif %}
       {% if obj.location %}<small><i class="bi bi-geo-alt"></i> {% if lang == 'bn' %}{{ obj.location.name_bn|default:obj.location.name }}, {{ obj.location.district.name_bn|default:obj.location.district.name }}{% else %}{{ obj.location.name }}, {{ obj.location.district.name }}{% endif %}</small>{% endif %}
     </a>
     {% empty %}
-    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if lang == 'bn' %}মিলে যাওয়া কোনো তথ্য পাওয়া যায়নি।{% else %}No matching entries found.{% endif %}</p>
+    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if kind == 'specialties' %}{% if lang == 'bn' %}কোনো বিশেষজ্ঞ পাওয়া যায়নি।{% else %}No Specialist Found.{% endif %}{% elif lang == 'bn' %}মিলে যাওয়া কোনো তথ্য পাওয়া যায়নি।{% else %}No matching entries found.{% endif %}</p>
     {% endfor %}
   </div>
+
+  {% if kind == 'specialties' and specialist_ads %}
+  <section class="section" aria-labelledby="specialist-ads-title" style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+    <h2 id="specialist-ads-title" style="margin-bottom:1rem">{% if lang == 'bn' %}বিশেষজ্ঞ ডাক্তার বিজ্ঞাপন{% else %}Featured Specialist Advertisements{% endif %}</h2>
+    <div class="cards">
+      {% for ad in specialist_ads %}
+      <article class="panel" style="display:flex;flex-direction:column;gap:.65rem;padding:1.25rem">
+        <div style="display:flex;align-items:center;gap:.75rem">
+          {% if ad.photo %}
+            <img src="{{ ad.photo.url }}" alt="{{ ad|directory_name:lang }}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex-shrink:0" loading="lazy">
+          {% elif ad.reference_photo %}
+            <img src="{% static ad.reference_photo %}" alt="{{ ad|directory_name:lang }}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex-shrink:0" loading="lazy">
+          {% else %}
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--teal-light);color:var(--teal-dark);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0" aria-hidden="true"><i class="bi bi-person-badge"></i></div>
+          {% endif %}
+          <div>
+            <span class="pill pill-aqua" style="font-size:.72rem">{{ ad.specialty|directory_name:lang }}</span>
+            <h3 style="margin:.25rem 0 0;font-size:1.05rem"><a href="{{ ad.get_absolute_url }}">{{ ad|directory_name:lang }}</a></h3>
+          </div>
+        </div>
+        {% if ad.about or ad.degrees %}
+          <p style="margin:0;color:var(--ink-soft);font-size:.9rem;flex:1">{{ ad.about|default:ad.degrees|truncatechars:110 }}</p>
+        {% endif %}
+        {% if ad.hospital %}
+          <p style="margin:0;font-size:.85rem"><i class="bi bi-hospital" aria-hidden="true"></i> {{ ad.hospital|directory_name:lang }}</p>
+        {% endif %}
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.25rem">
+          <a class="btn btn-primary btn-sm" href="{{ ad.get_absolute_url }}">{{ ui.view_profile }}</a>
+          <a class="btn btn-outline btn-sm" href="/specialties/{{ ad.specialty.slug }}/">{% if lang == 'bn' %}ডাক্তার দেখুন{% else %}View Doctors{% endif %}</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

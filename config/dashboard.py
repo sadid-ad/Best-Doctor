@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.utils import timezone
 from django.contrib.admin.models import ADDITION, DELETION
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth.password_validation import validate_password
@@ -65,6 +66,11 @@ def dashboard(request):
         else [],
         "upcoming": appointments.filter(status__in=["pending","confirmed"], start__gt=now).order_by("-priority","start")[:20],
         "doctor": doctor,
+        "doctor_review_note": doctor.review_note if doctor else "",
+        "doctor_review_note_type": doctor.review_note_type if doctor else "",
+        "doctor_application_payment_pending": bool(
+            doctor and doctor.status == "inactive" and doctor.awaiting_woo_payment()
+        ),
         "has_doctor_checkout": bool(doctor and PlanRequest.objects.filter(
             doctor=doctor, quoted_usd__isnull=False
         ).exists()),
@@ -101,7 +107,9 @@ def admin_dashboard(request):
     if user.has_perm("directory.view_doctor"):
         registrations = User.objects.filter(role="doctor", doctor__isnull=True)
         if user.has_perm("accounts.view_user"):
-            context["doctor_registrations"] = registrations.order_by("-date_joined", "-pk")[:12]
+            context["pending_doctor_registrations"] = registrations.filter(
+                Q(is_active=True) | Q(awaiting_activation=True)
+            ).order_by("-date_joined", "-pk")[:12]
         pending = Doctor.objects.filter(status="pending")
         context["pending_count"] = pending.count()
         context["applications"] = pending.order_by("-created")[:12]
@@ -142,6 +150,33 @@ def admin_dashboard(request):
 @admin_required("directory.change_doctor")
 @transaction.atomic
 def moderate(request, pk, action):
+    if action in ("reject", "request-corrections"):
+        doctor = get_object_or_404(Doctor.objects.select_for_update(), pk=pk, status="pending")
+        note = request.POST.get("reason", "").strip()
+        if not note or len(note) > 3000:
+            messages.error(request, "Enter a reason (up to 3,000 characters).")
+            return redirect("admin-doctor-detail", pk=pk)
+        doctor.review_note = note
+        doctor.review_note_type = "rejection" if action == "reject" else "correction"
+        doctor.review_note_updated = timezone.now()
+        update_fields = ["review_note", "review_note_type", "review_note_updated"]
+        if action == "reject":
+            doctor.status = "rejected"
+            doctor.save(update_fields=["status", *update_fields])
+            finish_review(doctor, request.user)
+        else:
+            doctor.save(update_fields=update_fields)
+            if doctor.owner_id:
+                from care.notifications import notify
+                notify(doctor.owner, event="profile_corrections_requested", reference=doctor.pk)
+                from django.core.mail import send_mail
+                transaction.on_commit(lambda: send_mail(
+                    "Best Doctor profile corrections requested",
+                    f"Please review and respond to the requested profile corrections:\n\n{note}",
+                    None, [doctor.owner.email], fail_silently=True,
+                ))
+        record_admin_action(request.user, doctor, "doctor_" + action.replace("-", "_"))
+        return redirect("admin-doctor-detail", pk=pk)
     if action in ("approve", "reject"):
         doctor = get_object_or_404(
             Doctor.objects.select_for_update(), pk=pk, status="pending"
@@ -152,7 +187,10 @@ def moderate(request, pk, action):
         doctor.status = "approved" if action == "approve" else "rejected"
         if action == "approve":
             doctor.verified = True
-        doctor.save(update_fields=["status", "verified"])
+            doctor.review_note = ""
+            doctor.review_note_type = ""
+            doctor.review_note_updated = None
+        doctor.save(update_fields=["status", "verified", "review_note", "review_note_type", "review_note_updated"])
         finish_review(doctor, request.user)
         record_admin_action(request.user, doctor, f"doctor_{action}")
     elif action in ("suspend", "reactivate", "deactivate", "verify", "unverify"):

@@ -21,17 +21,17 @@ from .verification import normalize_phone
 
 PLAN_COPY = {
     "basic": {
-        "en": ("Basic", ("Standard Listing",)),
+        "en": ("Basic", ("Standard listing",)),
         "bn": ("বেসিক", ("সাধারণ তালিকাভুক্তি",)),
         "icon": "bi-hospital",
     },
     "standard": {
-        "en": ("Standard", ("Own Phone Number", "Website", "SEO", "Tags", "Verified Badge")),
+        "en": ("Standard", ("Own number", "Website", "SEO", "Tags", "Verified badge")),
         "bn": ("স্ট্যান্ডার্ড", ("নিজস্ব ফোন নম্বর", "ওয়েবসাইট", "সার্চ ইঞ্জিন অপটিমাইজেশন", "ট্যাগ", "যাচাইকৃত ব্যাজ")),
         "icon": "bi-patch-check",
     },
     "pro": {
-        "en": ("Pro", ("Top Placement", "Email Alerts", "WhatsApp Alerts", "SMS Alerts")),
+        "en": ("Pro", ("Top placement", "Email alerts", "WhatsApp alerts", "SMS alerts")),
         "bn": ("প্রো", ("তালিকার শীর্ষে স্থান", "ইমেইল বিজ্ঞপ্তি", "হোয়াটসঅ্যাপ বিজ্ঞপ্তি", "এসএমএস বিজ্ঞপ্তি")),
         "icon": "bi-stars",
     },
@@ -40,7 +40,7 @@ PLAN_COPY = {
 
 def needs_onboarding(user):
     return (
-        user.is_authenticated and user.is_active and user.email_verified
+        user.is_authenticated and user.is_active
         and user.role == "doctor" and not Doctor.objects.filter(owner=user).exists()
     )
 
@@ -52,6 +52,18 @@ def listing_plans():
     ).order_by("code")
 
 
+def plan_content(code, plan, language):
+    title, defaults = PLAN_COPY[code][language]
+    configured = getattr(plan, f"benefits_{language}", "")
+    benefits = [line.strip() for line in configured.splitlines() if line.strip()]
+    if plan:
+        if language == "en" or plan.label != PLAN_COPY[code]["en"][0]:
+            title = plan.label
+        if language == "bn" and plan.label_bn:
+            title = plan.label_bn
+    return {"title": title, "benefits": benefits or defaults}
+
+
 def onboarding_route(user):
     if user.onboarding_plan_id and DoctorProfileCompletion.objects.filter(owner=user).exists():
         return "doctor-profile-completion"
@@ -59,13 +71,21 @@ def onboarding_route(user):
 
 
 class DoctorJoinForm(forms.Form):
-    full_name = forms.CharField(max_length=150, label="Full Name")
-    email = forms.EmailField(label="Email Address", max_length=254)
-    phone = forms.CharField(
-        max_length=32, label="Phone Number", widget=forms.TextInput(attrs={"type": "tel"})
+    full_name = forms.CharField(
+        max_length=150, label="Full Name", widget=forms.TextInput(attrs={"autocomplete": "name"}),
     )
-    password1 = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput)
-    password2 = forms.CharField(label="Confirm Password", strip=False, widget=forms.PasswordInput)
+    email = forms.EmailField(
+        max_length=254, label="Email Address", widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+    phone = forms.CharField(
+        max_length=32, label="Phone Number", widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"})
+    )
+    password1 = forms.CharField(
+        label="Password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+    password2 = forms.CharField(
+        label="Confirm Password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
 
     def __init__(self, *args, language="en", **kwargs):
         super().__init__(*args, **kwargs)
@@ -109,7 +129,7 @@ class DoctorJoinForm(forms.Form):
             phone=data.get("phone", ""),
             role="doctor",
             is_active=True,
-            awaiting_activation=True,
+            awaiting_activation=False,
         )
         password = data.get("password1")
         if password:
@@ -131,11 +151,14 @@ class DoctorJoinForm(forms.Form):
 
 @never_cache
 def join_doctor(request):
-    from .views import send_activation
     from care.notifications import notify, notify_admins
 
     if request.user.is_authenticated:
-        return redirect("dashboard")
+        if request.user.role == "doctor":
+            if needs_onboarding(request.user) or request.user.awaiting_activation:
+                return redirect(onboarding_route(request.user))
+            return redirect("dashboard")
+        return render(request, "registration/doctor_join.html", {"switch_account": True})
     language = get_lang(request)
     with override(language):
         form = DoctorJoinForm(
@@ -144,7 +167,8 @@ def join_doctor(request):
         )
         if request.method == "POST" and form.is_valid():
             try:
-                user = form.save()
+                with transaction.atomic():
+                    user = form.save()
             except IntegrityError:
                 form.add_error("email", form.text(
                     "This email is already associated with an account.",
@@ -155,9 +179,7 @@ def join_doctor(request):
                 notify(user, **values)
                 notify_admins(**values)
                 login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
-                sent, _ = send_activation(user, request=request, language=language)
-                request.session["doctor_activation_sent"] = sent
-                return redirect("dashboard")
+                return redirect("doctor-onboarding")
         return render(request, "registration/doctor_join.html", {"form": form})
 
 
@@ -165,17 +187,7 @@ def join_doctor(request):
 @never_cache
 def doctor_onboarding(request):
     if not request.user.is_authenticated:
-        if "doctor_activation_sent" not in request.session:
-            return redirect("doctor-login")
-        return render(request, "registration/doctor_onboarding.html", {
-            "activation_pending": True,
-            "activation_sent": request.session["doctor_activation_sent"],
-        })
-    if request.user.role == "doctor" and request.user.awaiting_activation and not request.user.email_verified:
-        return render(request, "registration/doctor_onboarding.html", {
-            "verification_required": True,
-            "activation_sent": request.session.get("doctor_activation_sent"),
-        })
+        return redirect("doctor-login")
     if not needs_onboarding(request.user):
         return redirect("dashboard")
 
@@ -202,14 +214,15 @@ def doctor_onboarding(request):
         available = {plan.code: plan for plan in plans}
         for code, copy in PLAN_COPY.items():
             plan = available.get(code)
-            title, defaults = copy[language]
-            configured = getattr(plan, f"benefits_{language}", "")
-            benefits = [line.strip() for line in configured.splitlines() if line.strip()]
-            price = plan.monthly_usd if plan else None
+            price = checkout_total = ""
+            if plan and code != "basic":
+                display_bdt = plan.display_currency == "BDT" and plan.monthly_bdt is not None
+                price = f"৳{plan.monthly_bdt:,.2f}" if display_bdt else f"${plan.monthly_usd:,.2f}"
+                if display_bdt or plan.term_months > 1:
+                    checkout_total = f"${plan.checkout_total_usd:,.2f} USD"
             cards.append({
-                "plan": plan, "code": code, "title": title,
-                "benefits": benefits or defaults, "icon": copy["icon"],
-                "price": format(price, ",.0f" if price == int(price) else ",.2f") if price is not None else "",
+                "plan": plan, "code": code, **plan_content(code, plan, language), "icon": copy["icon"],
+                "price": price, "checkout_total": checkout_total,
             })
     return render(request, "registration/doctor_onboarding.html", {
         "cards": cards,

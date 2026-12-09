@@ -8,6 +8,7 @@
   <p>{{ "Step"|appointment_label:lang }} 6 / 6 · {{ "Payment"|appointment_label:lang }}</p>
   <div class="panel">
     {% include "care/booking_summary.html" with chamber=booking.chamber doctor=booking.chamber.doctor start=booking.start fee=booking.fee %}
+    <dl class="info-list"><dt>{{ "Patient"|appointment_label:lang }}</dt><dd>{{ booking.name }}{% if booking.age != None %} · {{ booking.age }}{% endif %}{% if booking.gender %} · {{ booking.gender }}{% endif %}</dd><dt>{{ "Phone"|appointment_label:lang }}</dt><dd>{{ booking.phone }}</dd>{% if booking.email %}<dt>{{ "Email"|appointment_label:lang }}</dt><dd>{{ booking.email }}</dd>{% endif %}{% if booking.message %}<dt>{{ "Problem description"|appointment_label:lang }}</dt><dd>{{ booking.message }}</dd>{% endif %}</dl>
     {% if error %}<p class="alert alert-danger" role="alert">{{ "Payment could not start. Please try again."|appointment_label:lang }}</p>{% endif %}
     {% if status_error %}<p class="alert alert-danger" role="alert">{% if lang == "bn" %}এখন পেমেন্ট যাচাই করা যাচ্ছে না। আবার চেষ্টা করুন।{% else %}Payment status could not be checked. Please try again.{% endif %}</p>{% endif %}
     {% if payment.status == "refund_required" %}
@@ -23,7 +24,22 @@
       {% elif payment.status == "pending" or payment.status == "failed" %}
         {% if payment.order_id %}<p role="status">{{ "Payment confirmation is pending. Refresh this page to check again."|appointment_label:lang }}</p>{% endif %}
         <form method="post">{% csrf_token %}
-          <button class="btn btn-primary">{% if payment.status == "failed" %}{{ "Retry payment"|appointment_label:lang }}{% else %}{{ "Pay securely"|appointment_label:lang }}{% endif %}</button>
+          <fieldset style="border:0;padding:0;margin:.75rem 0">
+            <legend style="font-weight:600;margin-bottom:.45rem">{% if lang == "bn" %}পেমেন্ট মাধ্যম নির্বাচন করুন{% else %}Select Payment Method{% endif %}</legend>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+              {% for m in payment_methods %}
+                <label class="panel" style="display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .75rem;cursor:pointer;margin:0">
+                  <input type="radio" name="payment_method" value="{{ m.code }}"{% if payment.method == m.code or not payment.method and forloop.first %} checked{% endif %} required>
+                  <span><strong>{{ m.label }}</strong>{% if m.account_number %} · {{ m.account_number }}{% endif %}{% if m.account_type %} ({{ m.account_type }}){% endif %}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% if not woo_configured %}
+            <button class="btn btn-primary">{% if lang == "bn" %}পেমেন্ট নিশ্চিত করুন{% else %}Confirm Payment{% endif %}</button>
+          {% else %}
+            <button class="btn btn-primary">{% if payment.status == "failed" %}{{ "Retry payment"|appointment_label:lang }}{% else %}{{ "Pay securely"|appointment_label:lang }}{% endif %}</button>
+          {% endif %}
         </form>
       {% endif %}
     {% elif payment.status == "expired" or payment and booking.status == "pending" and not hold_open %}

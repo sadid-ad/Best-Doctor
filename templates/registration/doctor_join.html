@@ -1,9 +1,16 @@
-{% extends "base.html" %}
-{% block title %}{% if lang == "bn" %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %} · BEST DOCTORS{% endblock %}
-{% block body %}
-<section class="wrap section narrow">
-  <div class="panel">
-    <h1>{% if lang == "bn" %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</h1>
+{% extends "registration/doctor_portal.html" %}
+{% block title %}{% if lang == "bn" %}ডাক্তার নিবন্ধন{% else %}Doctor Registration{% endif %} · BEST DOCTORS{% endblock %}
+{% block doctor_form %}
+  <h1>{% if lang == "bn" %}ডাক্তার নিবন্ধন{% else %}Doctor Registration{% endif %}</h1>
+  {% if switch_account %}
+    <p class="sub">{% if lang == "bn" %}ডাক্তার অ্যাকাউন্ট তৈরি করতে বর্তমান অ্যাকাউন্ট থেকে লগআউট করুন।{% else %}Sign out of your current account to create a doctor account.{% endif %}</p>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'doctor-join' %}">
+      <button type="submit" class="btn btn-primary btn-block">{% if lang == "bn" %}লগআউট করুন{% else %}Sign out{% endif %}</button>
+    </form>
+  {% else %}
+    <p class="sub">{% if lang == "bn" %}পরের ধাপে ইমেইল যাচাই করে আপনার প্ল্যান বেছে নিন।{% else %}Verify your email in the next step to choose your plan.{% endif %}</p>
     <form method="post">
       {% csrf_token %}
       {{ form.non_field_errors }}
@@ -14,11 +21,7 @@
           {{ field.errors }}
         </div>
       {% endfor %}
-      <button type="submit" class="btn btn-primary">{% if lang == "bn" %}অ্যাকাউন্ট তৈরি করুন{% else %}Create doctor account{% endif %}</button>
+      <button type="submit" class="btn btn-primary btn-block">{% if lang == "bn" %}অ্যাকাউন্ট তৈরি করুন{% else %}Create doctor account{% endif %}</button>
     </form>
-    <p class="auth-links">
-      <a href="{% url 'doctor-login' %}">{{ ui.login_doctor }}</a>
-    </p>
-  </div>
-</section>
+  {% endif %}
 {% endblock %}

@@ -38,11 +38,13 @@ if (toggle) {
   });
 }
 
-for (const [parent, child] of [['division', 'district'], ['district', 'upazila']]) {
+for (const [parent, child] of [['division', 'district'], ['district', 'upazila'], ['chamber_district', 'chamber_city']]) {
   const source = document.querySelector('select[name=' + parent + ']');
-  const target = document.querySelector('select[name=' + child + ']') || (child === 'upazila' && document.querySelector('select[name=location]'));
+  const profileForm = source?.form?.id === 'doctor-profile-form';
+  const target = document.querySelector('select[name=' + child + ']')
+    || (child === 'upazila' && document.querySelector(profileForm ? '#doctor-profile-form select[name=city]' : 'select[name=location]'));
   if (!source || !target) continue;
-  const directoryOptions = source.form?.matches('#doctor-search, #hospital-search')
+  const directoryOptions = source.form?.matches('#doctor-search, #hospital-search, #doctor-profile-form')
     ? Array.from(target.options, option => new Option(option.text, option.value))
     : null;
   source.addEventListener('change', async () => {
@@ -53,10 +55,11 @@ for (const [parent, child] of [['division', 'district'], ['district', 'upazila']
       target.dispatchEvent(new Event('change'));
       return;
     }
-    target.replaceChildren(new Option(document.documentElement.lang === 'bn' ? (child === 'district' ? 'জেলা বেছে নিন' : child === 'upazila' ? 'উপজেলা / থানা বেছে নিন' : 'বিভাগ বেছে নিন') : 'Select ' + child, ''));
+    const location = child === 'chamber_city' ? 'upazila' : child;
+    target.replaceChildren(new Option(document.documentElement.lang === 'bn' ? (location === 'district' ? 'জেলা বেছে নিন' : 'উপজেলা / থানা বেছে নিন') : 'Select ' + location, ''));
     target.dispatchEvent(new Event('change'));
     if (!value) return;
-    const response = await fetch('/locations/options/?' + parent + '=' + encodeURIComponent(value));
+    const response = await fetch('/locations/options/?' + (parent === 'chamber_district' ? 'district' : parent) + '=' + encodeURIComponent(value));
     if (!response.ok || source.value !== value) return;
     for (const item of await response.json()) {
       const label = directoryOptions && document.documentElement.lang !== 'bn' ? item.name : item.name_bn || item.name;

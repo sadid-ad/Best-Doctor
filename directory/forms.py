@@ -16,13 +16,21 @@ phone_validator = RegexValidator(
 )
 
 
-def save_primary_chamber(doctor, *, name, address, phone, fee, days, opens, closes):
+def save_chamber(doctor, *, name, clinic_name, hospital, location, address, phone, fee, days, opens, closes):
     chamber = Chamber.objects.create(
-        doctor=doctor, hospital=doctor.hospital, location=doctor.location,
-        name=name, clinic_name=name if not doctor.hospital_id else "", address=address, phone=phone, fee=fee,
+        doctor=doctor, hospital=hospital, location=location, name=name, clinic_name=clinic_name,
+        address=address, phone=phone, fee=fee,
     )
     Schedule.objects.bulk_create(
         [Schedule(chamber=chamber, weekday=day, opens=opens, closes=closes) for day in days]
+    )
+
+
+def save_primary_chamber(doctor, *, name, address, phone, fee, days, opens, closes):
+    save_chamber(
+        doctor, name=name, clinic_name=name if not doctor.hospital_id else "",
+        hospital=doctor.hospital, location=doctor.location, address=address, phone=phone,
+        fee=fee, days=days, opens=opens, closes=closes,
     )
 
 

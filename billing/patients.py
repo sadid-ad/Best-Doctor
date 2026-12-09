@@ -34,7 +34,7 @@ def active_subscription(user):
 
 
 def features(user):
-    if not user.is_authenticated or not user.is_active or user.role != "patient":
+    if not user or not user.is_authenticated or not user.is_active or user.role != "patient":
         return set()
     now = timezone.now()
     terms = PatientSubscription.objects.filter(

@@ -40,7 +40,7 @@ def finish_review(doctor, actor=None):
                 start = timezone.now()
                 Subscription.objects.create(
                     doctor=doctor, plan=doctor.owner.onboarding_plan,
-                    starts=start, expires=add_months(start, 1),
+                    starts=start, expires=add_months(start, doctor.owner.onboarding_plan.term_months),
                 )
         if doctor.requested_plan in ("standard", "pro") and not PlanRequest.objects.filter(
             doctor=doctor, quoted_usd__isnull=False
@@ -52,16 +52,19 @@ def finish_review(doctor, actor=None):
     elif doctor.status in ("rejected", "suspended") and doctor.owner_id:
         User.objects.filter(pk=doctor.owner_id).update(is_active=False)
     message = f"Profile review status: {doctor.status}."
+    if doctor.review_note:
+        message += f"\n\nAdmin note: {doctor.review_note}"
     if doctor.owner_id:
         event = f"profile_{doctor.status}" if doctor.status in ("approved", "rejected") else "account_activity"
         notify(doctor.owner, event=event, reference=doctor.pk)
-    elif doctor.review_email:
+    recipient = doctor.owner.email if doctor.owner_id else doctor.review_email
+    if recipient and (doctor.status == "rejected" or not doctor.owner_id):
         transaction.on_commit(
             lambda: send_mail(
                 "Best Doctor profile review",
                 message,
                 None,
-                [doctor.review_email],
+                [recipient],
                 fail_silently=True,
             )
         )

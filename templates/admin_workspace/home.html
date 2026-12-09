@@ -29,12 +29,17 @@
   {% if perms.care.view_notification %}<a class="panel" href="/operations/notifications/">{{ "Notifications"|ops_label:lang }}</a>{% endif %}
   {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}<a class="panel" href="/operations/reports/">{{ "Reports"|ops_label:lang }}</a>{% endif %}
 </div>
-{% if doctor_registrations %}
-<section class="panel">
-  <h2>{% if lang == "bn" %}সাম্প্রতিক ডাক্তার নিবন্ধন{% else %}Recent Doctor Registrations{% endif %}</h2>
-  <ul>{% for account in doctor_registrations %}
-    <li><a href="{% url 'admin-doctor-account' account.pk %}">{{ account.get_full_name|default:account.username }}</a> · {{ account.email }} · {{ account.date_joined|date }}</li>
-  {% endfor %}</ul>
+{% if perms.directory.view_doctor and perms.accounts.view_user %}
+<section class="panel" aria-labelledby="pending-doctor-registrations">
+  <h2 id="pending-doctor-registrations">{% if lang == "bn" %}অপেক্ষমাণ ডাক্তার নিবন্ধন{% else %}Pending Doctor Registrations{% endif %}</h2>
+  {% if pending_doctor_registrations %}
+    <ul>{% for account in pending_doctor_registrations %}
+      <li><a href="{% url 'admin-doctor-account' account.pk %}">{{ account.get_full_name|default:account.username }}</a> · {{ account.email }} · {{ account.date_joined|date }}</li>
+    {% endfor %}</ul>
+    <a href="{% url 'admin-doctors' %}?status=onboarding">{% if lang == "bn" %}সব অপেক্ষমাণ নিবন্ধন দেখুন{% else %}View all pending registrations{% endif %}</a>
+  {% else %}
+    <p>{% if lang == "bn" %}অপেক্ষমাণ কোনো নিবন্ধন নেই।{% else %}No pending registrations.{% endif %}</p>
+  {% endif %}
 </section>
 {% endif %}
 {% if applications %}

@@ -1,5 +1,6 @@
 import logging
 import unicodedata
+from copy import copy
 from uuid import uuid4
 from urllib.parse import unquote, urlsplit
 
@@ -10,7 +11,7 @@ from django.contrib.auth import authenticate, login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
@@ -149,6 +150,19 @@ class RoleLoginView(LoginView):
         if user.role == "doctor":
             return "/dashboard/"
         return "/dashboard/"
+
+
+class DoctorLoginView(RoleLoginView):
+    template_name = "registration/doctor_login.html"
+
+    def form_valid(self, form):
+        if form.get_user().role != "doctor":
+            form.add_error(
+                None, "ডাক্তার অ্যাকাউন্ট দিয়ে লগইন করুন।" if get_lang(self.request) == "bn"
+                else "Sign in with a doctor account.",
+            )
+            return self.form_invalid(form)
+        return super().form_valid(form)
 
 
 class AdminLoginView(RoleLoginView):
@@ -397,8 +411,28 @@ class DoctorSignupForm(forms.Form):
 # ---------------------------------------------------------------------------
 
 
+class DoctorEmailVerificationTokenGenerator(PasswordResetTokenGenerator):
+    key_salt = "accounts.doctor-email-verification"
+
+    def _make_hash_value(self, user, timestamp):
+        # A pending doctor can sign back in before opening the verification email.
+        verification_user = copy(user)
+        verification_user.last_login = None
+        return super()._make_hash_value(verification_user, timestamp)
+
+
+doctor_email_verification_tokens = DoctorEmailVerificationTokenGenerator()
+
+
+def _activation_token_generator(user):
+    if user.role == "doctor" and user.is_active and user.awaiting_activation:
+        return doctor_email_verification_tokens
+    return default_token_generator
+
+
 def get_activation_url(user, request=None):
-    url = reverse("activate", args=[user.pk, default_token_generator.make_token(user)])
+    generator = _activation_token_generator(user)
+    url = reverse("activate", args=[user.pk, generator.make_token(user)])
     if request is not None:
         return request.build_absolute_uri(url)
     return settings.PUBLIC_ORIGIN + url
@@ -489,12 +523,18 @@ def activate(request, pk, token):
     if user.is_active and not user.awaiting_activation:
         messages.info(request, "Your account is already activated. Please sign in.")
         return redirect(login_route)
-    if user.awaiting_activation and default_token_generator.check_token(user, token):
+    generator = _activation_token_generator(user)
+    if user.awaiting_activation and (
+        generator.check_token(user, token)
+        or (generator is not default_token_generator and default_token_generator.check_token(user, token))
+    ):
         user.is_active = True
         user.awaiting_activation = False
         user.email_verified = True
         user.save(update_fields=["is_active", "awaiting_activation", "email_verified"])
         if user.role == "doctor" and request.user.pk == user.pk:
+            if needs_onboarding(user):
+                return redirect(onboarding_route(user))
             return redirect("dashboard")
         messages.success(request, "Your account is activated. Please sign in.")
         return redirect(login_route)

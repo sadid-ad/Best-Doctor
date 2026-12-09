@@ -1,0 +1,61 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy l10n %}
+{% block workspace %}
+<div class="admin-heading">
+  <h1>{% if lang == "bn" %}নতুন ডাক্তার নিবন্ধন{% else %}New Doctor Registrations{% endif %}</h1>
+  <div class="admin-actions">
+    <a href="{% url 'admin-doctors' %}">{% if lang == "bn" %}বিদ্যমান ডাক্তার{% else %}Existing Doctors{% endif %}</a>
+  </div>
+</div>
+
+<form method="get" class="panel admin-filters">
+  <label>{% if lang == "bn" %}নাম বা ইমেইল{% else %}Doctor Name or Email{% endif %}
+    <input type="search" name="q" value="{{ query }}" placeholder="{% if lang == 'bn' %}নাম বা ইমেইল লিখুন{% else %}Name or email{% endif %}">
+  </label>
+  <button class="btn btn-primary" type="submit">{{ "Search"|ops_label:lang }}</button>
+  <a href="{% url 'admin-doctor-registrations' %}">{{ "Reset"|ops_label:lang }}</a>
+</form>
+
+<div class="panel admin-table">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Doctor</th>
+        <th scope="col">Contact</th>
+        <th scope="col">Selected Plan</th>
+        <th scope="col">Registered</th>
+        <th scope="col">Payment Status</th>
+        <th scope="col">Registration Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in page %}
+      <tr>
+        <td><strong>{{ doc.name }}</strong>{% if doc.specialty %}<br><small>{{ doc.specialty.name }}</small>{% endif %}</td>
+        <td>
+          {{ doc.owner.email|default:doc.review_email }}
+          {% if doc.owner.phone or doc.phone %}<br><small>{{ doc.owner.phone|default:doc.phone }}</small>{% endif %}
+        </td>
+        <td>{{ doc.requested_plan|default:"basic"|title }}</td>
+        <td>{{ doc.created|date }}</td>
+        <td><span class="pill">{{ doc.payment_status_label }}</span></td>
+        <td><span class="pill">{{ doc.status }}</span></td>
+        <td>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+            <a class="btn btn-outline btn-sm" href="{% url 'admin-doctor-detail' doc.pk %}">{% if lang == "bn" %}বিস্তারিত ও নথি{% else %}Registration &amp; Docs{% endif %}</a>
+            {% if doc.status == "pending" and perms.directory.change_doctor %}
+              <form method="post" action="{% url 'admin-doctor-moderate' doc.pk 'approve' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
+              <form method="post" action="{% url 'admin-doctor-moderate' doc.pk 'reject' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">{% if lang == "bn" %}কোনো নতুন নিবন্ধন পাওয়া যায়নি।{% else %}No new doctor registrations found.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "admin_workspace/pagination.html" %}
+{% endblock %}

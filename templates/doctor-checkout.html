@@ -32,7 +32,22 @@
         {% endif %}
         <form method="post">
           {% csrf_token %}
-          <button class="btn btn-primary" type="submit">{% if lang == "bn" %}পেমেন্ট পাতায় যান{% else %}Continue to WooCommerce{% endif %}</button>
+          <fieldset style="border:0;padding:0;margin:.75rem 0">
+            <legend style="font-weight:600;margin-bottom:.45rem">{% if lang == "bn" %}পেমেন্ট মাধ্যম নির্বাচন করুন{% else %}Select Payment Method{% endif %}</legend>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+              {% for m in payment_methods %}
+                <label class="panel" style="display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .75rem;cursor:pointer;margin:0">
+                  <input type="radio" name="payment_method" value="{{ m.code }}"{% if woo_order.payment_method == m.code or not woo_order.payment_method and forloop.first %} checked{% endif %} required>
+                  <span><strong>{{ m.label }}</strong>{% if m.account_number %} · {{ m.account_number }}{% endif %}{% if m.account_type %} ({{ m.account_type }}){% endif %}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% if not woo_configured %}
+            <button class="btn btn-primary" type="submit">{% if lang == "bn" %}পেমেন্ট নিশ্চিত করুন{% else %}Confirm Payment{% endif %}</button>
+          {% else %}
+            <button class="btn btn-primary" type="submit">{% if lang == "bn" %}পেমেন্ট পাতায় যান{% else %}Continue to WooCommerce{% endif %}</button>
+          {% endif %}
         </form>
       {% endif %}
       {% if woo_order.order_id and woo_order.status != "settled" and woo_order.status != "cancelled" %}

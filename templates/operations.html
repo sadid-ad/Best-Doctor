@@ -48,6 +48,7 @@
       <dt>{{ "Transaction ID"|appointment_label:lang }}</dt><dd>{{ appointment_payment.transaction_id|default:"—" }}</dd>
       <dt>{{ "Amount received"|appointment_label:lang }}</dt><dd>{{ appointment_payment.received_currency }} {{ appointment_payment.received_amount|default_if_none:"—" }}</dd>
     </dl>
+    {% if appointment_payment_history %}<h2>{{ "Payment history"|appointment_label:lang }}</h2><ul>{% for event in appointment_payment_history %}<li>{{ event.created|date:"DATETIME_FORMAT" }} · {{ event.status|appointment_label:lang }} · {{ event.amount|default:"—" }} {{ event.currency }}{% if event.transaction_id %} · {{ event.transaction_id }}{% endif %}</li>{% endfor %}</ul>{% endif %}
     {% endif %}
     {% if perms.care.change_appointment %}<form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
       {% csrf_token %}

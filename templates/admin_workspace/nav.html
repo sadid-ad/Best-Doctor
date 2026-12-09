@@ -1,13 +1,128 @@
 {% load admin_copy %}
-<nav class="admin-nav" aria-label="{{ 'Admin dashboard'|ops_label:lang }}" lang="{{ lang }}">
-  <div class="wrap">
-    <a href="{% url 'dashboard' %}">{{ "Admin dashboard"|ops_label:lang }}</a>
-    {% if perms.directory.view_doctor %}<a href="{% url 'admin-doctors' %}">{{ "Doctor management"|ops_label:lang }}</a>{% endif %}
-    {% if perms.accounts.view_user %}<a href="/operations/accounts/?role=patient">{{ "Patients"|ops_label:lang }}</a>{% endif %}
-    {% if perms.care.view_appointment %}<a href="/operations/appointments/">{{ "Appointments"|ops_label:lang }}</a>{% endif %}
-    {% if perms.billing.view_payment or perms.billing.view_patientpayment or perms.care.view_appointment %}<a href="{% url 'admin-payments' %}">{{ "Payments"|ops_label:lang }}</a>{% endif %}
-    {% if perms.care.view_notification %}<a href="{% url 'notification-admin' %}">{{ "Notifications"|ops_label:lang }}</a>{% endif %}
-    <a href="/operations/">{{ "Operations"|ops_label:lang }}</a>
-    {% if perms.admin.view_logentry %}<a href="{% url 'admin-activity' %}">{{ "Admin activity"|ops_label:lang }}</a>{% endif %}
+{% with url_name=request.resolver_match.url_name path=request.path %}
+<aside class="admin-sidebar" id="admin-sidebar" aria-label="{{ 'Admin dashboard'|ops_label:lang }}" lang="{{ lang }}">
+  <div class="admin-sidebar-brand">
+    <i class="bi bi-heart-pulse-fill" aria-hidden="true"></i>
+    <span>BEST DOCTORS Admin</span>
   </div>
-</nav>
+
+  <details class="admin-nav-group" open>
+    <summary>{% if lang == "bn" %}সারসংক্ষেপ{% else %}Overview{% endif %} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div class="admin-nav-links">
+      <a href="{% url 'dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-speedometer2" aria-hidden="true"></i> {{ "Admin dashboard"|ops_label:lang }}
+      </a>
+      {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}
+      <a href="/operations/reports/" class="{% if '/operations/reports/' in path %}active{% endif %}">
+        <i class="bi bi-bar-chart-line" aria-hidden="true"></i> {{ "Reports"|ops_label:lang }}
+      </a>
+      {% endif %}
+    </div>
+  </details>
+
+  <details class="admin-nav-group" open>
+    <summary>{% if lang == "bn" %}ডাক্তার ও হাসপাতাল{% else %}Doctors &amp; Hospitals{% endif %} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div class="admin-nav-links">
+      {% if perms.directory.view_doctor %}
+      <a href="{% url 'admin-doctors' %}" class="{% if url_name == 'admin-doctors' or url_name == 'admin-doctor-detail' %}active{% endif %}">
+        <i class="bi bi-person-badge" aria-hidden="true"></i> {% if lang == "bn" %}বিদ্যমান ডাক্তার{% else %}Existing Doctors{% endif %}
+      </a>
+      <a href="{% url 'admin-doctor-registrations' %}" class="{% if url_name == 'admin-doctor-registrations' %}active{% endif %}">
+        <i class="bi bi-person-plus" aria-hidden="true"></i> {% if lang == "bn" %}নতুন ডাক্তার নিবন্ধন{% else %}New Registrations{% endif %}
+      </a>
+      {% endif %}
+      {% if perms.directory.add_doctor %}
+      <a href="{% url 'admin-add-doctor' %}" class="{% if url_name == 'admin-add-doctor' %}active{% endif %}">
+        <i class="bi bi-plus-circle" aria-hidden="true"></i> {{ "Add doctor"|ops_label:lang }}
+      </a>
+      {% endif %}
+      {% if perms.directory.view_hospital %}
+      <a href="/operations/hospitals/" class="{% if '/operations/hospitals/' in path %}active{% endif %}">
+        <i class="bi bi-hospital" aria-hidden="true"></i> {{ "Hospitals"|ops_label:lang }}
+      </a>
+      {% endif %}
+      {% if perms.directory.view_chamber %}
+      <a href="/operations/chambers/" class="{% if '/operations/chambers/' in path %}active{% endif %}">
+        <i class="bi bi-building" aria-hidden="true"></i> {{ "Chambers"|ops_label:lang }}
+      </a>
+      {% endif %}
+    </div>
+  </details>
+
+  <details class="admin-nav-group" open>
+    <summary>{% if lang == "bn" %}রোগী ও অ্যাপয়েন্টমেন্ট{% else %}Patients &amp; Care{% endif %} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div class="admin-nav-links">
+      {% if perms.accounts.view_user %}
+      <a href="/operations/accounts/?role=patient" class="{% if '/operations/accounts/' in path %}active{% endif %}">
+        <i class="bi bi-people" aria-hidden="true"></i> {{ "Patients"|ops_label:lang }}
+      </a>
+      {% endif %}
+      {% if perms.care.view_appointment %}
+      <a href="/operations/appointments/" class="{% if '/operations/appointments/' in path %}active{% endif %}">
+        <i class="bi bi-calendar2-check" aria-hidden="true"></i> {{ "Appointments"|ops_label:lang }}
+      </a>
+      {% endif %}
+    </div>
+  </details>
+
+  <details class="admin-nav-group" open>
+    <summary>{% if lang == "bn" %}পেমেন্ট ও বিলিং{% else %}Payments &amp; Billing{% endif %} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div class="admin-nav-links">
+      {% if perms.billing.view_payment or perms.billing.view_patientpayment or perms.care.view_appointment %}
+      <a href="{% url 'admin-payments' %}" class="{% if url_name == 'admin-payments' %}active{% endif %}">
+        <i class="bi bi-credit-card" aria-hidden="true"></i> {{ "Payments"|ops_label:lang }}
+      </a>
+      {% endif %}
+      {% if perms.care.view_appointment %}
+      <a href="{% url 'admin-patient-payments' %}" class="{% if url_name == 'admin-patient-payments' %}active{% endif %}">
+        <i class="bi bi-wallet2" aria-hidden="true"></i> {% if lang == "bn" %}রোগীর পেমেন্ট{% else %}Patient Payments{% endif %}
+      </a>
+      {% endif %}
+      {% if perms.billing.view_payment %}
+      <a href="{% url 'admin-doctor-payments' %}" class="{% if url_name == 'admin-doctor-payments' %}active{% endif %}">
+        <i class="bi bi-cash-coin" aria-hidden="true"></i> {% if lang == "bn" %}ডাক্তারের পেমেন্ট{% else %}Doctor Payments{% endif %}
+      </a>
+      {% endif %}
+      {% if perms.billing.change_payment %}
+      <a href="{% url 'admin-payment-settings' %}" class="{% if url_name == 'admin-payment-settings' %}active{% endif %}">
+        <i class="bi bi-gear" aria-hidden="true"></i> {% if lang == "bn" %}পেমেন্ট নম্বর সেটিংস{% else %}Payment Number Settings{% endif %}
+      </a>
+      {% endif %}
+      {% if perms.billing.view_planrequest %}
+      <a href="/operations/billing-requests/" class="{% if '/operations/billing-requests/' in path %}active{% endif %}">
+        <i class="bi bi-receipt" aria-hidden="true"></i> {{ "Billing requests"|ops_label:lang }}
+      </a>
+      {% endif %}
+      {% if perms.billing.view_subscription %}
+      <a href="/operations/subscriptions/" class="{% if '/operations/subscriptions/' in path %}active{% endif %}">
+        <i class="bi bi-patch-check" aria-hidden="true"></i> {{ "Subscriptions"|ops_label:lang }}
+      </a>
+      {% endif %}
+    </div>
+  </details>
+
+  <details class="admin-nav-group" open>
+    <summary>{% if lang == "bn" %}সিস্টেম{% else %}System{% endif %} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div class="admin-nav-links">
+      {% if perms.care.view_notification %}
+      <a href="{% url 'notification-admin' %}" class="{% if url_name == 'notification-admin' %}active{% endif %}">
+        <i class="bi bi-bell" aria-hidden="true"></i> {{ "Notifications"|ops_label:lang }}
+      </a>
+      {% endif %}
+      <a href="/operations/" class="{% if path == '/operations/' %}active{% endif %}">
+        <i class="bi bi-sliders" aria-hidden="true"></i> {{ "Operations"|ops_label:lang }}
+      </a>
+      {% if perms.admin.view_logentry %}
+      <a href="{% url 'admin-activity' %}" class="{% if url_name == 'admin-activity' %}active{% endif %}">
+        <i class="bi bi-clock-history" aria-hidden="true"></i> {{ "Admin activity"|ops_label:lang }}
+      </a>
+      {% endif %}
+      {% if perms.accounts.add_user %}
+      <a href="{% url 'create-admin' %}" class="{% if url_name == 'create-admin' %}active{% endif %}">
+        <i class="bi bi-shield-plus" aria-hidden="true"></i> {{ "Create Admin"|ops_label:lang }}
+      </a>
+      {% endif %}
+    </div>
+  </details>
+</aside>
+{% endwith %}

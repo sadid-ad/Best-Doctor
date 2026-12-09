@@ -142,6 +142,32 @@ def doctors(request):
 
 @admin_required("directory.view_doctor")
 @never_cache
+def doctor_registrations(request):
+    query = request.GET.get("q", "").strip()[:200]
+    rows = (
+        Doctor.objects.filter(status__in=("pending", "inactive", "rejected"))
+        .select_related("owner", "specialty", "hospital", "profile_completion")
+        .order_by("-created", "-pk")
+    )
+    if query:
+        rows = rows.filter(
+            Q(name__icontains=query) | Q(owner__email__icontains=query) | Q(review_email__icontains=query)
+        )
+    page = Paginator(rows, 25).get_page(request.GET.get("page"))
+    for doc in page:
+        req = PlanRequest.objects.filter(doctor=doc).select_related("woo_order", "plan").order_by("-created").first()
+        doc.latest_plan_request = req
+        doc.payment_status_label = (
+            req.woo_order.status if req and hasattr(req, "woo_order") and req.woo_order else ("free" if doc.requested_plan == "basic" else "pending")
+        )
+    return render(request, "admin_workspace/doctor_registrations.html", {
+        "page": page,
+        "query": query,
+    })
+
+
+@admin_required("directory.view_doctor")
+@never_cache
 def doctor_detail(request, pk):
     if request.method == "POST":
         from .operations import operations

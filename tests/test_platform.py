@@ -2,7 +2,7 @@ import re
 from datetime import timedelta
 
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from accounts.models import User
 from care.models import Appointment, Review
@@ -88,12 +88,15 @@ class PlatformTests(TestCase):
 
         payment = booking.payment
         payment.order_id = booking.pk
-        payment.save(update_fields=["order_id"])
+        payment.product_id = 77
+        payment.save(update_fields=["order_id", "product_id"])
         with override_settings(WOO_PAYMENT_METHODS={"stripe"}):
             record_appointment_order(payment.order_id, {
                 "id": payment.order_id, "status": "processing", "total": str(payment.amount),
                 "currency": payment.currency, "payment_method": "stripe",
                 "transaction_id": f"settled-{booking.pk}", "date_paid_gmt": timezone.now().isoformat(),
+                "meta_data": [{"key": "best_doctors_appointment", "value": str(booking.pk)}],
+                "line_items": [{"product_id": 77, "quantity": 1, "total": str(payment.amount)}],
             })
 
     def test_public_routes(self):
@@ -141,7 +144,7 @@ class PlatformTests(TestCase):
         public_links = {
             "/", "/doctors/", "/hospitals/", "/specialties/", "/services/",
             "/blog/", "/contact/", "/diseases/", "/plans/", "/faq/",
-            "/doctor-registration/", "/accounts/login/admin/",
+            "/accounts/join/doctor/", "/accounts/login/admin/",
             "/language/bn/?next=/", "/language/en/?next=/",
         }
         for lang, join_label in (("en", "As a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
@@ -153,8 +156,8 @@ class PlatformTests(TestCase):
             self.assertIn(f'class="btn btn-primary btn-sm doctor-cta">{join_label}</a>', header)
             links = re.findall(r'<a href="([^"]+)"', header + footer)
             self.assertEqual(set(links), public_links)
-            self.assertEqual(links.count("/doctor-registration/"), 1)
-            self.assertNotIn("/doctor-registration/", footer)
+            self.assertEqual(links.count("/accounts/join/doctor/"), 1)
+            self.assertNotIn("/accounts/join/doctor/", footer)
             self.assertNotContains(response, "/accounts/register/patient/")
             self.assertNotContains(response, "Patient Login")
             self.assertNotContains(response, "Patient Registration")
@@ -460,6 +463,7 @@ class PlatformTests(TestCase):
         data = {
             "chamber": self.chamber.pk, "start": self.start.isoformat(), "name": "Patient",
             "phone": "01712345678", "email": self.patient.email, "message": "Routine consultation",
+            "age": "42", "gender": "Male",
             "consultation": "In-Clinic Visit", "visit": "New patient",
         }
         review = self.client.post(book, {**data, "action": "review"})
@@ -492,6 +496,8 @@ class PlatformTests(TestCase):
         capture = {
             **order, "status": "processing", "transaction_id": "appointment-test",
             "date_paid_gmt": timezone.now().isoformat(), "payment_method": "stripe",
+            "meta_data": [{"key": "best_doctors_appointment", "value": str(booking.pk)}],
+            "line_items": [{"product_id": 77, "quantity": 1, "total": "100.00"}],
         }
         with patch("billing.woocommerce.request_order", return_value=capture) as api:
             self.assertRedirects(self.client.post(checkout, {"action": "check-status"}), checkout)
@@ -512,6 +518,78 @@ class PlatformTests(TestCase):
         self.assertContains(self.client.get("/operations/payments/", {"source": "appointment"}), "appointment-test")
         self.assertContains(self.client.get("/operations/payments/"), "appointment-test")
         self.assertContains(self.client.get(f"/operations/appointments/{booking.pk}/"), "appointment-test")
+
+    @override_settings(
+        WOO_STORE_URL="https://store.example.invalid", WOO_KEY="test-key", WOO_SECRET="test-secret",
+        WOO_WEBHOOK_SECRET="test-webhook", WOO_PAYMENT_METHODS={"stripe"}, WOO_APPOINTMENT_PRODUCT_ID="77",
+    )
+    def test_guest_appointment_uses_chamber_fee_and_verified_payment(self):
+        import base64
+        import hashlib
+        import hmac
+        import json
+        from unittest.mock import patch
+
+        guest = Client()
+        guest.get("/language/en/?next=/")
+        before_users = User.objects.count()
+        booking_url = self.doctor.get_absolute_url() + "book/"
+        query = {"chamber": self.chamber.pk, "date": self.start.date().isoformat(), "time": self.start.strftime("%H:%M")}
+        page = guest.get(booking_url, query)
+        self.assertEqual(page.context["step"], 4)
+        self.assertFalse(page.context["form"].fields["email"].required)
+        self.assertContains(page, "Age")
+        self.assertNotContains(page, "Existing Patient Login")
+        data = {
+            "chamber": self.chamber.pk, "start": self.start.isoformat(), "name": "Guest Patient",
+            "phone": "01712345678", "email": "guest@example.invalid", "age": "34", "gender": "Female",
+            "message": "Recurring headache", "consultation": "In-Clinic Visit", "visit": "New patient",
+        }
+        review = guest.post(booking_url, {**data, "action": "review"})
+        self.assertContains(review, "৳100")
+        response = guest.post(booking_url, {**data, "action": "pay", "quote": review.context["quote"]})
+        checkout = response["Location"]
+        booking = Appointment.objects.get()
+        self.assertEqual((booking.patient_id, booking.fee, booking.age, booking.gender, booking.message),
+                         (None, 100, 34, "Female", "Recurring headache"))
+        duplicate = guest.post(booking_url, {**data, "action": "pay", "quote": review.context["quote"]})
+        self.assertEqual(duplicate.status_code, 200)
+        self.assertEqual(Appointment.objects.count(), 1)
+        self.assertEqual(guest.get(checkout.split("?", 1)[0]).status_code, 404)
+        self.assertEqual(guest.get(checkout).status_code, 200)
+
+        order = {"id": 4040, "status": "pending", "currency": "BDT", "total": "100.00",
+                 "payment_url": "https://store.example.invalid/checkout/order-pay/4040"}
+        with patch("billing.woocommerce.request_order", return_value=order) as create:
+            self.assertEqual(guest.post(checkout)["Location"], order["payment_url"])
+            self.assertEqual(create.call_args.kwargs["payload"]["line_items"][0]["product_id"], 77)
+            self.assertEqual(create.call_args.kwargs["payload"]["line_items"][0]["total"], "100.00")
+        self.assertContains(guest.get(checkout + "&success=1"), "Payment confirmation is pending")
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "pending")
+        paid_order = {
+            **order, "status": "processing", "transaction_id": "guest-transaction-4040",
+            "payment_method": "stripe", "date_paid_gmt": timezone.now().isoformat(),
+            "meta_data": [{"key": "best_doctors_appointment", "value": str(booking.pk)}],
+            "line_items": [{"product_id": 77, "quantity": 1, "total": "100.00"}],
+        }
+        payload = json.dumps({"id": 4040}).encode()
+        signature = base64.b64encode(hmac.new(b"test-webhook", payload, hashlib.sha256).digest()).decode()
+        headers = {"HTTP_X_WC_WEBHOOK_TOPIC": "order.updated", "HTTP_X_WC_WEBHOOK_SIGNATURE": signature}
+        with self.captureOnCommitCallbacks(execute=True), patch("billing.woocommerce.request_order", return_value=paid_order):
+            for _ in range(2):
+                self.assertEqual(guest.post("/payments/woocommerce/webhook/", payload, content_type="application/json", **headers).status_code, 204)
+        booking.refresh_from_db()
+        self.assertEqual((booking.status, booking.payment.status, booking.payment.transaction_id),
+                         ("confirmed", "settled", "guest-transaction-4040"))
+        self.assertEqual(booking.payment.history.filter(status="processing").count(), 1)
+        self.assertEqual(User.objects.count(), before_users)
+        self.assertTrue(any("confirmed" in message.body for message in mail.outbox))
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get("/dashboard/"), "Guest Patient")
+        self.assertContains(self.client.get("/dashboard/"), "34")
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(f"/operations/appointments/{booking.pk}/"), "guest-transaction-4040")
 
     def test_expired_payment_hold_releases_slot_without_confirming_late_payment(self):
         from care.payments import record_appointment_order
@@ -959,6 +1037,7 @@ class PlatformTests(TestCase):
                     self.assertContains(resumed, "The consultation fee changed.")
                 data = {"chamber": self.chamber.pk, "start": start.isoformat(), "name": "Test Patient",
                         "email": email, "phone": "01712345678", "message": "Follow up",
+                        "age": "35", "gender": "Female",
                         "consultation": "In-Clinic Visit", "visit": "New patient"}
                 review = client.post(url, {**data, "action": "review"})
                 submit = {**data, "action": "pay", "quote": review.context["quote"]}
@@ -1017,7 +1096,7 @@ class PlatformTests(TestCase):
         other = Chamber.objects.create(doctor=self.doctor, name="Second",address="Elsewhere")
         Schedule.objects.create(chamber=other, weekday=self.start.weekday(), opens="09:00",closes="11:15")
         self.client.force_login(self.patient)
-        data = {"chamber":self.chamber.pk,"start":self.start.isoformat(),"visit":"New patient","consultation":"In-Clinic Visit","phone":"01700000000","name":"Test"}
+        data = {"chamber":self.chamber.pk,"start":self.start.isoformat(),"visit":"New patient","consultation":"In-Clinic Visit","phone":"01700000000","name":"Test","age":34,"gender":"Female"}
         first = self.client.post("/api/v1/appointments/",data)
         self.assertEqual(first.status_code,201,first.content)
         data["chamber"] = other.pk

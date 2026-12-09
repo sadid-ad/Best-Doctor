@@ -4,18 +4,32 @@
     <th scope="col">{{ "Account"|ops_label:lang }}</th><th scope="col">{{ "Transaction ID"|ops_label:lang }}</th>
     <th scope="col">{{ "Method"|ops_label:lang }}</th><th scope="col">{{ "Amount"|ops_label:lang }}</th>
     <th scope="col">{{ "Status"|ops_label:lang }}</th><th scope="col">{{ "Date"|ops_label:lang }}</th>
+    <th scope="col">{{ "Registered"|ops_label:lang }}</th>
     <th scope="col">{{ "Renewal date"|ops_label:lang }}</th>
   </tr></thead><tbody>
     {% for row in payments %}<tr>
-      <td>{{ row.payer }}<br><small>{{ row.plan_name|ops_label:lang|appointment_label:lang }}</small></td>
+      <td>{{ row.payer }}<br><small>{{ row.plan_name|ops_label:lang|appointment_label:lang }}</small>
+        {% if row.payer_email %}<br><small>{{ row.payer_email }}</small>{% endif %}
+        {% if row.payer_phone %}<br><small>{{ row.payer_phone }}</small>{% endif %}
+      </td>
       <td>{{ row.transaction_ref|default:"—" }}</td>
       <td>{{ row.method_label|ops_label:lang }}</td>
       <td>{{ row.unit }} {{ row.value|floatformat:2 }}</td>
       <td><span class="pill">{{ row.state|appointment_label:lang }}</span>
         {% if row.kind == "patient" and perms.billing.change_patientpayment %}<br><a href="/operations/patient-payments/{{ row.entry_id }}/">{{ "Review"|ops_label:lang }}</a>{% endif %}
         {% if row.kind == "appointment" and perms.care.view_appointment %}<br><a href="/operations/appointments/{{ row.entry_id }}/">{{ "Details"|ops_label:lang }} #{{ row.entry_id }}</a>{% endif %}
+        {% if row.kind == "woo" and row.request_status == "pending" and perms.billing.change_planrequest and perms.directory.change_doctor %}
+          <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem">
+            {% if row.state == "settled" %}
+            <form method="post" action="{% url 'admin-doctor-payment-verify' row.entry_id 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
+            {% endif %}
+            {% if row.state == "pending" or row.state == "on-hold" or row.state == "settled" %}
+            <form method="post" action="{% url 'admin-doctor-payment-verify' row.entry_id 'reject' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
+            {% endif %}
+          </div>
+        {% endif %}
       </td>
-      <td>{{ row.occurred|date }}</td><td>{{ row.term_end|date|default:"—" }}</td>
-    </tr>{% empty %}<tr><td colspan="7">{{ "No payments found."|ops_label:lang }}</td></tr>{% endfor %}
+      <td>{{ row.occurred|date }}</td><td>{{ row.registered_at|date|default:"—" }}</td><td>{{ row.term_end|date|default:"—" }}</td>
+    </tr>{% empty %}<tr><td colspan="8">{{ "No payments found."|ops_label:lang }}</td></tr>{% endfor %}
   </tbody></table>
 </div>

@@ -2,8 +2,11 @@
 {% if doctor %}
   {% if perms.directory.change_doctor %}
     <form method="post" class="admin-actions">{% csrf_token %}<input type="hidden" name="return_to" value="doctor">
-      {% if doctor.status == "pending" and not payment_pending %}
+{% if doctor.status == "pending" and not payment_pending %}
         <button class="btn btn-primary btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'approve' %}">{{ "Approve"|ops_label:lang }}</button>
+        <label for="review-reason">{{ "Reason for rejection or requested corrections"|ops_label:lang }}</label>
+        <textarea id="review-reason" name="reason" maxlength="3000" rows="3" placeholder="{{ 'Explain what needs correction or why the application is rejected'|ops_label:lang }}"></textarea>
+        <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'request-corrections' %}">{{ "Request corrections"|ops_label:lang }}</button>
         <button class="btn btn-outline btn-sm" formaction="{% url 'admin-doctor-moderate' doctor.pk 'reject' %}">{{ "Reject"|ops_label:lang }}</button>
       {% endif %}
       {% if doctor.status == "approved" and not inactive %}

@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta
+import hashlib
 from django.conf import settings
 from accounts.activity import record_admin_action
 from accounts.rbac import is_admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.core.mail import send_mail
 from django.utils import timezone
 
 from billing.patients import features
@@ -83,7 +85,18 @@ def record(booking, actor):
     }.get(booking.status, "appointment_updated")
     values = {"key": f"appointment-history:{history.pk}", "reference": booking.pk,
               "when": timezone.localtime(booking.start).strftime("%d %b %Y %H:%M")}
-    notify(booking.patient, event=event, **values)
+    if booking.patient_id:
+        notify(booking.patient, event=event, **values)
+    elif booking.email:
+        event_label = {
+            "appointment_booked": "received",
+            "appointment_confirmed": "confirmed",
+            "appointment_cancelled": "cancelled",
+        }.get(event, "updated")
+        message = f"Your appointment #{booking.pk} with {booking.chamber.doctor.name} at {booking.chamber.name} is {event_label} for {timezone.localtime(booking.start):%d %b %Y %H:%M} (Bangladesh time)."
+        transaction.on_commit(lambda: send_mail(
+            "Best Doctor appointment update", message, None, [booking.email], fail_silently=True,
+        ))
     owner = booking.chamber.doctor.owner
     if owner:
         notify(owner, event=event, **values)
@@ -92,9 +105,11 @@ def record(booking, actor):
 
 
 @transaction.atomic
-def reserve(user, data, *, expected_fee=None, require_plan=True):
+def reserve(user, data, *, expected_fee=None, require_plan=True, guest_access_key=""):
     rights = features(user)
-    if user.role != "patient" or (require_plan and "booking" not in rights):
+    if ((user is None and not guest_access_key) or
+            (user is not None and user.role != "patient") or
+            (require_plan and "booking" not in rights)):
         raise PermissionDenied("An active appointment booking plan is required.")
     doctor = Doctor.public().select_for_update(of=("self",)).filter(pk=data["chamber"].doctor_id).first()
     if not doctor:
@@ -112,8 +127,10 @@ def reserve(user, data, *, expected_fee=None, require_plan=True):
     try:
         with transaction.atomic():
             booking = Appointment.objects.create(
-                **{**data, "chamber": chamber, "email": data.get("email") or user.email},
-                patient=user, fee=fee, priority="priority" in rights, status="pending" if fee else "confirmed",
+                **{**data, "chamber": chamber, "email": data.get("email") or (user.email if user else "")},
+                patient=user, fee=fee, priority="priority" in rights,
+                status="pending" if fee else "confirmed",
+                guest_access_hash=hashlib.sha256(guest_access_key.encode()).hexdigest() if guest_access_key else None,
             )
             if fee:
                 payment = AppointmentPayment.objects.create(
@@ -125,7 +142,7 @@ def reserve(user, data, *, expected_fee=None, require_plan=True):
     record(booking, user)
     values = {"key": f"new-appointment:{booking.pk}", "reference": booking.pk,
               "when": timezone.localtime(booking.start).strftime("%d %b %Y %H:%M")}
-    if booking.status == "confirmed":
+    if booking.status == "confirmed" and booking.patient_id:
         notify(booking.patient, event="appointment_booked", **values)
     notify_admins("appointment_booked", **values)
     return booking

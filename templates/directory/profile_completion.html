@@ -21,14 +21,37 @@
       <p>{% if lang == "bn" %}আপনার সনদ ও সহায়ক নথি শুধু আপনি ও অনুমোদিত পর্যালোচক দেখতে পারবেন।{% else %}Your certificates and supporting documents are visible to you and authorized reviewers.{% endif %}</p>
     {% elif step == "review" %}
       {% if plan.code == "basic" %}
-        <p>{% if lang == "bn" %}বেসিক প্ল্যানে কোনো পেমেন্ট লাগবে না। প্রোফাইলটি পর্যালোচনার জন্য জমা দিন।{% else %}Basic requires no payment. Submit your profile for Admin approval.{% endif %}</p>
+        <p>{% if lang == "bn" %}বেসিক প্ল্যানে কোনো পেমেন্ট লাগবে না। প্রোফাইলটি পর্যালোচনার জন্য জমা দিন।{% else %}Basic requires no payment. Submit your application for review.{% endif %}</p>
       {% else %}
-        <p>{% if lang == "bn" %}পেমেন্ট যাচাই হলে প্রোফাইলটি পর্যালোচনার জন্য জমা হবে।{% else %}Your profile will be submitted for Admin review after payment is verified.{% endif %} <strong>USD {{ plan.monthly_usd|floatformat:"2g" }}</strong></p>
+        <p>{% if lang == "bn" %}পেমেন্ট যাচাই হলে প্রোফাইলটি পর্যালোচনার জন্য জমা হবে। চেকআউটের মোট মূল্য{% else %}Review follows verified payment. Checkout total{% endif %} <strong>USD {{ plan.checkout_total_usd|floatformat:"2g" }}</strong></p>
+      {% endif %}
+      <section class="panel profile-plan">
+        <h2>{% if lang == "bn" %}নির্বাচিত প্ল্যান{% else %}Selected plan{% endif %} · {{ plan_content.title }}</h2>
+        <ul>
+          <li>{% if plan.chamber_limit == None %}{% if lang == "bn" %}সীমাহীন চেম্বার{% else %}Unlimited chambers{% endif %}
+              {% elif lang == "bn" %}{{ plan.chamber_limit }}টি চেম্বার{% else %}{{ plan.chamber_limit }} chamber{{ plan.chamber_limit|pluralize }}{% endif %}</li>
+          {% for feature in plan_content.benefits %}<li>{{ feature }}</li>{% endfor %}
+        </ul>
+      </section>
+    {% elif step == "practice" %}
+      <p>{% if lang == "bn" %}সংরক্ষিত চেম্বার{% else %}Saved chambers{% endif %} {{ chambers|length }}{% if plan.chamber_limit != None %} / {{ plan.chamber_limit }}{% endif %}</p>
+      {% if chambers %}
+        <nav class="profile-chamber-links" aria-label="{% if lang == 'bn' %}চেম্বার নির্বাচন{% else %}Select chamber{% endif %}">
+          {% for chamber in chambers %}
+            <a class="btn btn-outline btn-sm" href="?chamber={{ forloop.counter0 }}"{% if chamber_index == forloop.counter0 %} aria-current="page"{% endif %}>
+              {% if chamber.chamber_name %}{{ chamber.chamber_name }}{% elif lang == "bn" %}চেম্বার {{ forloop.counter }}{% else %}Chamber {{ forloop.counter }}{% endif %}
+            </a>
+          {% endfor %}
+          {% if can_add_chamber and chamber_index < chambers|length %}
+            <a class="btn btn-outline btn-sm" href="?chamber={{ chambers|length }}">{% if lang == "bn" %}চেম্বার যোগ করুন{% else %}Add chamber{% endif %}</a>
+          {% endif %}
+        </nav>
       {% endif %}
     {% endif %}
   {% endif %}
+  {% if capacity_error %}<p class="alert alert-warn" role="alert">{{ capacity_error }}</p>{% endif %}
   {% if sections %}
-    {% for key, section_title, rows in sections %}
+    {% for section_title, rows, edit_url in sections %}
       <section class="panel profile-section">
         <h2>{{ section_title }}</h2>
         {% if rows %}
@@ -41,12 +64,12 @@
         {% else %}
           <p>{% if lang == "bn" %}এই অংশটি অসম্পূর্ণ।{% else %}This section is incomplete.{% endif %}</p>
         {% endif %}
-        {% if not admin_review %}<a href="{% url 'doctor-profile-step' key %}">{% if lang == "bn" %}সম্পাদনা করুন{% else %}Edit section{% endif %}</a>{% endif %}
+        {% if not admin_review %}<a href="{{ edit_url }}">{% if lang == "bn" %}সম্পাদনা করুন{% else %}Edit section{% endif %}</a>{% endif %}
       </section>
     {% endfor %}
   {% endif %}
-  {% if not admin_review and not incomplete %}
-    <form method="post" enctype="multipart/form-data" class="panel">
+  {% if not admin_review and not incomplete and form %}
+    <form id="doctor-profile-form" method="post" enctype="multipart/form-data" class="panel">
       {% csrf_token %}
       {{ form.non_field_errors }}
       {% for field in form %}
@@ -66,9 +89,18 @@
       {% else %}
         <div class="profile-actions">
           <button class="btn btn-primary" name="action" value="next" type="submit">{% if lang == "bn" %}সংরক্ষণ করে এগিয়ে যান{% else %}Save and continue{% endif %}</button>
+          {% if step == "practice" and can_save_and_add_chamber %}
+            <button class="btn btn-outline" name="action" value="add" type="submit">{% if lang == "bn" %}সংরক্ষণ করে আরেকটি যোগ করুন{% else %}Save and add another{% endif %}</button>
+          {% endif %}
           <button class="btn btn-outline" name="action" value="save" type="submit" formnovalidate>{% if lang == "bn" %}পরে চালিয়ে যেতে সংরক্ষণ করুন{% else %}Save for later{% endif %}</button>
         </div>
       {% endif %}
+    </form>
+  {% endif %}
+  {% if step == "practice" and chamber_index < chambers|length %}
+    <form method="post" class="profile-chamber-remove">
+      {% csrf_token %}
+      <button class="btn btn-outline btn-sm" name="action" value="remove" type="submit">{% if lang == "bn" %}এই চেম্বার সরান{% else %}Remove this chamber{% endif %}</button>
     </form>
   {% endif %}
 </section>

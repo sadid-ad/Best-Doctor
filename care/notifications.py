@@ -16,6 +16,7 @@ DEFAULTS = {
     "general": ("You have a new dashboard update.", "আপনার ড্যাশবোর্ডে নতুন তথ্য রয়েছে।"),
     "doctor_registered": ("Doctor account registered (#$reference).", "ডাক্তার অ্যাকাউন্ট নিবন্ধিত হয়েছে (#$reference)।"),
     "profile_submitted": ("Doctor profile #$reference was submitted.", "ডাক্তারের প্রোফাইল #$reference জমা হয়েছে।"),
+    "profile_corrections_requested": ("Corrections were requested for doctor profile #$reference.", "Corrections were requested for doctor profile #$reference."),
     "profile_approved": ("Doctor profile #$reference was approved.", "ডাক্তারের প্রোফাইল #$reference অনুমোদিত হয়েছে।"),
     "profile_rejected": ("Doctor profile #$reference was rejected.", "ডাক্তারের প্রোফাইল #$reference প্রত্যাখ্যাত হয়েছে।"),
     "account_activity": ("An administrative account update was recorded (#$reference).", "অ্যাকাউন্ট সংশ্লিষ্ট একটি প্রশাসনিক পরিবর্তন নথিভুক্ত হয়েছে (#$reference)।"),

@@ -27,7 +27,7 @@ class Command(BaseCommand):
             expire_holds(doctor.pk)
         reminded = expired = 0
         appointments = Appointment.objects.select_for_update(of=("self",)).select_related("patient").filter(
-            status="confirmed", reminder_sent=False, start__gt=now, start__lte=now + timedelta(days=1),
+            patient__isnull=False, status="confirmed", reminder_sent=False, start__gt=now, start__lte=now + timedelta(days=1),
         ).order_by("pk")
         for appointment in appointments.iterator():
             notify(

@@ -2,6 +2,9 @@
 {% load admin_copy l10n appointment_copy %}
 {% block workspace %}
 <div class="admin-heading"><h1>{{ "Payments"|ops_label:lang }}</h1><div class="admin-actions">
+  {% if perms.care.view_appointment %}<a href="{% url 'admin-patient-payments' %}">{% if lang == "bn" %}রোগীর পেমেন্ট{% else %}Patient Payments{% endif %}</a>{% endif %}
+  {% if perms.billing.view_payment %}<a href="{% url 'admin-doctor-payments' %}">{% if lang == "bn" %}ডাক্তারের পেমেন্ট{% else %}Doctor Payments{% endif %}</a>{% endif %}
+  {% if perms.billing.change_payment %}<a href="{% url 'admin-payment-settings' %}">{% if lang == "bn" %}পেমেন্ট সেটিংস{% else %}Payment Settings{% endif %}</a>{% endif %}
   {% if perms.billing.view_planrequest %}<a href="/operations/billing-requests/">{{ "Billing requests"|ops_label:lang }}</a>{% endif %}
   {% if perms.billing.view_subscription %}<a href="/operations/subscriptions/">{{ "Subscriptions"|ops_label:lang }}</a>{% endif %}
   {% if perms.billing.view_patientsubscription %}<a href="/operations/patient-subscriptions/">{% if lang == "bn" %}রোগীর সাবস্ক্রিপশন{% else %}Patient subscriptions{% endif %}</a>{% endif %}

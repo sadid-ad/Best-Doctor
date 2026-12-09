@@ -188,7 +188,7 @@ class Module03RBACTests(TestCase):
 
         Doctor.objects.filter(pk=self.doc_b.pk).update(status="pending", requested_plan="pro")
         reject = reverse("admin-doctor-moderate", args=[self.doc_b.pk, "reject"])
-        self.assertEqual(self.client.post(reject).status_code, 302)
+        self.assertEqual(self.client.post(reject, {"reason": "Unable to verify this listing."}).status_code, 302)
         self.assertContains(self.client.get(directory_url, {"status": "rejected", "plan": "pro"}), self.doc_b.name)
         self.assertFalse(Doctor.public().filter(pk=self.doc_b.pk).exists())
         delete = reverse("admin-delete-doctor", args=[self.doc_b.pk])

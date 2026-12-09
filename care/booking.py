@@ -1,4 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+import hashlib
+import hmac
+import secrets
 
 from django import forms
 from django.core import signing
@@ -19,11 +22,12 @@ from .services import reserve
 
 
 SALT = "appointment-quote"
-SELECTION_SALT = "appointment-selection"
 BOOKING_LABELS = {
     "name": ("Patient name", "রোগীর নাম"),
     "email": ("Email", "ইমেইল"),
     "phone": ("Phone number", "ফোন নম্বর"),
+    "age": ("Age", "বয়স"),
+    "gender": ("Gender", "লিঙ্গ"),
     "message": ("Problem description", "সমস্যার সংক্ষিপ্ত বিবরণ"),
     "consultation": ("Consultation", "পরামর্শের ধরন"),
     "visit": ("Visit type", "সাক্ষাতের ধরন"),
@@ -50,9 +54,10 @@ class PatientBookingForm(BookingForm):
     def __init__(self, *args, language, **kwargs):
         super().__init__(*args, **kwargs)
         self.language = language
-        for key in ("chamber", "start"):
+        for key in ("chamber", "start", "email", "message"):
             self.fields[key].widget = forms.HiddenInput()
-        self.fields["email"].required = self.fields["message"].required = True
+            self.fields[key].required = False
+        self.fields["age"].required = self.fields["gender"].required = True
         self.fields["phone"].validators = []
         for key, labels in BOOKING_LABELS.items():
             field = self.fields[key]
@@ -83,10 +88,13 @@ class PatientBookingForm(BookingForm):
 
 def quote_data(data, user):
     return {
-        "user": user.pk,
+        "user": user.pk if user and user.is_authenticated else None,
         "chamber": data["chamber"].pk,
         "start": data["start"].isoformat(),
         "fee": data["chamber"].consultation_fee,
+        "patient": {key: data.get(key, "") for key in (
+            "name", "phone", "email", "age", "gender", "consultation", "visit",
+        )},
     }
 
 
@@ -94,12 +102,14 @@ def quote_data(data, user):
 def book(request, slug):
     doctor = get_object_or_404(Doctor.public(), slug=slug)
     guest = not request.user.is_authenticated
-    if (guest and request.method == "POST") or (not guest and request.user.role != "patient"):
+    if (not guest and request.user.role != "patient"):
         raise PermissionDenied
     language = get_lang(request)
     with override(language):
         if request.method == "POST":
             legacy = not request.POST.get("action")
+            if guest and legacy:
+                raise PermissionDenied
             if legacy and "booking" not in features(request.user):
                 raise PermissionDenied
             form = (BookingForm(request.POST, doctor=doctor) if legacy
@@ -116,18 +126,25 @@ def book(request, slug):
                     })
                 else:
                     try:
+                        guest_key = secrets.token_urlsafe(32) if guest else ""
                         if not legacy:
                             received = signing.loads(request.POST.get("quote", ""), salt=SALT, max_age=900)
                             if received != quote:
                                 raise signing.BadSignature
-                        booking = reserve(request.user, data, expected_fee=quote["fee"], require_plan=legacy)
+                            if received.get("user") != quote["user"]:
+                                raise signing.BadSignature
+                        booking = reserve(request.user if not guest else None, data,
+                                          expected_fee=quote["fee"], require_plan=legacy,
+                                          guest_access_key=guest_key)
                     except signing.BadSignature:
                         message = "Review the appointment again before continuing."
                         form.add_error(None, ERRORS_BN[message] if language == "bn" else message)
                     except ValidationError as error:
                         form.add_error(None, [ERRORS_BN.get(m, m) if language == "bn" else m for m in error.messages])
                     else:
-                        return redirect("appointment-checkout", pk=booking.pk)
+                        url = reverse("appointment-checkout", args=[booking.pk],
+                                      query={"key": guest_key} if guest else None)
+                        return redirect(url)
             return render(request, "care/book.html", {"doctor": doctor, "step": 4, "form": form})
 
         chambers = list(doctor.chambers.filter(active=True, schedules__isnull=False).select_related(
@@ -142,7 +159,6 @@ def book(request, slug):
         form = None
         selection = None
         fee_changed = False
-        booking_next = ""
         query = {}
         if selected:
             query["chamber"] = selected.pk
@@ -152,9 +168,7 @@ def book(request, slug):
             start = datetime.fromisoformat(f"{day}T{time}")
             selection = {"chamber": selected.pk, "start": start.isoformat(), "fee": selected.consultation_fee}
             query["time"] = time
-            if guest:
-                query["selection"] = signing.dumps(selection, salt=SELECTION_SALT)
-            elif request.GET.get("selection"):
+            if request.GET.get("selection"):
                 try:
                     previous = signing.loads(
                         request.GET["selection"], salt=SELECTION_SALT, max_age=86400,
@@ -167,20 +181,22 @@ def book(request, slug):
                         and previous["start"] == selection["start"]
                         and previous["fee"] != selection["fee"]
                     )
-        if guest:
-            booking_next = reverse("book-appointment", args=[slug], query=query)
-        elif selection:
+        if selection:
             form = PatientBookingForm(
                 doctor=doctor, language=language, initial={
                     "chamber": selected.pk, "start": start,
-                    "name": request.user.get_full_name(), "email": request.user.email, "phone": request.user.phone,
+                    "name": request.user.get_full_name() if not guest else "",
+                    "email": request.user.email if not guest else "",
+                    "phone": request.user.phone if not guest else "",
                     "consultation": next(iter(doctor.consultation_types), ""), "visit": "New patient",
                 },
             )
         return render(request, "care/book.html", {
             "doctor": doctor, "chambers": chambers, "selected": selected, "calendar": calendar,
             "day": day, "slots": slots, "form": form, "step": 4 if selection else 3 if day else 2 if selected else 1,
-            "booking_next": booking_next if guest else "",
+            "today": timezone.localdate().isoformat(),
+            "max_date": (timezone.localdate() + timedelta(days=30)).isoformat(),
+            "calendar_slots": {d.isoformat(): times for d, times in calendar.items()},
             "selection_start": start if selection else None,
             "fee": selection["fee"] if selection else None,
             "fee_changed": fee_changed,

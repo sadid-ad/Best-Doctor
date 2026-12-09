@@ -30,6 +30,10 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in [PUBLIC_ORIGIN]
     if origin.startswith("https://") or origin.startswith("http://")
 ]
+if DEBUG:
+    for _local in ("http://localhost:8000", "http://127.0.0.1:8000"):
+        if _local not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_local)
 INSTALLED_APPS = [
     "config.admin_site.BestDoctorsAdminConfig",
     "django.contrib.auth",

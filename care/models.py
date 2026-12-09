@@ -5,7 +5,7 @@ from directory.models import Chamber, Doctor
 
 
 class Appointment(models.Model):
-    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
     chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT)
     start = models.DateTimeField()
     priority = models.BooleanField(default=False)
@@ -18,8 +18,11 @@ class Appointment(models.Model):
     name = models.CharField(max_length=150)
     phone = models.CharField(max_length=32)
     email = models.EmailField(blank=True)
+    age = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(120)])
+    gender = models.CharField(max_length=24, blank=True, choices=[(x, x) for x in ("Female", "Male", "Other", "Prefer not to say")])
     message = models.TextField(blank=True)
     fee = models.PositiveIntegerField(null=True)
+    guest_access_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
     status = models.CharField(
         max_length=15,
         choices=[
@@ -47,6 +50,7 @@ class AppointmentPayment(models.Model):
     currency = models.CharField(max_length=3, default="BDT")
     hold_until = models.DateTimeField(db_index=True)
     order_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True)
+    product_id = models.PositiveBigIntegerField(null=True, blank=True)
     payment_url = models.URLField(max_length=2048, blank=True)
     transaction_id = models.CharField(max_length=120, null=True, blank=True, unique=True)
     method = models.CharField(max_length=80, blank=True)
@@ -54,6 +58,21 @@ class AppointmentPayment(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)
     received_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     received_currency = models.CharField(max_length=3, blank=True)
+
+
+class AppointmentPaymentHistory(models.Model):
+    payment = models.ForeignKey(AppointmentPayment, on_delete=models.PROTECT, related_name="history")
+    status = models.CharField(max_length=24)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    transaction_id = models.CharField(max_length=120, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+        constraints = [models.UniqueConstraint(
+            fields=["payment", "status", "transaction_id"], name="one_appointment_payment_snapshot",
+        )]
 
 
 class AppointmentStatusHistory(models.Model):

@@ -69,11 +69,19 @@
   <div class="panel">
     <div class="line">
       <h2>🏥 {% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Workspace{% endif %} · {{ doctor }}</h2>
-      <span class="pill {% if doctor.status == 'approved' %}badge-verified{% else %}badge-pending{% endif %}">{{ doctor.status|ops_label:lang }}</span>
+      <span class="pill {% if doctor.status == 'approved' %}badge-verified{% else %}badge-pending{% endif %}">
+        {% if doctor_application_payment_pending %}{% if lang == "bn" %}পেমেন্টের অপেক্ষায়{% else %}Awaiting payment{% endif %}
+        {% else %}{{ doctor.status|ops_label:lang }}{% endif %}
+      </span>
     </div>
     <p style="font-size:.88rem;color:var(--ink-soft)">
       {% if lang == 'bn' %}প্রোফাইল দেখা হয়েছে{% else %}profile views{% endif %} {{ doctor.views }}
-      · {% if lang == 'bn' %}প্ল্যান{% else %}Plan{% endif %}: <strong>{% for sub in subscriptions %}{{ sub.plan.label|ops_label:lang }} ({% if lang == 'bn' %}মেয়াদ{% else %}until{% endif %} {{ sub.expires|date }}){% empty %}{% if lang == 'bn' %}বেসিক (বিনামূল্যে){% else %}Basic (Free){% endif %}{% endfor %}</strong>
+      · {% if lang == 'bn' %}প্ল্যান{% else %}Plan{% endif %}:
+      <strong>{% for sub in subscriptions %}{{ sub.plan.label|ops_label:lang }} ({% if lang == 'bn' %}মেয়াদ{% else %}until{% endif %} {{ sub.expires|date }}){% empty %}
+        {% if doctor_application_payment_pending or doctor.status == "pending" and user.onboarding_plan %}
+          {% if lang == "bn" %}নির্বাচিত: {{ user.onboarding_plan.label_bn|default:user.onboarding_plan.label }}{% else %}Selected: {{ user.onboarding_plan.label }}{% endif %}
+        {% elif lang == 'bn' %}বেসিক (বিনামূল্যে){% else %}Basic (Free){% endif %}
+      {% endfor %}</strong>
     </p>
     {% if doctor.status == 'approved' %}
     <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
@@ -98,6 +106,7 @@
     {% endif %}
 
     {% elif doctor.status == 'pending' %}
+    {% if doctor_review_note %}<div class="alert alert-warn" style="margin-top:.8rem"><strong>{% if doctor_review_note_type == "correction" %}{% if lang == "bn" %}à¦¸à¦‚à¦¶à§‹à¦§à¦¨ à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨{% else %}Corrections requested{% endif %}{% else %}{% if lang == "bn" %}à¦ªà¦°à§à¦¯à¦¾à¦²à§‹à¦šà¦¨à¦¾à¦° à¦¨à§‹à¦Ÿ{% else %}Review note{% endif %}{% endif %}</strong><p>{{ doctor_review_note|linebreaksbr }}</p></div>{% endif %}
     <div class="alert alert-warn" style="margin-top:.8rem">{% if lang == 'bn' %}আপনার ডাক্তারের প্রোফাইল পর্যালোচনার অপেক্ষায় আছে। অনুমোদন হলে আপনাকে জানানো হবে।{% else %}Your doctor profile is pending review by our team. We'll notify you once it's approved.{% endif %}</div>
     {% elif doctor.status == 'suspended' %}
     <div class="alert alert-danger" style="margin-top:.8rem">{% if lang == 'bn' %}⚠️ আপনার অ্যাকাউন্ট স্থগিত করা হয়েছে। সহায়তার জন্য যোগাযোগ করুন।{% else %}⚠️ Your account has been suspended. Please contact support for assistance.{% endif %}</div>
@@ -172,7 +181,7 @@
         {% if a.fee != None %} · ৳{{ a.fee }}{% endif %}
       </summary>
       <div style="margin-top:.4rem;font-size:.88rem">
-        #{{ a.pk }} · {{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %} · {{ a.consultation|appointment_label:lang }} · {{ a.visit|appointment_label:lang }}
+        #{{ a.pk }} · {{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %}{% if a.age != None %} · {{ a.age }}{% endif %}{% if a.gender %} · {{ a.gender }}{% endif %} · {{ a.consultation|appointment_label:lang }} · {{ a.visit|appointment_label:lang }} · {{ a.chamber.name }}{% if a.chamber.clinic_name %} · {{ a.chamber.clinic_name }}{% elif a.chamber.hospital %} · {{ a.chamber.hospital }}{% endif %} · {{ a.start|date:"DATETIME_FORMAT" }} · ৳{{ a.fee }}
         {% if a.payment %}
           <p>{{ "Payment status"|appointment_label:lang }} · {{ a.payment.status|appointment_label:lang }}{% if a.patient_id == user.pk %} · <a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}</p>
         {% endif %}

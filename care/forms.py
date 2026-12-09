@@ -24,6 +24,8 @@ class BookingForm(forms.ModelForm):
             "name",
             "phone",
             "email",
+            "age",
+            "gender",
             "message",
         ]
 

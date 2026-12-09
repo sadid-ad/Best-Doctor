@@ -1,0 +1,45 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy %}
+{% block workspace %}
+<div class="admin-heading">
+  <h1>{% if lang == "bn" %}পেমেন্ট সেটিংস ও অ্যাকাউন্ট{% else %}Payment Settings &amp; Accounts{% endif %}</h1>
+  <div class="admin-actions">
+    <a href="{% url 'admin-patient-payments' %}">{% if lang == "bn" %}রোগীর পেমেন্ট{% else %}Patient Payments{% endif %}</a>
+    <a href="{% url 'admin-doctor-payments' %}">{% if lang == "bn" %}ডাক্তারের পেমেন্ট{% else %}Doctor Payments{% endif %}</a>
+  </div>
+</div>
+
+<form method="post" class="panel" style="display:grid;gap:1.25rem">
+  {% csrf_token %}
+  {% for item in settings_list %}
+  <fieldset style="border:1px solid var(--border);border-radius:.75rem;padding:1rem;margin:0">
+    <legend style="font-weight:700;padding:0 .4rem">{{ item.label }}</legend>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem">
+      <label>
+        <span>{% if lang == "bn" %}অ্যাকাউন্টের নাম{% else %}Account Name{% endif %}</span>
+        <input type="text" name="gw_{{ item.code }}_account_name" value="{{ item.account_name }}" maxlength="120">
+      </label>
+      <label>
+        <span>{% if item.code == "visa" %}{% if lang == "bn" %}মার্চেন্ট আইডি / তথ্য{% else %}Merchant Account Info{% endif %}{% else %}{% if lang == "bn" %}অ্যাকাউন্ট নম্বর{% else %}Account Number{% endif %}{% endif %}</span>
+        <input type="text" name="gw_{{ item.code }}_account_number" value="{{ item.account_number }}" maxlength="64">
+      </label>
+      <label>
+        <span>{% if lang == "bn" %}অ্যাকাউন্টের ধরন{% else %}Account Type{% endif %}</span>
+        <input type="text" name="gw_{{ item.code }}_account_type" value="{{ item.account_type }}" maxlength="40" placeholder="{% if item.code == 'visa' %}Gateway{% else %}Personal / Merchant{% endif %}">
+      </label>
+      <label>
+        <span>{% if lang == "bn" %}গেটওয়ে নোট{% else %}Gateway Configuration Note{% endif %}</span>
+        <input type="text" name="gw_{{ item.code }}_gateway_note" value="{{ item.gateway_note }}" maxlength="200">
+      </label>
+    </div>
+    <label style="display:inline-flex;align-items:center;gap:.45rem;margin-top:.75rem;cursor:pointer">
+      <input type="checkbox" name="gw_{{ item.code }}_enabled" {% if item.enabled %}checked{% endif %}>
+      <span>{% if lang == "bn" %}সক্রিয় করুন{% else %}Enable {{ item.label }}{% endif %}</span>
+    </label>
+  </fieldset>
+  {% endfor %}
+  <div>
+    <button class="btn btn-primary" type="submit">{% if lang == "bn" %}সেটিংস সংরক্ষণ করুন{% else %}Save Payment Settings{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

@@ -19,10 +19,17 @@ from django.views.decorators.http import require_POST
 
 from directory.models import Doctor
 from care.notifications import payment_notice, profile_submitted
-from .models import Payment, PlanRequest, WooDoctorOrder
+from .models import Payment, PlanRequest, WooDoctorOrder, WooDoctorPaymentEvent
 from .reconciliation import reconcile
 
 logger = logging.getLogger(__name__)
+
+SUPPORTED_PAYMENT_METHODS = (
+    ("visa", "Visa Card"),
+    ("bkash", "bKash"),
+    ("nagad", "Nagad"),
+    ("rocket", "Rocket"),
+)
 
 
 class WooCommerceError(Exception):
@@ -116,6 +123,46 @@ def verified_capture(remote):
     return None
 
 
+def matches_doctor_order(order, remote):
+    """Bind the settled Woo order to this request, plan product and exact quote."""
+    product_id = order.product_id or settings.WOO_DOCTOR_PRODUCTS.get(order.request.plan.code, "")
+    if not str(product_id).isdecimal() or int(product_id) <= 0:
+        return False
+    metadata = remote.get("meta_data")
+    metadata = {row.get("key"): str(row.get("value")) for row in metadata or [] if isinstance(row, dict)}
+    items = remote.get("line_items")
+    if not isinstance(items, list) or len(items) != 1:
+        return False
+    item = items[0]
+    try:
+        item_total = Decimal(item.get("total", ""))
+        quantity = int(item.get("quantity"))
+        item_product = int(item.get("product_id"))
+    except (InvalidOperation, TypeError, ValueError, AttributeError):
+        return False
+    return (
+        metadata.get("best_doctors_request") == str(order.request_id)
+        and item_product == int(product_id) and quantity == 1
+        and item_total == order.request.quoted_usd
+        and matches_quote(order.request, remote)
+    )
+
+
+def record_payment_event(order, remote):
+    status = remote.get("status")
+    if not isinstance(status, str):
+        status = "unknown"
+    capture = verified_capture(remote)
+    WooDoctorPaymentEvent.objects.get_or_create(
+        order=order, status=status[:20],
+        transaction_id=capture[0] if capture else "",
+        defaults={
+            "amount": order_total(remote), "currency": str(remote.get("currency", ""))[:3],
+            "payment_method": capture[1] if capture else str(remote.get("payment_method", ""))[:80],
+        },
+    )
+
+
 def checkout_url(order, doctor):
     if order.order_id:
         return order.payment_url
@@ -136,7 +183,8 @@ def checkout_url(order, doctor):
         "meta_data": [{"key": "best_doctors_request", "value": str(order.request_id)}],
     })
     order.order_id, order.payment_url = payable_order(remote, order.request.quoted_usd, "USD")
-    order.save(update_fields=["order_id", "payment_url"])
+    order.product_id = int(product_id)
+    order.save(update_fields=["order_id", "payment_url", "product_id"])
     payment_notice("doctor", order.request_id, "payment_new")
     return order.payment_url
 
@@ -152,11 +200,13 @@ def record_order(woo_id, remote):
     doctor = Doctor.objects.select_for_update().get(pk=doctor_id)
     record = PlanRequest.objects.select_for_update().get(pk=request_id)
     order = WooDoctorOrder.objects.select_for_update().get(request=record)
-    if not matches_quote(record, remote):
+    if not matches_doctor_order(order, remote):
+        record_payment_event(order, remote)
         if verified_capture(remote):
             payment_notice("doctor", record.pk, "payment_failed")
         return
     status = remote.get("status")
+    record_payment_event(order, remote)
     if status == "refunded" or remote.get("refunds"):
         order.status = "refunded"
         order.save(update_fields=["status"])

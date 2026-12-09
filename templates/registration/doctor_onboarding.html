@@ -23,30 +23,39 @@
       <a class="btn btn-primary" href="{% url 'phone-verify' %}">{% if lang == "bn" %}ফোন নম্বর যাচাই করুন{% else %}Verify phone number{% endif %}</a>
     {% elif cards %}
       <p class="doctor-plan-intro">{% if lang == "bn" %}প্ল্যান বেছে নিয়ে পর্যালোচনার জন্য আপনার পেশাগত প্রোফাইল পূরণ করুন।{% else %}Choose a plan, then complete your professional profile for review.{% endif %}</p>
-      {% if invalid_plan %}<p role="alert">{% if lang == "bn" %}তালিকা থেকে একটি প্ল্যান বেছে নিন।{% else %}Choose an available plan.{% endif %}</p>{% endif %}
+      {% if invalid_plan %}<p class="alert alert-warn" role="alert">{% if lang == "bn" %}তালিকা থেকে একটি প্ল্যান বেছে নিন।{% else %}Choose one available plan.{% endif %}</p>{% endif %}
       <form method="post">
         {% csrf_token %}
         <fieldset class="doctor-plan-grid">
           <legend class="visually-hidden">{% if lang == "bn" %}সাবস্ক্রিপশন প্ল্যান{% else %}Subscription plan{% endif %}</legend>
           {% for card in cards %}
-            <label class="doctor-plan-card{% if card.code == 'standard' %} doctor-plan-recommended{% endif %}{% if not card.plan %} doctor-plan-unavailable{% endif %}">
+            <label class="doctor-plan-card{% if not card.plan %} doctor-plan-unavailable{% endif %}">
               <span class="doctor-plan-top">
                 <i class="bi {{ card.icon }}" aria-hidden="true"></i>
-                {% if card.code == 'standard' and card.plan %}<span class="pill">{% if lang == "bn" %}প্রস্তাবিত{% else %}Recommended{% endif %}</span>{% endif %}
-                <input type="radio" name="plan" value="{{ card.code }}" aria-label="{{ card.title }}" {% if card.plan and selected == card.plan.pk %}checked{% endif %} {% if card.plan %}required{% else %}disabled{% endif %}>
+                <input type="radio" name="plan" value="{{ card.code }}" aria-labelledby="plan-name-{{ card.code }}"
+                  aria-describedby="plan-price-{{ card.code }}{% if card.plan.term_months > 1 or card.checkout_total %} plan-total-{{ card.code }}{% endif %}"{% if card.plan and selected == card.plan.pk %} checked{% endif %}{% if card.plan %} required{% else %} disabled{% endif %}>
               </span>
-              <strong class="doctor-plan-name">{{ card.title }}</strong>
-              <span class="doctor-plan-price">
-                {% if card.plan.code == "basic" %}<strong>{% if lang == "bn" %}বিনামূল্যে{% else %}Free{% endif %}</strong>
-                {% elif card.price %}<strong>${{ card.price }}</strong> {% if lang == "bn" %}/ মাস{% else %}/ Month{% endif %}
+              <strong class="doctor-plan-name" id="plan-name-{{ card.code }}">{{ card.title }}</strong>
+              <span class="doctor-plan-price" id="plan-price-{{ card.code }}">
+                {% if card.plan.code == "basic" %}<strong>{% if lang == "bn" %}বিনামূল্যে{% else %}FREE{% endif %}</strong>
+                {% elif card.price %}<strong>{{ card.price }}</strong> {% if lang == "bn" %}/ মাস{% else %}/ month{% endif %}
                 {% else %}{% if lang == "bn" %}মূল্য উপলভ্য নেই{% else %}Price unavailable{% endif %}{% endif %}
               </span>
+              {% if card.plan.term_months > 1 or card.checkout_total %}
+                <span class="doctor-plan-term" id="plan-total-{{ card.code }}">
+                  {% if lang == "bn" %}
+                    মেয়াদ {{ card.plan.term_months }} মাস{% if card.checkout_total %} · চেকআউটে {{ card.checkout_total }}{% endif %}
+                  {% else %}
+                    {{ card.plan.term_months }}-month term{% if card.checkout_total %} · {{ card.checkout_total }} at checkout{% endif %}
+                  {% endif %}
+                </span>
+              {% endif %}
               <span class="doctor-plan-benefits">
                 {% if card.plan %}
                   <span><i class="bi bi-check2" aria-hidden="true"></i>
-                    {% if card.plan.chamber_limit == None %}{% if lang == "bn" %}সীমাহীন চেম্বার{% else %}Unlimited Chambers{% endif %}
-                    {% elif lang == "bn" %}সর্বোচ্চ {{ card.plan.chamber_limit }}টি চেম্বার
-                    {% else %}Maximum {{ card.plan.chamber_limit }} Chamber{{ card.plan.chamber_limit|pluralize }}{% endif %}
+                    {% if card.plan.chamber_limit == None %}{% if lang == "bn" %}সীমাহীন চেম্বার{% else %}Unlimited chambers{% endif %}
+                    {% elif lang == "bn" %}{{ card.plan.chamber_limit }}টি চেম্বার
+                    {% else %}{{ card.plan.chamber_limit }} chamber{{ card.plan.chamber_limit|pluralize }}{% endif %}
                   </span>
                 {% endif %}
                 {% for benefit in card.benefits %}<span><i class="bi bi-check2" aria-hidden="true"></i>{{ benefit }}</span>{% endfor %}
@@ -55,8 +64,8 @@
           {% endfor %}
         </fieldset>
         <div class="doctor-plan-actions">
-          <button type="submit" class="btn btn-primary"{% if not plans_available %} disabled{% endif %}>{% if lang == "bn" %}সম্পূর্ণ তথ্য ফর্মে যান{% else %}Continue to Full Information Form{% endif %}</button>
-          <p>{% if lang == "bn" %}পেমেন্ট যাচাইয়ের পর পেইড প্ল্যানের সুবিধা চালু হবে।{% else %}Paid benefits require verified payment.{% endif %}</p>
+          <button type="submit" class="btn btn-primary"{% if not plans_available %} disabled{% endif %}>{% if lang == "bn" %}সম্পূর্ণ আবেদন ফর্মে যান{% else %}Continue to Full Application{% endif %}</button>
+          <p>{% if lang == "bn" %}পেইড প্ল্যানের চেকআউট আবেদন জমা দেওয়ার পর শুরু হয়।{% else %}Checkout for paid plans follows application submission.{% endif %}</p>
         </div>
       </form>
     {% else %}

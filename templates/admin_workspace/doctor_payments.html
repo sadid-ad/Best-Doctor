@@ -1,0 +1,91 @@
+{% extends "admin_workspace/base.html" %}
+{% load admin_copy l10n appointment_copy %}
+{% block workspace %}
+<div class="admin-heading">
+  <h1>{% if lang == "bn" %}ডাক্তারের পেমেন্ট{% else %}Doctor Payments{% endif %}</h1>
+  <div class="admin-actions">
+    <a href="{% url 'admin-patient-payments' %}">{% if lang == "bn" %}রোগীর পেমেন্ট{% else %}Patient Payments{% endif %}</a>
+    <a href="{% url 'admin-payments' %}">{{ "All"|ops_label:lang }}</a>
+  </div>
+</div>
+
+<form method="get" class="panel admin-filters">
+  <label>{% if lang == "bn" %}ডাক্তারের নাম বা লেনদেন নম্বর{% else %}Doctor Name or Transaction ID{% endif %}
+    <input type="search" name="q" value="{{ query }}" placeholder="{% if lang == 'bn' %}নাম বা ট্রানজেকশন আইডি{% else %}Name or transaction ID{% endif %}">
+  </label>
+  <label>{{ "Status"|ops_label:lang }}
+    <select name="status">
+      <option value="">{{ "All statuses"|ops_label:lang }}</option>
+      {% for state in states %}
+        <option value="{{ state }}" {% if selected_status == state %}selected{% endif %}>{{ state|appointment_label:lang }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% if lang == "bn" %}পেমেন্ট মাধ্যম{% else %}Payment Method{% endif %}
+    <select name="method">
+      <option value="">{% if lang == "bn" %}সব মাধ্যম{% else %}All Methods{% endif %}</option>
+      <option value="visa" {% if selected_method == "visa" %}selected{% endif %}>Visa Card</option>
+      <option value="bkash" {% if selected_method == "bkash" %}selected{% endif %}>bKash</option>
+      <option value="nagad" {% if selected_method == "nagad" %}selected{% endif %}>Nagad</option>
+      <option value="rocket" {% if selected_method == "rocket" %}selected{% endif %}>Rocket</option>
+    </select>
+  </label>
+  <label>{% if lang == "bn" %}তারিখ{% else %}Date{% endif %}
+    <input type="date" name="date" value="{{ selected_date }}">
+  </label>
+  <button class="btn btn-primary" type="submit">{{ "Search"|ops_label:lang }}</button>
+  <a href="{% url 'admin-doctor-payments' %}">{{ "Reset"|ops_label:lang }}</a>
+</form>
+
+<div class="panel admin-table">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Doctor</th>
+        <th scope="col">Selected Plan</th>
+        <th scope="col">Method</th>
+        <th scope="col">Transaction ID</th>
+        <th scope="col">Amount</th>
+        <th scope="col">Date</th>
+        <th scope="col">Payment Status</th>
+        <th scope="col">Registration Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in page %}
+      <tr>
+        <td>
+          <strong>{{ o.request.doctor.name }}</strong>
+          {% if o.request.doctor.review_email %}<br><small>{{ o.request.doctor.review_email }}</small>{% endif %}
+          {% if o.request.doctor.phone %}<br><small>{{ o.request.doctor.phone }}</small>{% endif %}
+        </td>
+        <td>{{ o.request.plan.label }}</td>
+        <td>{{ o.payment_method|default:"WooCommerce" }}</td>
+        <td>{{ o.transaction_id|default:"—" }}</td>
+        <td>{{ o.currency }} {{ o.amount|default:o.request.quoted_usd|floatformat:2 }}</td>
+        <td>{{ o.paid_at|default:o.request.created|date }}</td>
+        <td><span class="pill">{{ o.status|appointment_label:lang }}</span></td>
+        <td><span class="pill">{{ o.request.doctor.status }}</span></td>
+        <td>
+          <a href="{% url 'admin-doctor-detail' o.request.doctor_id %}">{% if lang == "bn" %}বিস্তারিত{% else %}Details{% endif %}</a>
+          {% if o.request.status == "pending" and perms.billing.change_planrequest and perms.directory.change_doctor %}
+            <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem">
+              {% if o.status == "settled" or o.status == "on-hold" %}
+                <form method="post" action="{% url 'admin-doctor-payment-verify' o.pk 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
+              {% endif %}
+              {% if o.status == "pending" or o.status == "on-hold" or o.status == "settled" %}
+                <form method="post" action="{% url 'admin-doctor-payment-verify' o.pk 'reject' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
+              {% endif %}
+            </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">{{ "No payments found."|ops_label:lang }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "admin_workspace/pagination.html" %}
+{% endblock %}

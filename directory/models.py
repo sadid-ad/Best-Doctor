@@ -155,6 +155,9 @@ class Doctor(Named):
     review_name = models.CharField(max_length=200, blank=True)
     review_email = models.EmailField(blank=True)
     requested_plan = models.CharField(max_length=12, default="basic")
+    review_note = models.TextField(blank=True, help_text="Admin correction request or rejection reason.")
+    review_note_type = models.CharField(max_length=16, blank=True, choices=[("correction", "Correction requested"), ("rejection", "Rejection reason")])
+    review_note_updated = models.DateTimeField(null=True, blank=True)
     document = models.FileField(
         storage=private_storage, upload_to="verification/", blank=True
     )
