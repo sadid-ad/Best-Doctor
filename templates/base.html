@@ -39,13 +39,10 @@
 
     <!-- Navigation -->
     <nav id="main-menu">
-      <a href="/" {% if request.path == '/' %}class="active"{% endif %}>{{ ui.home }}</a>
       <a href="/doctors/" {% if request.path == '/doctors/' %}class="active"{% endif %}>{{ ui.doctors }}</a>
       <a href="/hospitals/" {% if '/hospitals/' in request.path %}class="active"{% endif %}>{{ ui.hospitals }}</a>
       <a href="/specialties/" {% if '/specialties/' in request.path or '/diseases/' in request.path %}class="active"{% endif %}>{{ ui.specialists }}</a>
       <a href="/services/" {% if '/services/' in request.path %}class="active"{% endif %}>{{ ui.services }}</a>
-      <a href="/blog/" {% if '/blog/' in request.path %}class="active"{% endif %}>{{ ui.blog }}</a>
-      <a href="/contact/" {% if '/contact/' in request.path %}class="active"{% endif %}>{{ ui.contact }}</a>
       {% for link in header_menus %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
 
       <!-- Language Switcher -->

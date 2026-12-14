@@ -27,6 +27,7 @@ def public_menu_links(items, lang):
         "/doctor-registration",
         "/accounts/join/doctor",
         "/accounts/register/doctor",
+        "/blog",
     }
     return [
         {

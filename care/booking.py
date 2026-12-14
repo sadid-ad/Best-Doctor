@@ -197,6 +197,17 @@ def book(request, slug):
             "today": timezone.localdate().isoformat(),
             "max_date": (timezone.localdate() + timedelta(days=30)).isoformat(),
             "calendar_slots": {d.isoformat(): times for d, times in calendar.items()},
+            "calendar_days": [
+                {
+                    "iso": d.isoformat(),
+                    "weekday": d.strftime("%a"),
+                    "day_num": d.strftime("%d"),
+                    "month": d.strftime("%b"),
+                    "count": len(times),
+                    "slots": times,
+                }
+                for d, times in calendar.items() if times
+            ],
             "selection_start": start if selection else None,
             "fee": selection["fee"] if selection else None,
             "fee_changed": fee_changed,

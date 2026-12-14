@@ -26,9 +26,11 @@
         <p>{{ doctor.degrees }}</p>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
           <span class="pill pill-aqua">{{ doctor.specialty|directory_name:lang }}</span>
-          {% if doctor.verified %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
-          {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5</span>{% endif %}
-          {% if doctor.experience %}<span class="pill">{{ doctor.experience }} {% if lang == "bn" %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
+          {% if doctor.verified and doctor.status == "approved" %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
+          {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5 ({{ reviews|length }})</span>{% endif %}
+          {% if doctor.experience != None %}<span class="pill">{{ doctor.experience }} {% if lang == "bn" %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
+          {% if doctor.views %}<span class="pill"><i class="bi bi-eye"></i> {{ doctor.views }} {% if lang == "bn" %}ভিউ{% else %}views{% endif %}</span>{% endif %}
+          {% if doctor.hospital %}<span class="pill"><i class="bi bi-hospital"></i> {{ doctor.hospital|directory_name:lang }}</span>{% endif %}
         </div>
       </div>
     </div>
@@ -36,12 +38,53 @@
 </section>
 
 <div class="wrap section">
+  <!-- Profile Information Summary Cards -->
+  <div class="doc-summary-cards">
+    <div class="panel doc-stat-card">
+      <small>{% if lang == "bn" %}মোট অভিজ্ঞতা{% else %}Total Experience{% endif %}</small>
+      <strong>{% if doctor.experience != None %}{{ doctor.experience }} {% if lang == "bn" %}বছর{% else %}Years{% endif %}{% else %}—{% endif %}</strong>
+    </div>
+    <div class="panel doc-stat-card">
+      <small>{% if lang == "bn" %}উপলভ্য চেম্বার{% else %}Available Chambers{% endif %}</small>
+      <strong>{{ chambers|length }}</strong>
+    </div>
+    <div class="panel doc-stat-card">
+      <small>{{ "Consultation fee"|appointment_label:lang }}</small>
+      <strong>{% if doctor.min_fee != None %}৳{{ doctor.min_fee }}{% if doctor.max_fee and doctor.max_fee > doctor.min_fee %} – ৳{{ doctor.max_fee }}{% endif %}{% else %}—{% endif %}</strong>
+    </div>
+    <div class="panel doc-stat-card">
+      <small>{% if lang == "bn" %}পরামর্শের ধরন{% else %}Consultation Type{% endif %}</small>
+      <strong>{% for c in doctor.consultation_types %}{{ c|appointment_label:lang }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</strong>
+    </div>
+  </div>
+
+  <!-- Profile Navigation Tabs -->
+  <nav class="doc-profile-tabs" aria-label="Doctor profile sections">
+    <a href="#overview" class="doc-tab active">{% if lang == "bn" %}সংক্ষিপ্ত বিবরণ{% else %}Overview{% endif %}</a>
+    <a href="#locations" class="doc-tab">{% if lang == "bn" %}চেম্বার ও অবস্থান{% else %}Locations{% endif %}</a>
+    <a href="#reviews" class="doc-tab">{% if lang == "bn" %}রেটিং ও মতামত{% else %}Ratings &amp; Reviews{% endif %}</a>
+    <a href="#experience" class="doc-tab">{% if lang == "bn" %}অভিজ্ঞতা{% else %}Experience{% endif %}</a>
+    <a href="#credentials" class="doc-tab">{% if lang == "bn" %}যোগ্যতা ও সনদ{% else %}Credentials{% endif %}</a>
+    <a href="#insurance" class="doc-tab">{% if lang == "bn" %}ফি ও ইন্স্যুরেন্স{% else %}Insurance{% endif %}</a>
+  </nav>
+  <style>
+    .doc-summary-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-bottom: 1.25rem; }
+    .doc-stat-card { padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .25rem; margin: 0; }
+    .doc-stat-card small { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
+    .doc-stat-card strong { font-size: 1.15rem; color: var(--teal-dark); }
+    .doc-profile-tabs { display: flex; gap: .5rem; overflow-x: auto; border-bottom: 2px solid var(--border); padding-bottom: .5rem; margin-bottom: 1.35rem; }
+    .doc-tab { padding: .48rem .9rem; border-radius: .5rem; font-weight: 600; font-size: .9rem; color: var(--ink-mid); text-decoration: none; white-space: nowrap; }
+    .doc-tab:hover { background: var(--teal-light); color: var(--teal-dark); }
+    .doc-tab.active { background: var(--teal); color: var(--white); }
+    @media (max-width: 760px) { .doc-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+
   <div class="profile-grid">
     <!-- Left column: main info -->
     <div>
 
       <!-- Identity card -->
-      <div class="panel">
+      <div class="panel" id="overview">
         <div class="line" style="margin-bottom:.8rem">
           <h2 style="margin:0">{{ "About"|appointment_label:lang }}</h2>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap">
@@ -66,11 +109,12 @@
       </div>
 
       {% if doctor.qualifications or doctor.sub_specialty or doctor.career and 'enhanced_profile' in rights %}
-      <div class="panel">
+      <div class="panel" id="credentials">
         <h2>{{ "Qualifications"|appointment_label:lang }}</h2>
         {% if doctor.sub_specialty %}<p><strong>{{ "Sub-specialty"|appointment_label:lang }}</strong> · {{ doctor.sub_specialty }}</p>{% endif %}
         {{ doctor.qualifications|linebreaks }}
-        {% if doctor.career and 'enhanced_profile' in rights %}<h3>{{ "Career"|appointment_label:lang }}</h3>{{ doctor.career|linebreaks }}{% endif %}
+        {% if doctor.registration_id %}<p><strong>{% if lang == "bn" %}নিবন্ধন নম্বর{% else %}Registration ID{% endif %}:</strong> {{ doctor.registration_id }}</p>{% endif %}
+        {% if doctor.career and 'enhanced_profile' in rights %}<h3 id="experience">{{ "Career"|appointment_label:lang }}</h3>{{ doctor.career|linebreaks }}{% endif %}
       </div>
       {% endif %}
 
@@ -88,7 +132,7 @@
       {% endif %}
 
       <!-- Chambers -->
-      <div class="panel">
+      <div class="panel" id="locations">
         <h2>{{ "Chambers and appointments"|appointment_label:lang }}</h2>
         {% for c in chambers %}
         <div class="chamber-card">

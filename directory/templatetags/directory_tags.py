@@ -59,7 +59,37 @@ def weekday(value):
 def split(value, sep=","):
     if not value:
         return []
-    return [item for item in str(value).split(sep) if item.strip()]
+    return [part.strip() for part in str(value).split(sep) if part.strip()]
+
+
+SPECIALTY_ICON_RULES = (
+    (("cardio", "heart"), "bi-heart-pulse"),
+    (("neuro", "brain", "nerve"), "bi-activity"),
+    (("ophthalm", "eye"), "bi-eye"),
+    (("ent", "ear", "nose", "throat"), "bi-ear"),
+    (("dent", "oral", "tooth"), "bi-emoji-smile"),
+    (("pediatr", "child"), "bi-person-hearts"),
+    (("gyne", "obstet", "women"), "bi-gender-female"),
+    (("orthoped", "bone", "spine"), "bi-universal-access"),
+    (("dermat", "skin"), "bi-bandaid"),
+    (("nephr", "kidney", "urol"), "bi-droplet-half"),
+    (("gastro", "hepato", "stomach", "liver"), "bi-capsule"),
+    (("pulmon", "chest", "respirat"), "bi-lungs"),
+    (("surg", "breast"), "bi-scissors"),
+    (("psych", "mental"), "bi-emoji-neutral"),
+    (("endocrin", "diabet", "hormone"), "bi-thermometer-half"),
+    (("oncol", "cancer"), "bi-shield-plus"),
+    (("medicine", "general"), "bi-capsule-pill"),
+)
+
+
+@register.filter
+def specialty_icon(item):
+    text = f"{getattr(item, 'slug', '')} {getattr(item, 'name', str(item))}".lower()
+    for keywords, icon in SPECIALTY_ICON_RULES:
+        if any(kw in text for kw in keywords):
+            return icon
+    return "bi-heart-pulse"
 
 
 @register.filter

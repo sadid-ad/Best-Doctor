@@ -69,80 +69,117 @@
         {% for s in selected.schedules.all %}{{ s.get_weekday_display|default:s.weekday }} {{ s.opens|time:"H:i" }}–{{ s.closes|time:"H:i" }}{% if not forloop.last %} · {% endif %}{% endfor %}
       </p>
     {% endif %}
-    {% if request.GET.date %}
-      <p class="alert alert-warn" role="alert">{% if lang == "bn" %}এই তারিখে কোনো সময় উপলভ্য নেই। অন্য একটি তারিখ বেছে নিন।{% else %}No slots are available on the selected date. Please choose another date.{% endif %}</p>
-    {% endif %}
-    {{ calendar_slots|json_script:"chamber-calendar-data" }}
-    <form method="get" class="panel" id="step2-datetime-form" style="max-width:560px;margin-top:1rem">
-      <input type="hidden" name="chamber" value="{{ selected.pk }}">
-      <input type="hidden" name="time" id="id_selected_time" value="">
-      <div class="form-group">
-        <label for="id_date">{% if lang == "bn" %}পছন্দের তারিখ নির্বাচন করুন{% else %}Select your preferred date{% endif %}</label>
-        <input id="id_date" type="date" name="date" min="{{ today }}" max="{{ max_date }}" value="{{ request.GET.date }}" required>
-      </div>
-      <div id="date-unavailable-msg" class="alert alert-warn" role="alert" style="display:none">
-        {% if lang == "bn" %}এই তারিখে ডাক্তার উপলভ্য নন। অনুগ্রহ করে অন্য তারিখ নির্বাচন করুন।{% else %}Doctor is unavailable on this date. Please select an available visiting day.{% endif %}
-      </div>
-      <div id="time-slot-container" style="display:none;margin-top:1rem">
-        <label style="display:block;font-weight:600;margin-bottom:.5rem">{% if lang == "bn" %}উপলভ্য সময় নির্বাচন করুন{% else %}Select an available time{% endif %}</label>
-        <div id="time-slot-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.5rem"></div>
-      </div>
-      <button type="submit" id="step2-submit-btn" class="btn btn-primary" style="margin-top:1.1rem" disabled>
-        {% if lang == "bn" %}পরবর্তী ধাপে যান{% else %}Continue{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
-      </button>
-    </form>
-    <style>
-      .time-slot-btn { padding: .55rem .5rem; border: 2px solid var(--border); border-radius: .5rem; background: var(--white); cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink); transition: border-color .15s, background .15s; }
-      .time-slot-btn:hover { border-color: var(--teal); }
-      .time-slot-btn.active { border-color: var(--teal-dark); background: var(--teal-light); color: var(--teal-dark); }
-    </style>
-    <script>
-      (function () {
-        const dataEl = document.getElementById('chamber-calendar-data');
-        const cal = dataEl ? JSON.parse(dataEl.textContent) : {};
-        const dateInp = document.getElementById('id_date');
-        const timeInp = document.getElementById('id_selected_time');
-        const msgEl = document.getElementById('date-unavailable-msg');
-        const slotWrap = document.getElementById('time-slot-container');
-        const slotGrid = document.getElementById('time-slot-grid');
-        const submitBtn = document.getElementById('step2-submit-btn');
+    {% if calendar_days %}
+      {{ calendar_slots|json_script:"chamber-calendar-data" }}
+      <form method="get" class="panel dt-picker-panel" id="step2-datetime-form">
+        <input type="hidden" name="chamber" value="{{ selected.pk }}">
+        <input type="hidden" name="date" id="id_date" value="{{ calendar_days.0.iso }}">
+        <input type="hidden" name="time" id="id_selected_time" value="">
 
-        function renderSlots() {
-          const val = dateInp.value;
-          timeInp.value = '';
-          submitBtn.disabled = true;
-          slotGrid.innerHTML = '';
-          if (!val) {
-            msgEl.style.display = 'none';
-            slotWrap.style.display = 'none';
-            return;
+        <div class="dt-section-label">{% if lang == "bn" %}উপলভ্য তারিখ নির্বাচন করুন{% else %}Select Available Date{% endif %}</div>
+        <div class="dt-date-strip" role="listbox" aria-label="{% if lang == 'bn' %}তারিখ{% else %}Available dates{% endif %}">
+          {% for d in calendar_days %}
+            <button type="button" class="dt-date-card{% if forloop.first %} active{% endif %}" data-date="{{ d.iso }}" role="option" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+              <span class="dt-weekday">{{ d.weekday }}</span>
+              <strong class="dt-daynum">{{ d.day_num }} {{ d.month }}</strong>
+              <span class="dt-count">{{ d.count }} {% if lang == "bn" %}টি স্লট{% else %}slot{{ d.count|pluralize }}{% endif %}</span>
+            </button>
+          {% endfor %}
+        </div>
+
+        <div id="time-slot-container" style="margin-top:1.25rem">
+          <div class="dt-section-label">{% if lang == "bn" %}উপলভ্য সময় নির্বাচন করুন{% else %}Select Available Time{% endif %}</div>
+          <div id="time-slot-grid" class="dt-time-grid"></div>
+          <button type="button" id="dt-show-more-btn" class="btn btn-outline btn-sm" style="display:none;margin-top:.75rem">
+            {% if lang == "bn" %}আরও দেখুন{% else %}Show More{% endif %}
+          </button>
+        </div>
+
+        <button type="submit" id="step2-submit-btn" class="btn btn-primary" style="margin-top:1.25rem" disabled>
+          {% if lang == "bn" %}পরবর্তী ধাপে যান{% else %}Continue{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+      <style>
+        .dt-picker-panel { max-width: 720px; margin-top: 1rem; padding: 1.35rem; }
+        .dt-section-label { font-weight: 700; font-size: .92rem; color: var(--ink); margin-bottom: .65rem; }
+        .dt-date-strip { display: flex; gap: .65rem; overflow-x: auto; padding-bottom: .4rem; }
+        .dt-date-card { min-width: 96px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .7rem .75rem; border: 2px solid var(--border); border-radius: .75rem; background: var(--white); cursor: pointer; transition: border-color .15s, background .15s; text-align: center; }
+        .dt-date-card:hover { border-color: var(--teal); }
+        .dt-date-card.active { border-color: var(--teal-dark); background: var(--teal-light); }
+        .dt-weekday { font-size: .78rem; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; }
+        .dt-daynum { font-size: .98rem; color: var(--ink); }
+        .dt-count { font-size: .75rem; color: var(--teal-dark); font-weight: 600; }
+        .dt-time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: .55rem; }
+        .time-slot-btn { padding: .6rem .5rem; border: 2px solid var(--border); border-radius: .55rem; background: var(--white); cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink); transition: border-color .15s, background .15s; }
+        .time-slot-btn:hover { border-color: var(--teal); }
+        .time-slot-btn.active { border-color: var(--teal-dark); background: var(--teal); color: var(--white); }
+      </style>
+      <script>
+        (function () {
+          const dataEl = document.getElementById('chamber-calendar-data');
+          const cal = dataEl ? JSON.parse(dataEl.textContent) : {};
+          const dateInp = document.getElementById('id_date');
+          const timeInp = document.getElementById('id_selected_time');
+          const slotGrid = document.getElementById('time-slot-grid');
+          const showMoreBtn = document.getElementById('dt-show-more-btn');
+          const submitBtn = document.getElementById('step2-submit-btn');
+          const dateCards = document.querySelectorAll('.dt-date-card');
+          let expanded = false;
+
+          function formatTime12(hhmm) {
+            const parts = hhmm.split(':');
+            let h = parseInt(parts[0], 10);
+            const m = parts[1];
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return h + ':' + m + ' ' + ampm;
           }
-          const slots = cal[val];
-          if (!slots || !slots.length) {
-            msgEl.style.display = 'block';
-            slotWrap.style.display = 'none';
-            return;
-          }
-          msgEl.style.display = 'none';
-          slotWrap.style.display = 'block';
-          slots.forEach(function (t) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'time-slot-btn';
-            btn.textContent = t;
-            btn.addEventListener('click', function () {
-              slotGrid.querySelectorAll('.time-slot-btn').forEach(function (b) { b.classList.remove('active'); });
-              btn.classList.add('active');
-              timeInp.value = t;
-              submitBtn.disabled = false;
+
+          function renderSlots(dateIso) {
+            const slots = cal[dateIso] || [];
+            timeInp.value = '';
+            submitBtn.disabled = true;
+            slotGrid.innerHTML = '';
+            const limit = expanded ? slots.length : Math.min(slots.length, 8);
+            slots.slice(0, limit).forEach(function (t) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'time-slot-btn';
+              btn.textContent = formatTime12(t);
+              btn.dataset.value = t;
+              btn.addEventListener('click', function () {
+                slotGrid.querySelectorAll('.time-slot-btn').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                timeInp.value = t;
+                submitBtn.disabled = false;
+              });
+              slotGrid.appendChild(btn);
             });
-            slotGrid.appendChild(btn);
+            showMoreBtn.style.display = (!expanded && slots.length > 8) ? 'inline-flex' : 'none';
+          }
+
+          dateCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+              dateCards.forEach(function (c) { c.classList.remove('active'); c.setAttribute('aria-selected', 'false'); });
+              card.classList.add('active');
+              card.setAttribute('aria-selected', 'true');
+              dateInp.value = card.dataset.date;
+              expanded = false;
+              renderSlots(card.dataset.date);
+            });
           });
-        }
-        dateInp.addEventListener('change', renderSlots);
-        if (dateInp.value) { renderSlots(); }
-      })();
-    </script>
+
+          showMoreBtn.addEventListener('click', function () {
+            expanded = true;
+            renderSlots(dateInp.value);
+          });
+
+          if (dateInp.value) { renderSlots(dateInp.value); }
+        })();
+      </script>
+    {% else %}
+      <p class="alert alert-warn" role="alert">{{ "No appointments available in the next 30 days."|appointment_label:lang }}</p>
+    {% endif %}
   {% elif step == 3 %}
     <h2>{{ "Choose an available time"|appointment_label:lang }}</h2>
     <p>{{ selected.name }} · {{ day|date }} · {{ "Bangladesh local time"|appointment_label:lang }}</p>

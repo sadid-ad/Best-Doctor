@@ -134,24 +134,47 @@
     {% endif %}
   </form>
 
+  {% if kind == 'specialties' %}
+  <div class="specialty-icon-grid">
+    {% for obj in items %}
+    <a href="/{{ kind }}/{{ obj.slug }}/" class="specialty-icon-card">
+      <span class="specialty-circle" aria-hidden="true">
+        <i class="bi {{ obj|specialty_icon }}"></i>
+      </span>
+      <strong class="specialty-card-name">{{ obj|directory_name:lang }}</strong>
+      <small class="specialty-card-count">{{ obj.doctor_count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ obj.doctor_count|pluralize }}{% endif %}</small>
+    </a>
+    {% empty %}
+    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if lang == 'bn' %}কোনো বিশেষজ্ঞ পাওয়া যায়নি।{% else %}No Specialist Found.{% endif %}</p>
+    {% endfor %}
+  </div>
+  <style>
+    .specialty-icon-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .specialty-icon-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .55rem; padding: 1.15rem .75rem; background: var(--white); border: 1px solid var(--border); border-radius: .9rem; text-decoration: none; color: var(--ink); transition: transform .15s, border-color .15s, box-shadow .15s; }
+    .specialty-icon-card:hover { transform: translateY(-2px); border-color: var(--teal); box-shadow: 0 6px 16px rgba(10, 125, 108, 0.08); }
+    .specialty-circle { width: 64px; height: 64px; border-radius: 50%; background: var(--teal-light); color: var(--teal-dark); display: inline-flex; align-items: center; justify-content: center; font-size: 1.7rem; flex-shrink: 0; }
+    .specialty-card-name { font-size: .92rem; font-weight: 700; line-height: 1.3; color: var(--ink); }
+    .specialty-card-count { font-size: .78rem; color: var(--ink-soft); }
+    @media (max-width: 1024px) { .specialty-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .specialty-icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .specialty-icon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } }
+  </style>
+  {% else %}
   <div class="tiles">
     {% for obj in items %}
     <a href="/{{ kind }}/{{ obj.slug }}/" style="text-align:left">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.4rem">
-        <strong>{% if kind == 'specialties' %}<i class="bi bi-heart-pulse" aria-hidden="true" style="color:var(--teal);margin-right:.35rem"></i>{% endif %}{{ obj|directory_name:lang }}</strong>
+        <strong>{{ obj|directory_name:lang }}</strong>
         {% if obj.verified %}<span class="pill badge-verified" style="font-size:.68rem">{{ ui.verified }}</span>{% endif %}
       </div>
-      {% if kind == 'specialties' %}
-        <small>{{ obj.doctor_count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ obj.doctor_count|pluralize }}{% endif %}</small>
-        <span class="btn btn-outline btn-sm" style="margin-top:.5rem;align-self:flex-start">{% if lang == 'bn' %}ডাক্তার দেখুন{% else %}View Doctors{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
-      {% endif %}
       {% if obj.kind %}<small>{% if obj.kind == 'government' %}{% if lang == 'bn' %}সরকারি{% else %}Government{% endif %}{% elif obj.kind == 'private' %}{% if lang == 'bn' %}বেসরকারি{% else %}Private{% endif %}{% elif obj.kind == 'medical_college' %}{% if lang == 'bn' %}মেডিকেল কলেজ{% else %}Medical college{% endif %}{% elif obj.kind == 'specialized' %}{% if lang == 'bn' %}বিশেষায়িত{% else %}Specialized{% endif %}{% else %}{{ obj.kind|title }}{% endif %}</small>{% endif %}
       {% if obj.location %}<small><i class="bi bi-geo-alt"></i> {% if lang == 'bn' %}{{ obj.location.name_bn|default:obj.location.name }}, {{ obj.location.district.name_bn|default:obj.location.district.name }}{% else %}{{ obj.location.name }}, {{ obj.location.district.name }}{% endif %}</small>{% endif %}
     </a>
     {% empty %}
-    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if kind == 'specialties' %}{% if lang == 'bn' %}কোনো বিশেষজ্ঞ পাওয়া যায়নি।{% else %}No Specialist Found.{% endif %}{% elif lang == 'bn' %}মিলে যাওয়া কোনো তথ্য পাওয়া যায়নি।{% else %}No matching entries found.{% endif %}</p>
+    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if lang == 'bn' %}মিলে যাওয়া কোনো তথ্য পাওয়া যায়নি।{% else %}No matching entries found.{% endif %}</p>
     {% endfor %}
   </div>
+  {% endif %}
 
   {% if kind == 'specialties' and specialist_ads %}
   <section class="section" aria-labelledby="specialist-ads-title" style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border)">

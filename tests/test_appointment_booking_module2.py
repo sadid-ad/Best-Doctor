@@ -92,3 +92,22 @@ class AppointmentBookingModule2Tests(TestCase):
         })
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.context["slot_unavailable"])
+
+    def test_step2_date_cards_reflect_doctor_chamber_schedule(self):
+        # Second chamber with different schedule (e.g. +3 days, 15:00-18:00)
+        chamber2 = Chamber.objects.create(
+            doctor=self.doctor, name="Evening Chamber", hospital=self.hospital,
+            address="Dhaka", fee=1000, active=True,
+        )
+        day2 = timezone.localdate() + timedelta(days=3)
+        Schedule.objects.create(
+            chamber=chamber2, weekday=day2.weekday(),
+            opens=time(15, 0), closes=time(18, 0),
+        )
+        url = reverse("book-appointment", args=[self.doctor.slug])
+        resp = self.client.get(url, {"chamber": chamber2.pk})
+        self.assertEqual(resp.status_code, 200)
+        days = resp.context["calendar_days"]
+        self.assertTrue(any(d["iso"] == day2.isoformat() and d["count"] == 6 for d in days))
+        self.assertContains(resp, "dt-date-card")
+        self.assertContains(resp, "dt-show-more-btn")
