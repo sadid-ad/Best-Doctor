@@ -1,4 +1,5 @@
 from datetime import time
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -19,6 +20,13 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if (
+            Hospital.objects.count() == 0
+            or Upazila.objects.count() == 0
+            or Specialty.objects.count() == 0
+        ):
+            call_command("seed_bangladesh_directory")
+
         cardiology = Specialty.objects.filter(slug="cardiology").first() or Specialty.objects.first()
         medicine = Specialty.objects.filter(slug="medicine").first() or cardiology
         gynae = (
@@ -98,7 +106,7 @@ class Command(BaseCommand):
             user1.set_unusable_password()
             user1.save()
 
-        doc1, _ = Doctor.objects.update_or_create(
+        doc1, _ = Doctor.objects.get_or_create(
             slug="dr-mahfuzur-rahman",
             defaults={
                 "owner": user1,
@@ -149,7 +157,7 @@ class Command(BaseCommand):
         if medicine and medicine != cardiology:
             doc1.additional_specialties.add(medicine)
 
-        c1_main, _ = Chamber.objects.update_or_create(
+        c1_main, _ = Chamber.objects.get_or_create(
             doctor=doc1,
             name="Evercare Hospital Dhaka — Cardiology OPD",
             defaults={
@@ -169,7 +177,7 @@ class Command(BaseCommand):
                 chamber=c1_main, weekday=day, opens=time(10, 0), closes=time(14, 0)
             )
 
-        c1_eve, _ = Chamber.objects.update_or_create(
+        c1_eve, _ = Chamber.objects.get_or_create(
             doctor=doc1,
             name="Ibn Sina Specialized Hospital — Evening Chamber",
             defaults={
@@ -211,7 +219,7 @@ class Command(BaseCommand):
             user2.set_unusable_password()
             user2.save()
 
-        doc2, _ = Doctor.objects.update_or_create(
+        doc2, _ = Doctor.objects.get_or_create(
             slug="dr-nusrat-jahan-chowdhury",
             defaults={
                 "owner": user2,
@@ -262,7 +270,7 @@ class Command(BaseCommand):
         if endocrinology and endocrinology != gynae:
             doc2.additional_specialties.add(endocrinology)
 
-        c2_main, _ = Chamber.objects.update_or_create(
+        c2_main, _ = Chamber.objects.get_or_create(
             doctor=doc2,
             name="Dhaka Medical College Hospital — Gynae Consultation Unit",
             defaults={
@@ -282,7 +290,7 @@ class Command(BaseCommand):
                 chamber=c2_main, weekday=day, opens=time(9, 0), closes=time(13, 0)
             )
 
-        c2_eve, _ = Chamber.objects.update_or_create(
+        c2_eve, _ = Chamber.objects.get_or_create(
             doctor=doc2,
             name="Green Life Medical College Hospital — Evening Chamber",
             defaults={

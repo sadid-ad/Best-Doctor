@@ -1,4 +1,5 @@
 Django>=5.2.10,<5.3
+argon2-cffi>=23.1,<26
 djangorestframework>=3.16,<4
 drf-spectacular>=0.28,<1
 psycopg[binary]>=3.2,<4

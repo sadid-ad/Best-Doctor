@@ -6,6 +6,7 @@ __pycache__/
 
 # Django
 *.log
+Best_Doctor_Portable.zip
 staticfiles/
 media/
 private/

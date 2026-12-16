@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Our Development Team · BEST DOCTORS{% endblock %}
+{% block description %}Meet the developers behind BEST DOCTORS — Bangladesh Healthcare Platform.{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'developers.css' %}">{% endblock %}
+{% block body %}
+<section class="dev-page">
+  <div class="wrap">
+    <div class="dev-header">
+      <p class="dev-eyebrow">OUR DEVELOPMENT TEAM</p>
+      <h1>Meet the developers behind <span>BEST DOCTORS</span></h1>
+      <p class="dev-subtitle">Crafting a reliable, accessible healthcare directory experience for patients and doctors across Bangladesh.</p>
+    </div>
+
+    <div class="dev-grid">
+      <article class="dev-card">
+        <div class="dev-avatar-wrap">
+          <img src="{% static 'images/ratul.webp' %}" alt="Md Sadid Al Deen (Shadid)" class="dev-avatar" width="160" height="160" loading="eager">
+        </div>
+        <div class="dev-info">
+          <span class="dev-role-badge"><i class="bi bi-code-slash" aria-hidden="true"></i> Web Developer</span>
+          <h2 class="dev-name">Md Sadid Al Deen</h2>
+          <p class="dev-nickname">@Shadid</p>
+          <div class="dev-actions">
+            <a href="mailto:shadidaldeen@gmail.com" class="dev-email">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              <span>shadidaldeen@gmail.com</span>
+            </a>
+            <a href="https://github.com/sadid-ad" target="_blank" rel="noopener noreferrer" class="dev-github-btn">
+              <i class="bi bi-github" aria-hidden="true"></i>
+              <span>GitHub Profile</span>
+              <i class="bi bi-box-arrow-up-right dev-ext" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="dev-card">
+        <div class="dev-avatar-wrap">
+          <img src="{% static 'images/shadid.webp' %}" alt="Md Ratul Hasan (Ratul)" class="dev-avatar" width="160" height="160" loading="eager">
+        </div>
+        <div class="dev-info">
+          <span class="dev-role-badge"><i class="bi bi-code-slash" aria-hidden="true"></i> Web Developer</span>
+          <h2 class="dev-name">Md Ratul Hasan</h2>
+          <p class="dev-nickname">@Ratul</p>
+          <div class="dev-actions">
+            <a href="mailto:ratuuulhasan@gmail.com" class="dev-email">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              <span>ratuuulhasan@gmail.com</span>
+            </a>
+            <a href="https://github.com/ratuuulhasan" target="_blank" rel="noopener noreferrer" class="dev-github-btn">
+              <i class="bi bi-github" aria-hidden="true"></i>
+              <span>GitHub Profile</span>
+              <i class="bi bi-box-arrow-up-right dev-ext" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="dev-back-wrap">
+      <a href="{% url 'home' %}" class="dev-back-btn">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back to Home</span>
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

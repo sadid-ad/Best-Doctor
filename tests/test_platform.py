@@ -158,8 +158,9 @@ class PlatformTests(TestCase):
         public_links = {
             "/", "/doctors/", "/hospitals/", "/specialties/", "/services/",
             "/blog/", "/contact/", "/diseases/", "/plans/", "/faq/",
-            "/accounts/join/doctor/", "/about/", "#top", "/accounts/login/admin/",
+            "/accounts/join/doctor/", "/about/", "/developers/", "#top", "/accounts/login/admin/",
             "/language/bn/?next=/", "/language/en/?next=/",
+            "https://github.com/sadid-ad", "https://github.com/ratuuulhasan",
         }
         for lang, join_label in (("en", "Join as a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
             self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")
@@ -181,6 +182,8 @@ class PlatformTests(TestCase):
                 with self.subTest(lang=lang, path=path):
                     if path == "#top":
                         self.assertContains(response, 'id="top"')
+                    elif path.startswith("https://"):
+                        self.assertIn(f'href="{path}"', footer)
                     elif path.startswith("/language/"):
                         self.assertRedirects(self.client.get(path), "/")
                         self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")

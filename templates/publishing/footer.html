@@ -48,7 +48,14 @@
   </div>
   <div class="wrap bd-end">
     <span>© {% now "Y" %} BEST DOCTORS</span>
-    <span><i class="bi bi-heart-pulse" aria-hidden="true"></i> {% if lang == "bn" %}বাংলাদেশের জন্য তৈরি{% else %}Made for Bangladesh{% endif %}</span>
+    <span class="bd-dev-credit">
+      <span>Designed &amp; Developed by
+        <a href="https://github.com/sadid-ad" target="_blank" rel="noopener noreferrer" class="bd-dev-name"><i class="bi bi-github" aria-hidden="true"></i>Shadid</a>
+        &amp;
+        <a href="https://github.com/ratuuulhasan" target="_blank" rel="noopener noreferrer" class="bd-dev-name"><i class="bi bi-github" aria-hidden="true"></i>Ratul</a>
+      </span>
+      <a href="{% url 'developers' %}" class="bd-dev-team">Web Development Team <span aria-hidden="true">↗</span></a>
+    </span>
     <a href="{% url 'admin-login' %}" class="bd-admin"><i class="bi bi-lock" aria-hidden="true"></i> {% if lang == "bn" %}অ্যাডমিন লগইন{% else %}Admin Login{% endif %}</a>
     <a href="#top">{% if lang == "bn" %}উপরে যান{% else %}Back to top{% endif %} <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
   </div>

@@ -2,6 +2,35 @@
 
 A server-rendered Django and PostgreSQL rebuild of bestdoctor.com.bd. The directory supports Bengali content, moderated listings, hospital and specialty discovery, chamber schedules and appointment requests. The implementation and outstanding parity work are tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
 
+## Portable Setup (Fresh Install / Project Transfer)
+
+When transferring this project (e.g., via ZIP) to another machine:
+
+1. **Install dependencies** (includes `argon2-cffi` for Argon2 password hashing):
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. **Configure environment variables**:
+   - Copy `.env.example` to `.env` (or set `LOCAL_SQLITE=1` for standalone SQLite).
+   - Optionally override `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in `.env` before initialization.
+3. **Initialize the database** (automatically seeds Bangladesh directory data, sample doctors, and the initial admin account without overwriting existing records or resetting existing admin passwords):
+   ```powershell
+   python manage.py migrate
+   ```
+   You can also re-run the idempotent seed commands safely at any time:
+   ```powershell
+   python manage.py seed_sample_doctors
+   python manage.py ensure_admin
+   ```
+4. **Run the server**:
+   ```powershell
+   .\start.ps1 -LocalSQLite   # Windows SQLite quick-start
+   # or:
+   python manage.py runserver 127.0.0.1:8000
+   ```
+
 ## Local setup on Windows
 
 In this workspace run `.\start.ps1 -LocalSQLite` in PowerShell to launch the independently migrated development database at http://127.0.0.1:8000/. The script selects .venv-local when available. The copied .pgdata was initialized with PostgreSQL 19. The PostgreSQL 18 executable on this machine cannot open it. Use a matching PostgreSQL 19 server and a verified backup for that cluster. Running without the switch uses the configured PostgreSQL connection.

@@ -31,6 +31,10 @@ try {
     }
     & $python manage.py migrate
     if ($LASTEXITCODE -ne 0) { throw 'Database migration failed.' }
+    & $python manage.py seed_sample_doctors
+    if ($LASTEXITCODE -ne 0) { throw 'Sample doctor seeding failed.' }
+    & $python manage.py ensure_admin
+    if ($LASTEXITCODE -ne 0) { throw 'Admin initialization failed.' }
     & $python manage.py runserver 127.0.0.1:8000
 } finally {
     Pop-Location

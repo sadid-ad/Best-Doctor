@@ -5,51 +5,55 @@ from django.db import transaction
 
 from accounts.models import User
 
+DEFAULT_ADMIN_EMAIL = "shadidaldeen@gmail.com"
+DEFAULT_ADMIN_PASSWORD = "123456789"
+
 
 class Command(BaseCommand):
-    help = "Idempotently create or update an admin superuser from environment variables."
+    help = "Idempotently create the initial admin superuser without resetting existing passwords."
 
     @transaction.atomic
     def handle(self, *args, **options):
-        username = (
-            os.getenv("ADMIN_USERNAME")
-            or os.getenv("DJANGO_SUPERUSER_USERNAME")
-            or ""
-        ).strip()
         email = (
             os.getenv("ADMIN_EMAIL")
             or os.getenv("DJANGO_SUPERUSER_EMAIL")
-            or ""
+            or DEFAULT_ADMIN_EMAIL
         ).strip().lower()
+        username = (
+            os.getenv("ADMIN_USERNAME")
+            or os.getenv("DJANGO_SUPERUSER_USERNAME")
+            or email.split("@")[0]
+        ).strip()
         password = (
             os.getenv("ADMIN_PASSWORD")
             or os.getenv("DJANGO_SUPERUSER_PASSWORD")
-            or ""
+            or DEFAULT_ADMIN_PASSWORD
         )
 
         if not (username and email and password):
-            self.stdout.write("ensure_admin: skipped (env vars not set).")
+            self.stdout.write("ensure_admin: skipped (credentials incomplete).")
             return
 
-        user = (
-            User.objects.filter(username=username).first()
-            or User.objects.filter(email__iexact=email).first()
+        existing = (
+            User.objects.filter(email__iexact=email).first()
+            or User.objects.filter(username=username).first()
         )
-        created = user is None
-        if created:
-            user = User(username=username, email=email)
-        else:
-            user.username = username
-            user.email = email
+        if existing is not None:
+            # Never overwrite an existing admin's password on startup or re-seed.
+            self.stdout.write(f"ensure_admin: admin user '{existing.username}' already exists (unchanged).")
+            return
 
-        user.role = "admin"
-        user.is_staff = True
-        user.is_superuser = True
-        user.is_active = True
-        user.awaiting_activation = False
-        user.email_verified = True
+        user = User(
+            username=username,
+            email=email,
+            role="admin",
+            is_staff=True,
+            is_superuser=True,
+            is_active=True,
+            awaiting_activation=False,
+            email_verified=True,
+        )
         user.set_password(password)
         user.save()
 
-        action = "Created" if created else "Updated"
-        self.stdout.write(f"ensure_admin: {action} admin user '{username}'.")
+        self.stdout.write(self.style.SUCCESS(f"ensure_admin: Created initial admin user '{username}'."))

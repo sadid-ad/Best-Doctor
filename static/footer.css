@@ -15,6 +15,12 @@ footer {background:#102e29;color:#ceded9;padding:clamp(28px,4vw,48px) 0 12px;ove
 .bd-end .bd-admin {font-size:inherit}
 .bd-end i {color:#eac16a;margin-inline:4px}
 .bd-end a {display:inline-flex;align-items:center;min-height:44px}
+.bd-end .bd-dev-credit {display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.35;color:#bed3cc}
+.bd-end .bd-dev-credit a {min-height:auto;font-size:inherit;display:inline-flex;align-items:center;gap:3px;color:#ceded9;transition:color .2s ease}
+.bd-end .bd-dev-credit a:hover {color:#ffffff}
+.bd-end .bd-dev-credit .bd-dev-name i {margin-inline:0 2px;font-size:.95em}
+.bd-end .bd-dev-credit .bd-dev-team {color:#eac16a;font-weight:500}
+.bd-end .bd-dev-credit .bd-dev-team:hover {color:#ffd375}
 footer :focus-visible {outline:2px solid #ffd375;outline-offset:3px}
 .bd-notice {background:#e1f4f2;color:#075953;border-top:1px solid currentColor;font-size:15px;line-height:1.6}
 .bd-success {background:#e8f7ed;color:#145735}

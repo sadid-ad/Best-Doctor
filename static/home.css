@@ -93,6 +93,7 @@
 .home-quick h2 { display: flex; align-items: center; gap: 6px; font-size: var(--text-md); margin: 0 0 .4rem; }
 .home-quick h2 i { color: var(--teal); }
 .home-hero-copy { min-width: 0; }
+.home-hero--search .symptom-shortcuts { max-width: none; }
 .home-hero--search .symptom-shortcuts .hero-term-tags a { white-space: normal; overflow-wrap: anywhere; }
 .home-quick .hero-term-tags {
   display: flex;

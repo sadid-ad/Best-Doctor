@@ -89,6 +89,7 @@ urlpatterns = [
     path("accounts/login/doctor/", accounts.DoctorLoginView.as_view(), name="doctor-login"),
     path("api/v1/auth/token/", ObtainAuthToken.as_view(throttle_classes=[AnonRateThrottle, UserRateThrottle])),
     path("about/", TemplateView.as_view(template_name="about.html")),
+    path("developers/", TemplateView.as_view(template_name="developers.html"), name="developers"),
     path("patient-support/", patients.support),
     path("plans/", patients.plans, name="patient-plans"),
     path("payments/initiate/", patients.initiate_gateway, name="gateway-initiate"),
